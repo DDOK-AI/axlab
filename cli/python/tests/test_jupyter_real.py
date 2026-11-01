@@ -157,9 +157,17 @@ async def test_join_process_signal_stops_real_jupyter(server, tmp_path, sig):
 
     def jupyters():
         try:
-            return [c for c in psutil.Process(proc.pid).children(recursive=True) if "jupyterlab" in " ".join(c.cmdline())]
+            kids = psutil.Process(proc.pid).children(recursive=True)
         except psutil.NoSuchProcess:
             return []
+        out = []
+        for c in kids:
+            try:
+                if "jupyterlab" in " ".join(c.cmdline()):
+                    out.append(c)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass  # 막 끝나는 자식 — macOS 는 끝나는 순간의 명령줄 읽기를 AccessDenied(EINVAL) 로 돌려준다
+        return out
 
     try:
         await asyncio.wait_for(ready.wait(), 120)
