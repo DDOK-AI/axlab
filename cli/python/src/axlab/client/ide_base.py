@@ -95,6 +95,9 @@ def person_env(workdir: Path) -> dict[str, str]:
     return {"IPYTHONDIR": str(state / "ipython"), "HISTFILE": str(state / "shell_history")}
 
 
+ACCESS_RETRIES = 5
+
+
 def tree_listeners(pid: int) -> list[tuple[int, str, int]]:
     """pid 와 그 자손이 듣고 있는 TCP 소켓 (pid, 주소, 포트). 볼 수 없는 프로세스가 있으면 PermissionError(못 믿음)."""
     try:
@@ -104,12 +107,19 @@ def tree_listeners(pid: int) -> list[tuple[int, str, int]]:
         return []
     out = []
     for p in procs:
-        try:
-            conns = p.net_connections(kind="inet")
-        except psutil.NoSuchProcess:
-            continue
-        except psutil.AccessDenied as e:
-            raise PermissionError(f"IDE 프로세스 {p.pid} 의 소켓을 볼 수 없어요") from e
+        # 막 exec 중인 자식(커널·터미널 셸이 뜨는 순간)은 Linux 에서 잠깐 /proc/<pid>/fd 를 못 읽는다(AccessDenied) —
+        # 짧게 몇 번 다시 보고, 그래도 안 되면 못 믿음(실측: Linux arm64 CI 에서 가끔)
+        for attempt in range(ACCESS_RETRIES):
+            try:
+                conns = p.net_connections(kind="inet")
+                break
+            except psutil.NoSuchProcess:
+                conns = []
+                break
+            except psutil.AccessDenied as e:
+                if attempt == ACCESS_RETRIES - 1:
+                    raise PermissionError(f"IDE 프로세스 {p.pid} 의 소켓을 볼 수 없어요") from e
+                time.sleep(0.1)
         out += [(p.pid, c.laddr.ip, c.laddr.port) for c in conns if c.status == psutil.CONN_LISTEN]
     return out
 
