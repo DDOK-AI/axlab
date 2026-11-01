@@ -69,7 +69,7 @@ test('이메일 로그인 성공 → auth.login, 틀린 비밀번호 → auth.lo
 });
 
 test('비밀번호 바꾸기(본인) 성공만 auth.password_change, 로그아웃 → auth.logout', async () => {
-  expect((await call('/change-password', { currentPassword: 'nope-nope', newPassword: 'longpass2' })).status).toBeGreaterThanOrEqual(400);
+  expect((await call('/change-password', { currentPassword: 'nope-nope', newPassword: 'longpass2' })).status).toBe(400);
   expect(rows()).toEqual([]);
   expect((await call('/change-password', { currentPassword: 'longpass1', newPassword: 'longpass2' })).status).toBe(200);
   expect((await call('/sign-out', {})).status).toBe(200);
@@ -120,4 +120,22 @@ test('강사 이메일 가입(AXLAB_ALLOW_SIGNUP) → auth.instructor_signup', a
   }
   const r = rows();
   expect(r.map((x) => [x.action, x.actorLabel, x.actorKind])).toEqual([['auth.instructor_signup', '김강사', 'instructor']]);
+});
+
+test('비밀번호 바꾸기(revokeOtherSessions): 다른 기기의 세션은 끊기고 지금 세션은 남는다', async () => {
+  const ADDR = 'sess@example.com';
+  await createLearnerAccount({ email: ADDR, name: '세션', password: 'pw-first1' });
+  const session = async (cookie: string) => {
+    const res = await route.GET(new Request(`${BASE}/api/auth/get-session`, { headers: { cookie } }));
+    return (await res.json().catch(() => null)) as { user?: { email: string } } | null;
+  };
+  jar.clear();
+  expect((await call('/sign-in/email', { email: ADDR, password: 'pw-first1' })).status).toBe(200);
+  const other = cookieHeader();
+  jar.clear();
+  expect((await call('/sign-in/email', { email: ADDR, password: 'pw-first1' })).status).toBe(200);
+  expect((await session(other))?.user?.email).toBe(ADDR);
+  expect((await call('/change-password', { currentPassword: 'pw-first1', newPassword: 'pw-second2', revokeOtherSessions: true })).status).toBe(200);
+  expect((await session(other))?.user).toBeFalsy();
+  expect((await session(cookieHeader()))?.user?.email).toBe(ADDR);
 });

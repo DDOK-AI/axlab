@@ -4,7 +4,7 @@ import type { CourseActions, CourseState } from '../store';
 import type { StoreCtx } from './ctx';
 
 // 모달·창을 모두 닫는 패치 (Esc, modalKey)
-const CLOSE_MODALS: Partial<CourseState> = { uploadOpen: false, confirmOpen: false, pending: [], chModal: null, qm: null, qe: null, prefsOpen: false, csModal: null };
+const CLOSE_MODALS: Partial<CourseState> = { uploadOpen: false, confirmOpen: false, pending: [], chModal: null, qm: null, qe: null, prefsOpen: false, csModal: null, filePreview: null };
 
 export type ShellActions = Pick<CourseActions, 'patch' | 'dispose' | 'onOutsidePointer' | 'onEscape' | 'ide' | 'showToast' | 'askThen' | 'guardLeave' | 'myId' | 'goTab' | 'toggleNav' | 'setMode' | 'toggleShare' | 'setForm' | 'askOk' | 'askCancel' | 'modalEscape' | 'openHelp' | 'logout' | 'startDrag' | 'dividerKey' | 'zoomIn' | 'zoomOut' | 'prevPage' | 'nextPage' | 'goInstructor'>;
 
@@ -36,6 +36,7 @@ export function shellActions(ctx: StoreCtx): ShellActions {
     onEscape: () => {
       const st = get();
       if (st.ask) { set({ ask: null }); return; }
+      if (st.filePreview) { set({ filePreview: null }); return; }
       if (st.seatView) { set({ seatView: null }); return; }
       if (st.uploadOpen || st.confirmOpen || st.chModal || st.qm || st.qe || st.prefsOpen || st.csModal) {
         set(CLOSE_MODALS);
@@ -93,7 +94,7 @@ export function shellActions(ctx: StoreCtx): ShellActions {
     askOk: () => { const r = get().ask && get().ask!.run; set({ ask: null }); if (r) r(); },
     askCancel: () => set({ ask: null }),
     modalEscape: () => set(CLOSE_MODALS),
-    openHelp: () => { set({ meMenu: false }); get().showToast('도움말 페이지는 준비 중이에요'); },
+    openHelp: () => { set({ meMenu: false }); get().showToast('도움이 필요하면 담당 강사에게 물어봐 주세요'); },
     logout: () => { set({ meMenu: false }); get().showToast('프로토타입에서는 로그아웃할 수 없어요'); },
 
     // ---- 분할 드래그 ----

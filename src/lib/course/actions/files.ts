@@ -1,11 +1,12 @@
 // 자료실(올리기·열기·지우기·내려받기·정렬)과 과정 교안(올리기·지우기).
 import { kstMonthDay } from '@/lib/time';
 import { api } from '@/lib/api';
+import { previewKindOf } from '@/lib/preview';
 import { fmtSize } from '../data';
 import type { CourseActions } from '../store';
 import { QUOTA_EXCEEDED, QUOTA_TOAST, sendFile, tooLargeToast, toArr, type StoreCtx } from './ctx';
 
-export type FilesActions = Pick<CourseActions, 'addPending' | 'doUpload' | 'openFile' | 'removeFile' | 'downloadFile' | 'sortBy' | 'addPdf' | 'removeSlide'>;
+export type FilesActions = Pick<CourseActions, 'addPending' | 'doUpload' | 'openFile' | 'removeFile' | 'downloadFile' | 'previewFile' | 'sortBy' | 'addPdf' | 'removeSlide'>;
 
 export function filesActions(ctx: StoreCtx): FilesActions {
   const { set, get, filesUrl, slidesUrl } = ctx;
@@ -52,7 +53,26 @@ export function filesActions(ctx: StoreCtx): FilesActions {
       const sl = get().csSlide;
       if (sl && (f.id ? f.id === sl.id : f.name === sl.name)) { set({ tab: 'learn', mode: 'slides', page: 1 }); get().showToast('강의교안에서 열었어요'); return; }
       if (/\.(ipynb|csv)$/i.test(f.name)) { set({ tab: 'learn', mode: 'practice' }); get().showToast('실습 환경에서 ' + f.name + '을(를) 열었어요'); return; }
-      get().showToast(f.name + ' 미리보기는 준비 중이에요');
+      if (f.id) { void get().previewFile({ id: f.id, name: f.name }); return; }
+      get().showToast('이 파일은 내려받아서 열어 주세요');
+    },
+    previewFile: async (f) => {
+      const kind = previewKindOf(f.name);
+      if (!f.id || !kind) { get().downloadFile(f); return; }
+      const base = filesUrl('/' + encodeURIComponent(f.id));
+      // PDF: 내려받는 주소 그대로 받아 모달 안 pdf.js 가 그린다(서버는 PDF 를 inline 으로 주지 않는다)
+      if (kind === 'pdf') { set({ filePreview: { id: f.id, name: f.name, kind, url: base } }); return; }
+      const url = base + '?preview=1';
+      if (kind === 'image') { set({ filePreview: { id: f.id, name: f.name, kind, url } }); return; }
+      // 텍스트: 서버가 1MB 이하 UTF-8 만 inline 으로 준다 — 아니면 내려받기
+      try {
+        const res = await fetch(url, { credentials: 'same-origin' });
+        if (res.ok && (res.headers.get('content-type') || '').startsWith('text/plain') && (res.headers.get('content-disposition') || '').startsWith('inline')) {
+          set({ filePreview: { id: f.id, name: f.name, kind, url, text: await res.text() } });
+          return;
+        }
+      } catch { /* 아래에서 내려받기 */ }
+      get().downloadFile(f);
     },
     // renderVals files[].remove
     removeFile: (f) => get().askThen({

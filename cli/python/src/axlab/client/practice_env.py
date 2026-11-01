@@ -433,12 +433,12 @@ def _run(job: _Job, uv: Path, args: list[str], lf) -> None:
     with _lock:
         job.proc = proc
         if job.stopped:
-            proc.kill()
+            _kill_tree(proc)
     timed_out = threading.Event()
 
     def _kill() -> None:
         timed_out.set()
-        proc.kill()
+        _kill_tree(proc)
 
     timer = threading.Timer(INSTALL_TIMEOUT, _kill)
     timer.daemon = True
@@ -467,6 +467,29 @@ def _run(job: _Job, uv: Path, args: list[str], lf) -> None:
         raise _Failed(msg, transient=msg == OFFLINE_ERROR)
 
 
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """uv 와 그 자손을 모두 끈다. 자손(Windows 의 .cmd 래퍼 밑 실제 프로그램, uv 가 띄운 빌드 등)이 출력 파이프를 쥐고 있으면
+    uv 만 꺼서는 읽기가 끝나지 않아 설치 스레드가 멈추지 않는다 — 자손을 먼저 모아 함께 KILL."""
+    try:
+        import psutil  # client extra 의존성(ide_base 와 같이)
+
+        try:
+            kids = psutil.Process(proc.pid).children(recursive=True)
+        except psutil.Error:
+            kids = []
+        for p in kids:
+            try:
+                p.kill()
+            except psutil.Error:
+                pass
+    except ImportError:
+        pass
+    try:
+        proc.kill()
+    except OSError:
+        pass
+
+
 def stop_installs(course_dirs: Optional[Sequence[Path]] = None, timeout: float = 10.0) -> None:
     """client 가 끝난다 — 돌고 있는 uv 를 끄고 설치 스레드를 잠시 기다린다(반쯤 된 venv 는 해시가 없어 다음에 다시 설치).
     course_dirs: 그 과정들만(없으면 전부)."""
@@ -477,10 +500,7 @@ def stop_installs(course_dirs: Optional[Sequence[Path]] = None, timeout: float =
             job.stopped = True
             job.pending = None
             if job.proc is not None and job.proc.poll() is None:
-                try:
-                    job.proc.kill()
-                except OSError:
-                    pass
+                _kill_tree(job.proc)
     for job in jobs:
         t = job.thread
         if t is not None and t.is_alive():

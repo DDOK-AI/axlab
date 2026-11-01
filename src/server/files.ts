@@ -1,5 +1,5 @@
 import { kstMonthDay, kstStamp } from '@/lib/time';
-import { createReadStream, createWriteStream, mkdirSync, unlinkSync } from 'node:fs';
+import { closeSync, createReadStream, fstatSync, createWriteStream, mkdirSync, openSync, readFileSync, readSync, unlinkSync } from 'node:fs';
 import { join, relative, resolve, isAbsolute } from 'node:path';
 import { once } from 'node:events';
 import { Readable } from 'node:stream';
@@ -15,6 +15,7 @@ import { CourseError, type CourseRole } from './courses';
 import { dataDir, getDb } from './db';
 import { featureBlockedForRole, requireFeatureForRole } from './features';
 import { deckDir, deckEntryUrl, installHtmlDeck, installZipDeck, removeDeckDir } from './deck';
+import { decodeUtf8, detectPreview, PREVIEW_HEAD_BYTES, type PreviewType } from './file-preview';
 import { assertQuota, QUOTA_EXCEEDED, quotaRemaining } from './files-quota';
 import { channelMembers, channels, courseMembers, courses, files, messages, users, type SlideKind } from './db/schema';
 
@@ -311,6 +312,39 @@ function open(r: FileRow): OpenedFile {
   };
 }
 
+export interface OpenedPreview {
+  type: PreviewType;
+  name: string;
+  body: ReadableStream<Uint8Array> | Uint8Array;
+  size: number;
+}
+
+// 미리보기(?preview=1): 안전한 종류(src/server/file-preview.ts)면 열고, 아니면 null — 부르는 쪽이 내려받기로 돌린다.
+// 권한은 openFile 과 같다(소속 403, 보이지 않는 파일 404).
+export function openPreview(courseId: string, fileId: string, viewerId: string): OpenedPreview | null {
+  const r = visibleRow(courseId, fileId, viewerId);
+  const path = absPath(r.storagePath);
+  const head = Buffer.alloc(PREVIEW_HEAD_BYTES);
+  let n = 0;
+  let diskSize = 0;
+  try {
+    const fd = openSync(path, 'r');
+    try { diskSize = fstatSync(fd).size; n = readSync(fd, head, 0, PREVIEW_HEAD_BYTES, 0); } finally { closeSync(fd); }
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new CourseError(404, 'File not found');
+    throw e;
+  }
+  const type = detectPreview(r.name, head.subarray(0, n), diskSize);
+  if (!type) return null;
+  if (type === 'text/plain') {
+    const text = decodeUtf8(readFileSync(path));
+    if (text === null) return null;
+    const body = new TextEncoder().encode(text);
+    return { type, name: r.name, body, size: body.length };
+  }
+  return { type, name: r.name, body: Readable.toWeb(createReadStream(path)) as unknown as ReadableStream<Uint8Array>, size: diskSize };
+}
+
 // 소속이 아니면 403, 다른 과정 파일·보이지 않는 파일은 404.
 export function openFile(courseId: string, fileId: string, viewerId: string): OpenedFile {
   return open(visibleRow(courseId, fileId, viewerId));
@@ -421,6 +455,11 @@ export function deleteSlideDeck(courseId: string, by?: AuditBy): void {
 export function attachmentName(name: string): string {
   const ascii = name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`;
+}
+
+// 미리보기 응답용: inline + 이름(파일 이름은 attachmentName 과 같은 방식으로 이스케이프)
+export function inlineName(name: string): string {
+  return attachmentName(name).replace(/^attachment;/, 'inline;');
 }
 
 // ── multipart 받기 ─────────────────────────────────────────────────────────

@@ -139,6 +139,7 @@ test('공개 상태·동작 이름이 그대로다', () => {
       "pickXlFile",
       "post",
       "prevPage",
+      "previewFile",
       "qeSet",
       "qeValid",
       "qmError",

@@ -260,3 +260,55 @@ test('saveUpload accepts a File directly and an aborted stream leaves no partial
   await expect(F.saveUpload(cid, 't1', 'ref', { name: 'x.bin', stream: () => broken })).rejects.toThrow('client went away');
   expect(diskFiles(cid)).toEqual([item.id]);
 });
+
+// ── 미리보기(?preview=1) ───────────────────────────────────────────────────
+async function preview(cid: string, user: string, fileId: string) {
+  as(user);
+  return fileRoute.GET(new Request(`http://10.0.0.5:3000/api/courses/${cid}/files/${fileId}?preview=1`), ctxF(cid, fileId));
+}
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(16)]);
+
+test('preview: 이미지·텍스트는 inline + sandbox CSP + nosniff, 저장된 MIME 이 아니라 바이트로 정한다', async () => {
+  const cid = setup();
+  const png = (await (await upload(cid, 't1', 'a.png', PNG)).json()).file;
+  const txt = (await (await upload(cid, 't1', '메모.txt', '안녕하세요')).json()).file;
+  for (const [f, type] of [[png, 'image/png'], [txt, 'text/plain; charset=utf-8']] as const) {
+    const res = await preview(cid, 's1', f.id);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe(type);
+    expect(res.headers.get('content-disposition')!.startsWith('inline;')).toBe(true);
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('content-security-policy')).toBe("sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'");
+  }
+  expect(await (await preview(cid, 's1', txt.id)).text()).toBe('안녕하세요');
+});
+
+test('preview: SVG·HTML·이름만 png 인 가짜·UTF-8 아닌 텍스트·1MB 넘는 텍스트·그 밖 형식은 attachment', async () => {
+  const cid = setup();
+  const cases: Array<[string, string | Uint8Array]> = [
+    ['x.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
+    ['x.html', '<script>alert(1)</script>'],
+    ['fake.png', '<script>alert(1)</script>'],
+    ['fake.txt.html', 'hello'],
+    ['bad.txt', Buffer.from([0xff, 0xfe, 0x41, 0x80])],
+    ['big.txt', 'a'.repeat(1024 * 1024 + 1)],
+    ['data.zip', 'PK'],
+    ['a.pdf', '%PDF-1.4\n%%EOF'], // PDF 는 서버가 inline 으로 주지 않는다 — 화면이 받아 pdf.js 로 그린다
+  ];
+  for (const [name, content] of cases) {
+    const { file } = await (await upload(cid, 't1', name, content)).json();
+    const res = await preview(cid, 's1', file.id);
+    expect(res.status, name).toBe(200);
+    expect(res.headers.get('content-disposition')!.startsWith('attachment;'), name).toBe(true);
+    expect(res.headers.get('content-type'), name).toBe('application/octet-stream');
+    expect(res.headers.get('x-content-type-options'), name).toBe('nosniff');
+  }
+});
+
+test('preview: 권한은 내려받기와 같다(남의 제출 파일 404, 소속 아님 403)', async () => {
+  const cid = setup();
+  const { file } = await (await upload(cid, 's1', 'mine.txt', 'hi', 'submit')).json();
+  expect((await preview(cid, 's2', file.id)).status).toBe(404);
+  expect((await preview(cid, 't2', file.id)).status).toBe(403);
+  expect((await preview(cid, 's1', file.id)).status).toBe(200);
+});

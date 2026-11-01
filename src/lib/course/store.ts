@@ -142,6 +142,8 @@ export interface CourseState {
   // ---- 퀴즈 ----
   quizView: QuizView;
   ask: AskState | null;
+  /** 파일 미리보기 모달(이미지 url · 텍스트 본문 · PDF 받는 주소) */
+  filePreview: { id: string; name: string; kind: 'image' | 'text' | 'pdf'; url: string; text?: string } | null;
   edTab: 'q' | 'stats';
   quizId: string | null;
   qIndex: number;
@@ -352,6 +354,8 @@ export interface CourseActions {
   openFile(f: { name: string; id?: string }): void;
   removeFile(f: FileItem): void;
   downloadFile(f: Pick<FileItem, 'id' | 'name'>): void;
+  /** 서버 파일 미리보기: 이미지·텍스트·PDF 는 모달, 그 밖(또는 서버가 거절)은 내려받기 */
+  previewFile(f: Pick<FileItem, 'id' | 'name'>): Promise<void>;
   sortBy(key: SortState['key'], firstDir: SortState['dir']): void;
 
   // ---- 메시지 ----
@@ -500,7 +504,7 @@ export function createCourseStore(opts: CreateCourseStoreOpts): CourseStoreApi {
       // 원본 기본값은 'learn'이고, 라우트의 탭으로 시작한다
       tab: opts.initialTab, mode: 'split', page: 1, instructorPage: 1, zoom: 1,
       split: Math.round((ratio[0] / (ratio[0] + ratio[1])) * 100), dragging: false,
-      quizView: 'list', ask: null, edTab: 'q', quizId: null, qIndex: 0, draftAns: {}, results: Object.assign({}, INITIAL_RESULTS), confirmOpen: false,
+      quizView: 'list', ask: null, filePreview: null, edTab: 'q', quizId: null, qIndex: 0, draftAns: {}, results: Object.assign({}, INITIAL_RESULTS), confirmOpen: false,
       quizzes: QUIZZES.slice(), quizPage: 1, qm: null, qe: null, preview: false, previewAns: {},
       attempts: Object.assign({}, INITIAL_ATTEMPTS), graded: {}, quizManage: false, quizLearners: [], quizSubs: {}, attemptId: null, takeStart: 0, now: 0, rIndex: 0,
       fileView: 'list', q: '', uploads: opts.files ? opts.files.files.slice() : [], filesManage: !!opts.files?.canManage, maxUploadMb: opts.files?.maxMb ?? 200, sort: { key: 'date', dir: 'desc' },

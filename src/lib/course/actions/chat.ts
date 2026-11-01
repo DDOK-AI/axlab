@@ -254,10 +254,10 @@ export function chatActions(ctx: StoreCtx): ChatActions {
     },
     // renderVals view().openFile — 첨부(서버 파일)는 내려받고, 아니면 자료에 있는 파일을 자료 탭에서 검색
     openMsgFile: (file, fileId) => {
-      if (fileId) { get().downloadFile({ id: fileId, name: file }); return; }
+      if (fileId) { void get().previewFile({ id: fileId, name: file }); return; }
       const known = get().uploads.concat(FILES).some((f) => f.name === file);
       if (known) set({ tab: 'files', q: file });
-      else get().showToast(file + ' 미리보기는 준비 중이에요');
+      else get().showToast('자료에서 ‘' + file + '’ 파일을 찾지 못했어요');
     },
     // renderVals onDraft — @ 멘션 감지 + 입력창 높이 자동 조절
     composerInput: (el) => {

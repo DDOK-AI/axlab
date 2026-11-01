@@ -1,16 +1,33 @@
 import { auditBy } from '@/server/audit';
-import { attachmentName, deleteFile, openFile, requireFileManager } from '@/server/files';
+import { PREVIEW_CSP } from '@/server/file-preview';
+import { attachmentName, deleteFile, inlineName, openFile, openPreview, requireFileManager } from '@/server/files';
 import { errorResponse, json, rejectCrossOrigin } from '@/server/http';
 import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string; fileId: string }> };
 
 // GET: 내려받기(소속 전원, 학습자는 남의 과제 제출 파일 404).
-export async function GET(_req: Request, { params }: Ctx) {
+// ?preview=1: 이미지(png·jpeg·gif·webp)·텍스트(≤1MB)만 inline 으로 보인다(sandbox CSP). 그 밖(PDF·SVG·HTML 포함)은 그대로 내려받기 — PDF 는 화면이 이 응답을 받아 pdf.js 로 그린다.
+export async function GET(req: Request, { params }: Ctx) {
   const v = await getViewerOrNull();
   if (!v) return json({ error: 'Unauthorized' }, 401);
   const { id, fileId } = await params;
   try {
+    if (new URL(req.url).searchParams.get('preview') === '1') {
+      const p = openPreview(id, fileId, v.userId);
+      if (p) {
+        return new Response(p.body as BodyInit, {
+          headers: {
+            'content-type': p.type === 'text/plain' ? 'text/plain; charset=utf-8' : p.type,
+            'content-length': String(p.size),
+            'content-disposition': inlineName(p.name),
+            'content-security-policy': PREVIEW_CSP,
+            'x-content-type-options': 'nosniff',
+            'cache-control': 'private, no-store',
+          },
+        });
+      }
+    }
     const f = openFile(id, fileId, v.userId);
     return new Response(f.stream, {
       headers: {

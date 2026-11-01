@@ -163,7 +163,10 @@ _UV_OUTPUT = "Using Python 3.14.3 environment at: .venv\n  × No solution found 
 def _run_child(tmp_path: Path, uv: Path, mode: str) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if not k.startswith("LC_")}
     env.update(_NON_UTF8_ENV, PYTHONPATH=str(SRC.parent))
-    return subprocess.run([sys.executable, "-c", _CHILD, str(tmp_path), str(uv), mode], capture_output=True, env=env, timeout=90)
+    # `-c` 로 넘기지 않는다 — 한국어가 든 명령줄은 C 로캘(ascii)에서 자식이 풀지 못한다. 소스 파일은 늘 utf-8 로 읽힌다(PEP 3120).
+    script = tmp_path / "_child.py"
+    script.write_text(_CHILD, encoding="utf-8")
+    return subprocess.run([sys.executable, str(script), str(tmp_path), str(uv), mode], capture_output=True, env=env, timeout=90)
 
 
 @pytest.fixture
@@ -189,7 +192,8 @@ def test_client_writes_utf8_when_default_encoding_is_not_utf8(non_utf8):
     assert "화면 출력 ╰─▶ 한국어" in out.stdout.decode("utf-8")
     wd = tmp_path / "wd"
     assert "안녕하세요 ╰─▶" in (wd / ".env").read_bytes().decode("utf-8")
-    assert "/과정/파이썬/python" in (wd / ".vscode" / "settings.json").read_bytes().decode("utf-8")
+    vs = json.loads((wd / ".vscode" / "settings.json").read_bytes().decode("utf-8"))
+    assert vs["python.defaultInterpreterPath"] == str(Path("/과정/파이썬/python"))  # Windows 는 \\과정\\파이썬\\python
     spec = json.loads(ide_kernel(wd).read_bytes().decode("utf-8"))
     assert spec["display_name"] == "과정 커널 ─" and spec["env"] == {"NOTE": "값 ─ 한국어"}
     # 설치 로그·uv 출력: 상자 글자·한국어가 utf-8 로 남고, 실패 한 줄에 uv 의 오류 문장이 그대로

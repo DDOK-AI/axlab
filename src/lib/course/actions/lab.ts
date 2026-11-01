@@ -10,7 +10,7 @@ import { apiAction, busyGuard, type StoreCtx } from './ctx';
 
 export type LabBackend = 'url' | 'client';
 export type LabStatus = 'none' | 'loading' | 'ready' | 'offline' | 'error';
-/** 실습 칸에 보일 것: 과정 주소 iframe · 내 실습 iframe · client 실행 안내 · 준비 중 · 자리 PC 연결 안 됨 · 열지 못함 */
+/** 실습 칸에 보일 것: 과정 주소 iframe · 내 실습 iframe · client 실행 안내 · 불러오는 중 · 자리 PC 연결 안 됨 · 열지 못함 */
 export type LabPaneView = 'url' | 'iframe' | 'join' | 'loading' | 'offline' | 'error';
 
 // 실습 쿠키는 12시간(src/server/lab-ticket.ts LAB_SESSION_TTL_MS) — 넉넉히 앞서 새 티켓으로
