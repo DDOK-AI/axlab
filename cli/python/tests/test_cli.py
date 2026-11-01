@@ -177,12 +177,12 @@ def test_tunnel_url():
 
 
 def test_check_version():
-    assert check_version({"version": axlab.__version__, "protocol": 1, "minClient": "0.1.0"}) is None
-    assert "버전이 달라요" in check_version({"version": "9.9.9", "protocol": 1, "minClient": "0.1.0"})
+    assert check_version({"version": axlab.__version__, "protocol": 2, "minClient": "0.1.0"}) is None
+    assert "버전이 달라요" in check_version({"version": "9.9.9", "protocol": 2, "minClient": "0.1.0"})
     with pytest.raises(IncompatibleServer):
         check_version({"version": "0.1.0", "protocol": True, "minClient": "0.1.0"})
     with pytest.raises(IncompatibleServer):
-        check_version({"version": "9.0.0", "protocol": 1, "minClient": "9.0.0"})
+        check_version({"version": "9.0.0", "protocol": 2, "minClient": "9.0.0"})
 
 
 def test_top_level_cli_routes_join(monkeypatch):

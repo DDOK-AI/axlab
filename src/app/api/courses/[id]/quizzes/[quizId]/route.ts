@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { errorResponse, json, readJson, rejectCrossOrigin } from '@/server/http';
 import { deleteQuiz, requireQuizManager, upsertQuiz } from '@/server/quizzes';
 import { getViewerOrNull } from '@/server/viewer';
@@ -15,7 +16,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     requireQuizManager(id, v.userId);
     const body = await readJson(req);
     if (!body) return json({ error: 'Invalid body' }, 400);
-    return json({ quiz: upsertQuiz(id, quizId, body) });
+    return json({ quiz: upsertQuiz(id, quizId, body, auditBy(v, req.headers)) });
   } catch (e) {
     return errorResponse(e);
   }

@@ -224,7 +224,14 @@ class TunnelClient:
             if was is not None and seat is None and self.on_unseated:
                 await self.on_unseated()
 
-        link = Link(ws, self.proxy, on_config, on_seat, request_idle=self.request_idle)
+        async def on_course(frame: dict) -> None:
+            if self.seat is None:
+                return  # 앉은 사람이 없으면 받을 사람도 없다(server 는 착석한 자리에만 보낸다)
+            handler = getattr(self.ide, "on_course", None)
+            if handler is not None:
+                await handler(frame)
+
+        link = Link(ws, self.proxy, on_config, on_seat, on_course=on_course, request_idle=self.request_idle)
         self.connects += 1
         self.connected.set()
         # 연결됐다는 한 줄(교육생 확인용 — CI 설치 시험도 이 줄로 연결을 확인한다: scripts/ci/install-e2e.mjs)
@@ -259,6 +266,9 @@ class TunnelClient:
                 await self.seated.wait()
             try:
                 cur = await self.sampler(self.ide.status())
+                report = getattr(self.ide, "course_report", None)
+                if cur is not None and callable(report):
+                    cur = {**cur, **report()}  # 실습 패키지 상태·자료 결과(SeatIde)
             except Exception:
                 log.debug("stats sample failed", exc_info=True)
                 cur = None

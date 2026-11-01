@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { CourseError } from '@/server/courses';
 import { errorResponse, json, readJson, rejectCrossOrigin } from '@/server/http';
 import { addAssistant, addLearner, listMembers, requireRosterManager } from '@/server/roster';
@@ -32,11 +33,11 @@ export async function POST(req: Request, { params }: Ctx) {
     if (!body) return json({ error: 'Invalid body' }, 400);
     if (body.role === 'assistant') {
       if (actor !== 'instructor') throw new CourseError(403, 'Only instructors can add assistants');
-      const r = await addAssistant(id, body, v.userId);
+      const r = await addAssistant(id, body, v.userId, auditBy(v, req.headers));
       return json(r, 201);
     }
     if (body.role !== undefined && body.role !== 'learner') return json({ error: 'Invalid role' }, 400);
-    const r = await addLearner(id, { name: body.name, email: body.email, password: body.password }, v.userId);
+    const r = await addLearner(id, { name: body.name, email: body.email, password: body.password }, v.userId, auditBy(v, req.headers));
     return json(r, 201);
   } catch (e) {
     return errorResponse(e);

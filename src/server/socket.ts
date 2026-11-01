@@ -8,6 +8,7 @@ import { classifyDomainError } from './errors';
 import { originAllowed } from './origin-guard';
 import { setRealtimeServer } from './realtime';
 import { listCourseSeats, myLab, requireSeatsViewer, seatsRoom } from './seats';
+import { log } from './log';
 
 // 실시간 소통(socket.io). 같은 포트, 경로 /socket.io. 핸드셰이크 쿠키의 세션으로 사람을 정한다(없으면 연결 거부).
 // 방: user:<id>(그 사람의 모든 연결) · course:<id>(소속 확인 후) · ch:<channelId>(볼 수 있는 채널).
@@ -97,7 +98,7 @@ export function attachSocket(httpServer: HttpServer, opts: AttachOptions = {}): 
           const d = classifyDomainError(e);
           const status = d ? d.status : 500;
           const error = d ? d.error : 'Internal error';
-          if (!d) console.error('[socket]', event, e);
+          if (!d) log.error('[socket] 이벤트 처리 실패', { event, err: e });
           socket.emit('chat:error', { event, error, status });
           reply({ error, status });
         }

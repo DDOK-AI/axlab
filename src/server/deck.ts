@@ -1,15 +1,14 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { copyFileSync, createReadStream, createWriteStream, lstatSync, mkdirSync, rmSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, extname } from 'node:path';
+import { copyFileSync, createReadStream, lstatSync, mkdirSync, rmSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve, extname } from 'node:path';
 import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
-import yauzl from 'yauzl';
 import { and, eq } from 'drizzle-orm';
 import { resolveSecret } from './auth';
 import { CourseError } from './courses';
 import { dataDir, getDb } from './db';
 import { courseMembers, courses } from './db/schema';
 import { featureBlocked } from './features';
+import { extractZipFiles, openSafeZip, type OpenedZip } from './safe-zip';
 
 // HTML 교안: .html 하나 또는 index.html 이 든 .zip. 풀어서 AXLAB_DATA_DIR/files/<과정>/deck-<파일 id>/ 에 둔다(진입점은 늘 index.html).
 // 강사가 올린 HTML 은 임의의 스크립트다 — 앱 출처에서 돌리면 쿠키·API 에 닿는다. 그래서
@@ -42,62 +41,14 @@ export function installHtmlDeck(htmlPath: string, dest: string): void {
   copyFileSync(htmlPath, join(dest, 'index.html'));
 }
 
-function openZip(path: string): Promise<yauzl.ZipFile> {
-  return new Promise((ok, fail) => {
-    // strictFileNames: 역슬래시 이름 거부 · validateEntrySizes: 머리글이 밝힌 크기와 실제 풀린 크기가 다르면 오류(크기 속임 차단)
-    yauzl.open(path, { lazyEntries: true, autoClose: false, strictFileNames: true, validateEntrySizes: true, decodeStrings: true }, (err, zip) =>
-      err || !zip ? fail(new CourseError(400, DECK_BAD_ZIP)) : ok(zip),
-    );
-  });
-}
+const ZIP_MSG = { badPath: DECK_BAD_PATH, tooMany: DECK_TOO_MANY, badZip: DECK_BAD_ZIP, conflict: DECK_CONFLICT, tooLarge: 'File too large' };
 
-function readEntries(zip: yauzl.ZipFile): Promise<yauzl.Entry[]> {
-  return new Promise((ok, fail) => {
-    const out: yauzl.Entry[] = [];
-    zip.on('entry', (e: yauzl.Entry) => {
-      out.push(e);
-      if (out.length > DECK_MAX_ENTRIES) {
-        fail(new CourseError(400, DECK_TOO_MANY));
-        return;
-      }
-      zip.readEntry();
-    });
-    zip.on('end', () => ok(out));
-    // yauzl 은 '..'·절대 경로 이름을 여기서 오류로 낸다
-    zip.on('error', (e: Error) => fail(/relative path|absolute path|characters in fileName/i.test(e.message) ? new CourseError(400, DECK_BAD_PATH) : new CourseError(400, DECK_BAD_ZIP)));
-    zip.readEntry();
-  });
-}
-
-const S_IFMT = 0o170000;
-const S_IFLNK = 0o120000;
-const CONTROL = /[\u0000-\u001f\u007f]/;
-
-// zip 안 이름 검사(yauzl 검사에 더해): 절대 경로·드라이브·역슬래시·'..'·제어문자 거부
-function unsafeName(name: string): boolean {
-  if (!name || name.startsWith('/') || /^[a-zA-Z]:/.test(name) || name.includes('\\') || CONTROL.test(name)) return true;
-  return name.split('/').some((seg) => seg === '..');
-}
-
-// macOS 압축 부산물은 건너뛴다
-const junk = (name: string) => name.startsWith('__MACOSX/') || name.split('/').pop() === '.DS_Store';
-
-// zip 을 dest 에 푼다. 진입점: 맨 위 index.html, 아니면 맨 위 폴더 하나 안의 index.html(그 폴더를 벗긴다).
+// zip 을 dest 에 푼다(안전 규칙은 ./safe-zip.ts). 진입점: 맨 위 index.html, 아니면 맨 위 폴더 하나 안의 index.html(그 폴더를 벗긴다).
 export async function installZipDeck(zipPath: string, dest: string, maxBytes: number): Promise<void> {
-  const zip = await openZip(zipPath);
+  let z: OpenedZip | null = null;
   try {
-    const entries = await readEntries(zip);
-    let total = 0;
-    const files: yauzl.Entry[] = [];
-    for (const e of entries) {
-      if (unsafeName(e.fileName)) throw new CourseError(400, DECK_BAD_PATH);
-      if (((e.externalFileAttributes >>> 16) & S_IFMT) === S_IFLNK) throw new CourseError(400, DECK_BAD_PATH);
-      if (e.fileName.endsWith('/') || junk(e.fileName)) continue;
-      total += e.uncompressedSize;
-      if (total > maxBytes) throw new CourseError(413, 'File too large');
-      files.push(e);
-    }
-    const names = files.map((e) => e.fileName);
+    z = await openSafeZip(zipPath, { maxEntries: DECK_MAX_ENTRIES, maxBytes }, ZIP_MSG);
+    const names = z.files.map((e) => e.fileName);
     let prefix = '';
     if (!names.includes('index.html')) {
       const tops = new Set(names.map((n) => (n.includes('/') ? n.slice(0, n.indexOf('/') + 1) : '')));
@@ -105,50 +56,12 @@ export async function installZipDeck(zipPath: string, dest: string, maxBytes: nu
       if (!only || !names.includes(only + 'index.html')) throw new CourseError(400, DECK_NO_INDEX);
       prefix = only;
     }
-    // 같은 경로 두 번, 또는 파일 'a' 와 폴더 'a/…' 가 함께 있으면 풀 수 없다 — 쓰기 전에 거부
-    const seen = new Set<string>();
-    for (const n of names) {
-      const rel = n.slice(prefix.length);
-      if (seen.has(rel)) throw new CourseError(400, DECK_CONFLICT);
-      seen.add(rel);
-    }
-    for (const rel of seen) {
-      const parts = rel.split('/');
-      for (let i = 1; i < parts.length; i++) if (seen.has(parts.slice(0, i).join('/'))) throw new CourseError(400, DECK_CONFLICT);
-    }
-    const root = resolve(dest);
-    mkdirSync(root, { recursive: true });
-    let written = 0;
-    for (const e of files) {
-      const rel = e.fileName.slice(prefix.length);
-      if (!rel) continue;
-      const out = resolve(root, rel);
-      const r = relative(root, out);
-      if (!r || r.startsWith('..') || isAbsolute(r)) throw new CourseError(400, DECK_BAD_PATH);
-      try {
-        mkdirSync(dirname(out), { recursive: true });
-      } catch {
-        throw new CourseError(400, DECK_CONFLICT);
-      }
-      const src = await new Promise<Readable>((ok, fail) => zip.openReadStream(e, (err, s) => (err || !s ? fail(new CourseError(400, DECK_BAD_ZIP)) : ok(s))));
-      async function* count(source: AsyncIterable<Buffer>) {
-        for await (const chunk of source) {
-          written += chunk.length;
-          if (written > maxBytes) throw new CourseError(413, 'File too large');
-          yield chunk;
-        }
-      }
-      try {
-        await pipeline(src, count, createWriteStream(out, { flags: 'wx' }));
-      } catch (err) {
-        throw err instanceof CourseError ? err : new CourseError(400, DECK_BAD_ZIP);
-      }
-    }
+    await extractZipFiles(z, dest, prefix, maxBytes, ZIP_MSG);
   } catch (e) {
     rmSync(dest, { recursive: true, force: true });
     throw e;
   } finally {
-    zip.close();
+    z?.close();
   }
 }
 

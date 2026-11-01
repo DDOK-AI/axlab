@@ -4,6 +4,8 @@ import { withTempDb } from './helpers/db';
 // API 라우트는 getViewerOrNull() 로 로그인한 사람을 읽는다 — 테스트는 아래 값을 그 사람으로 쓴다.
 let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
+const notify = vi.fn();
+vi.mock('@/server/course-frame', () => ({ notifyCourseChanged: (id: string) => notify(id) }));
 
 const tmp = withTempDb();
 afterAll(() => tmp.cleanup());
@@ -98,13 +100,18 @@ test('입장 비밀번호는 해시로 저장하고 GET 으로 돌려주지 않�
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '222333', password: '4321' } });
   const row = getDb().select().from(schema.courses).where(eq(schema.courses.id, c.id)).get()!;
-  expect(row.entryPasswordHash).toBeTruthy();
-  expect(row.entryPasswordHash).not.toContain('4321');
+  // 해시 모양(scrypt$<salt 16바이트 hex>$<32바이트 hex>) — 짧은 숫자가 무작위 hex 에 우연히 들어갈 수 있어 부분 문자열로는 보지 않는다
+  expect(row.entryPasswordHash).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+  expect(row.entryPasswordHash).not.toBe('4321');
   as('t1');
   const res = await oneRoute.GET(req(`/api/courses/${c.id}`), ctx(c.id));
   const text = await res.text();
-  expect(text).not.toContain('4321');
   expect(text).not.toContain(row.entryPasswordHash!);
+  // 응답의 어떤 값도 평문 비밀번호가 아니고, 비밀번호·해시 칸이 없다(id 같은 hex 에 우연히 숫자가 들어갈 수 있어 값 단위로 본다)
+  const values: unknown[] = [];
+  JSON.parse(text, (k, v) => (values.push(v), v));
+  expect(values).not.toContain('4321');
+  expect(text).not.toMatch(/"(entryPassword|entryPasswordHash|password)"/);
   expect(JSON.parse(text).course).toMatchObject({ pin: '222333', hasEntryPassword: true });
 });
 
@@ -296,6 +303,22 @@ test('PATCH: 기본 정보·기능·편집기 저장, 기능을 모두 끄거나
   const allOff = { slides: false, practice: false, quiz: false, files: false, chat: false, tutor: false };
   expect((await oneRoute.PATCH(req(`/api/courses/${c.id}`, 'PATCH', { features: allOff }), ctx(c.id))).status).toBe(400);
   expect((await oneRoute.PATCH(req(`/api/courses/${c.id}`, 'PATCH', { entry: { pinEnabled: false, accountEnabled: false } }), ctx(c.id))).status).toBe(400);
+});
+
+test('PATCH: course 프레임이 달라지는 변경(실습 기능 켜기/끄기·IDE)만 앉은 자리에 다시 알린다', async () => {
+  const c = C.createCourse('t1', basic);
+  notify.mockClear();
+  await C.updateCourse(c.id, { features: { quiz: false } });
+  expect(notify).not.toHaveBeenCalled();
+  await C.updateCourse(c.id, { features: { practice: false } });
+  expect(notify).toHaveBeenLastCalledWith(c.id);
+  expect(notify).toHaveBeenCalledTimes(1);
+  await C.updateCourse(c.id, { features: { practice: false, chat: false } });
+  expect(notify).toHaveBeenCalledTimes(1);
+  await C.updateCourse(c.id, { features: { practice: true } });
+  expect(notify).toHaveBeenCalledTimes(2);
+  await C.updateCourse(c.id, { ide: 'vscode' });
+  expect(notify).toHaveBeenCalledTimes(3);
 });
 
 // ── 특성 고정(리팩터링 전후 같아야 한다) ─────────────────────────────────────

@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSy
 import { join } from 'node:path';
 import { APIError } from 'better-auth/api';
 import { and, eq } from 'drizzle-orm';
+import { recordAudit } from './audit';
 import { cleanDisplayName, getAuth, runAsSetup } from './auth';
 import { CourseError } from './courses';
 import { dataDir, getDb } from './db';
@@ -162,9 +163,11 @@ export async function runSetup(input: Record<string, unknown>, opts: { ip: strin
       }
       throw e;
     }
-    // 메일 서버가 없으므로 첫 강사의 이메일은 설정한 사람이 정한 값 그대로 확인됨으로 둔다
-    getDb().update(users).set({ emailVerified: true }).where(eq(users.id, res.response.user.id)).run();
+    // 첫 강사 = 서버 관리자(isOwner). 메일 서버가 없으므로 이메일은 설정한 사람이 정한 값 그대로 확인됨으로 둔다
+    getDb().update(users).set({ emailVerified: true, isOwner: true }).where(eq(users.id, res.response.user.id)).run();
     removeCodeFile();
+    const u = res.response.user;
+    recordAudit({ actor: { userId: u.id, name: u.name, kind: 'account' }, ip: opts.ip, action: 'setup.first', targetType: 'user', targetId: u.id, summary: `첫 설정을 마쳤어요 — 서버 관리자 ${u.name} 님`, meta: { local: !!opts.local } });
     return res.headers;
   });
 }

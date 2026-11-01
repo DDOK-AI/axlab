@@ -322,6 +322,35 @@ describe('TunnelHub — 연결 인증', () => {
     expect(f).toEqual({ t: 'seat', seat: null });
   });
 
+  it('course 제공자: 앉은 자리에만 seat 다음에, refreshCourse 는 그 과정 자리만, 인코딩이 제어 프레임 상한을 넘으면 env: null 로 보낸다', async () => {
+    const env: Record<string, string> = { A: '1' };
+    const seatA = { userId: 'u1', courseId: 'c1', userSlug: 'u-1', courseSlug: 'c-1' };
+    const { hub, port } = await startHub({
+      seat: (d) => (d.deviceId === 'dev-a' ? seatA : null),
+      course: (s) => ({ t: 'course', env: { ...env, WHO: s.userId }, materials: null, practice: { preset: 'base', packages: ['ipykernel==7.4.0'] }, eval: null }),
+    });
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/tunnel`, { headers: { authorization: 'Bearer tok-a' }, perMessageDeflate: false });
+    open.push({ close: () => ws.terminate() });
+    const a = new FakeClient(ws);
+    await a.next('course');
+    expect(a.controls.map((f) => f.t)).toEqual(['cfg', 'seat', 'course']);
+    const b = await connectClient(port, 'tok-b');
+    await tick(20);
+    expect(b.controls.map((f) => f.t)).toEqual(['cfg', 'seat']);
+    expect(hub.refreshCourse('c2')).toBe(0);
+    env.A = '2';
+    const next = a.next('course');
+    expect(hub.refreshCourse('c1')).toBe(1);
+    expect((await next)[0].env).toEqual({ A: '2', WHO: 'u1' });
+    // 64KB 원문이라도 JSON 이스케이프(\n → 2바이트, 제어 문자 → 6바이트)로 128KB 를 넘을 수 있다
+    env.A = '\u0001'.repeat(30_000);
+    const big = a.next('course');
+    expect(hub.refreshCourse('c1')).toBe(1);
+    const [f] = await big;
+    expect(f).toEqual({ t: 'course', env: null, materials: null, practice: { preset: 'base', packages: ['ipykernel==7.4.0'] }, eval: null });
+    expect(hub.isOnline('dev-a')).toBe(true);
+  });
+
   it('disconnect 는 그 자리 연결을 4001(revoked) 로 끊는다', async () => {
     const { hub, port } = await startHub();
     const c = await connectClient(port, 'tok-a');
@@ -480,6 +509,7 @@ describe('TunnelHub — 위조·형식 위반', () => {
     ['모르는 t', (c: FakeClient) => c.ws.send('{"t":"bogus"}')],
     ['server 전용 프레임(req)', (c: FakeClient) => c.control({ t: 'req', id: 1, method: 'GET', path: '/', headers: {} })],
     ['server 전용 프레임(seat)', (c: FakeClient) => c.control({ t: 'seat', seat: null })],
+    ['server 전용 프레임(course)', (c: FakeClient) => c.control({ t: 'course', env: {}, materials: null, practice: null, eval: null })],
     ['짧은 바이너리', (c: FakeClient) => c.ws.send(Buffer.from([0, 0]))],
     ['헤더 값에 CRLF', (c: FakeClient) => c.ws.send('{"t":"res","id":1,"status":200,"headers":{"x":"a\\r\\nSet-Cookie: s=1"}}')],
   ])('%s → 1002 로 끊는다', async (_name, act) => {

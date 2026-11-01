@@ -204,7 +204,7 @@ async def test_seat_switch_changes_folder_and_hides_previous_person(tmp_path):
     tag = uuid.uuid4().hex
     sid = make_seat_ide(tmp_path, tag)
     try:
-        await sid.on_config({"labOrigin": ORIGIN, "ide": None, "protocol": 1})
+        await sid.on_config({"labOrigin": ORIGIN, "ide": None, "protocol": 2})
         assert sid.target() is None  # 아직 아무도 안 앉음
         await sid.on_seat(seat("A"))
         ta = await until(sid.target)
@@ -348,21 +348,25 @@ async def test_unavailable_ide_reports_error_without_retry_loop(tmp_path):
         await sid.close()
 
 
-async def test_materials_seam_runs_in_person_folder_before_start(tmp_path):
+async def test_course_applied_in_person_folder_before_ide_start(tmp_path):
+    """IDE 시작 전에 그 사람의 course 프레임을 사람 폴더에 적용하고, IDE 환경에 .env 변수를 넣는다"""
     tag = uuid.uuid4().hex
     seen = []
 
-    async def materials(s, workdir):
-        seen.append((s["userId"], workdir))
-        (workdir / "README.txt").write_text("자료", encoding="utf-8")
+    class Sync:
+        async def apply(self, s, workdir, frame):
+            seen.append((s["userId"], workdir))
+            (workdir / "README.txt").write_text("자료", encoding="utf-8")
 
-    sid = make_seat_ide(tmp_path, tag, materials=materials)
+    sid = make_seat_ide(tmp_path, tag, course=Sync(), course_wait=5)
     try:
         await sid.on_config({"labOrigin": ORIGIN})
         await sid.on_seat(seat("A"))
+        await sid.on_course({"t": "course", "env": {"COURSE_VAR": "abc123"}, "materials": None, "practice": None, "eval": None})
         t = await until(sid.target)
         assert seen and seen[0][0] == "A" and seen[0][1].name == seat("A")["userSlug"]
         assert "README.txt" in (await get_json(t, "/lab/lab1/files"))[1]["files"]
+        assert "COURSE_VAR" in (await get_json(t, "/lab/lab1/env"))[1]["keys"]  # 실제 IDE 프로세스 환경
     finally:
         await sid.close()
 

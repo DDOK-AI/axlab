@@ -31,6 +31,7 @@ from .protocol import (
     SERVER_FRAME_KINDS,
     STREAM_WINDOW,
     ProtocolError,
+    UnknownFrame,
     control_limit,
     decode_control,
     decode_data,
@@ -86,18 +87,29 @@ class Outbox:
 class Link:
     """연결 하나의 스트림 표·흐름 제어·프레임 분배"""
 
-    def __init__(self, ws: ClientConnection, proxy: LocalProxy, on_config: Callable[[dict], Awaitable[None]], on_seat: Callable[[Optional[dict]], Awaitable[None]], *, request_idle: float = REQUEST_IDLE_MS / 1000):
+    def __init__(
+        self,
+        ws: ClientConnection,
+        proxy: LocalProxy,
+        on_config: Callable[[dict], Awaitable[None]],
+        on_seat: Callable[[Optional[dict]], Awaitable[None]],
+        *,
+        on_course: Optional[Callable[[dict], Awaitable[None]]] = None,
+        request_idle: float = REQUEST_IDLE_MS / 1000,
+    ):
         self.ws = ws
         self.proxy = proxy
+        self._unknown_kinds: set[str] = set()
         self.outbox = Outbox(ws)
         self.streams: dict[int, Stream] = {}
         self.inflight = 0  # 연결 전체: 보냈지만 credit 받지 못한 바이트
         self.inflight_changed = asyncio.Event()
         self.on_config = on_config
         self.on_seat = on_seat
+        self.on_course = on_course
         self.request_idle = request_idle
         self.closed = False
-        self._events: asyncio.Queue = asyncio.Queue()  # cfg·seat 를 순서대로 처리
+        self._events: asyncio.Queue = asyncio.Queue()  # cfg·seat·course 를 받은 순서대로 처리(course 는 늘 그 사람의 seat 다음)
 
     # ── 보내기 ──
 
@@ -214,7 +226,14 @@ class Link:
         s.inbox.put_nowait((bytes(payload), text))
 
     def on_text(self, text: str) -> None:
-        f = decode_control(text)
+        try:
+            f = decode_control(text)
+        except UnknownFrame as e:
+            # 더 새 server 가 더한 종류 — 끊지 않고 버린다(규약 2). 로그는 연결마다 종류당 한 번
+            if e.kind not in self._unknown_kinds and len(self._unknown_kinds) < 32:
+                self._unknown_kinds.add(e.kind)
+                log.info("ignoring unknown server frame kind %r (server is newer than this client)", e.kind)
+            return
         t = f["t"]
         if t not in SERVER_FRAME_KINDS:
             raise ProtocolError("wrong direction")
@@ -222,7 +241,10 @@ class Link:
             return self._start(f)
         if t == "ping":
             return
-        if t in ("cfg", "seat"):
+        if t == "course":
+            # 내용엔 비밀값이 있어 로그엔 크기만. 적용(.env·실습 자료)은 IDE 쪽(SeatIde.on_course) — seat 와 같은 줄에서 순서대로
+            log.debug("course frame received (%d bytes)", len(text.encode("utf-8")))
+        if t in ("cfg", "seat", "course"):
             self._events.put_nowait(f)
             return
         s = self.streams.get(f["id"])
@@ -259,8 +281,10 @@ class Link:
             try:
                 if f["t"] == "cfg":
                     await self.on_config(f)
-                else:
+                elif f["t"] == "seat":
                     await self.on_seat(f["seat"])
+                elif self.on_course is not None:
+                    await self.on_course(f)
             except Exception:
                 log.exception("%s handler failed", f["t"])
 

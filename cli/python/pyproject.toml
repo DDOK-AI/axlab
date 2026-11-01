@@ -78,6 +78,7 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error"]
+markers = ["slow: 실제 네트워크·도구를 쓰는 느린 통합 시험(빼려면 -m \"not slow\")"]
 
 [build-system]
 requires = ["hatchling==1.32.4"]

@@ -13,7 +13,6 @@ export interface Timers {
   draftT: ReturnType<typeof setTimeout> | undefined;
   toastT: ReturnType<typeof setTimeout> | undefined;
   tutorT: ReturnType<typeof setTimeout> | undefined;
-  jobT: ReturnType<typeof setInterval> | undefined;
   aiT: ReturnType<typeof setTimeout> | undefined;
   kT: Partial<Record<KeyId, ReturnType<typeof setTimeout>>>;
   dragCleanup: (() => void) | null;
@@ -46,7 +45,7 @@ export function createCtx(
     get,
     opts,
     props,
-    tm: { tick: null, draftT: undefined, toastT: undefined, tutorT: undefined, jobT: undefined, aiT: undefined, kT: {}, dragCleanup: null },
+    tm: { tick: null, draftT: undefined, toastT: undefined, tutorT: undefined, aiT: undefined, kT: {}, dragCleanup: null },
     sock: { client: null },
     courseUrl,
     filesUrl: (rest = '') => courseUrl + '/files' + rest,

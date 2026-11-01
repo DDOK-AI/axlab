@@ -4,8 +4,7 @@
   않는다. 형식이 다르면 거부(경로 넘어가기 방지).
 - 폴더는 0700. 과정·사람 폴더 단계가 심볼릭 링크면 거부 — 다음 사람 IDE 의 루트가 앞사람 폴더나
   바깥으로 이어지지 않게.
-- 실습 자료·.env "없는 파일만" 풀기는 server 에 과정 자료 패키지·환경 변수 API 가 아직 없어 미룬다
-  (SeatIde 의 materials 자리 — IDE 시작 전에 사람 폴더로 부른다).
+- 실습 자료("없는 파일만")·.env 는 course 프레임으로 이 폴더에 반영한다(course_apply.py — SeatIde 가 IDE 시작 전 한 번 + 이후 갱신).
 """
 
 from __future__ import annotations

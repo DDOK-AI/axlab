@@ -82,9 +82,11 @@ async def sample(ide_status: str) -> dict[str, Any]:
 
 
 def changed(prev: dict[str, Any] | None, cur: dict[str, Any]) -> bool:
-    """보낼 만큼 바뀌었는가 — 메모리·디스크 MB 의 작은 출렁임(1% 미만)은 무시"""
+    """보낼 만큼 바뀌었는가 — 메모리·디스크 MB 의 작은 출렁임(1% 미만)은 무시, 빠진 키는 바뀜"""
     if prev is None:
         return True
+    if prev.keys() - cur.keys():
+        return True  # 빠진 값(실습 기능 꺼짐·사람 바뀜으로 practice·materials 가 없어짐) — 대시보드에 남지 않게
     for k, v in cur.items():
         if k in ("memUsedMb", "diskFreeMb"):
             continue

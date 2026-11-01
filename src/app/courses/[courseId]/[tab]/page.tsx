@@ -11,6 +11,9 @@ import { requireViewer } from "@/server/viewer";
 import { isTab } from "@/lib/tabs";
 import { labBackendFor, resolveLabUrls } from "@/lib/lab";
 import { canViewSeats, listCourseSeats, myLab } from "@/server/seats";
+import { getEnv } from "@/server/course-env";
+import { getPracticeFor } from "@/server/practice";
+import { getMaterialsFor } from "@/server/materials";
 
 export default async function CoursePage({ params }: { params: Promise<{ courseId: string; tab: string }> }) {
   const { courseId, tab } = await params;
@@ -21,6 +24,8 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
   if (!got) notFound();
   const c = courseForRole(got.course, got.role);
   const labUrls = resolveLabUrls(courseId);
+  // 환경 변수(이름만 — 값은 "값 보기"로 따로)는 강사에게만, 실습 패키지는 강사·보조강사(보조강사는 읽기만)
+  const isInstructor = got.role === "instructor";
   return (
     <CourseApp
       courseId={courseId}
@@ -28,6 +33,7 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
       viewerRole={isStaffRole(got.role) ? "staff" : "student"}
       viewerName={viewer.name}
       canEditName={canEditOwnName(viewer.userId)}
+      canViewAudit={got.role === "instructor"}
       courseIde={c.ide}
       course={{ name: c.name, start: c.startDate, end: c.endDate, features: c.features, entry: { pin: c.pin ?? "", enabled: c.pinEnabled, account: c.accountEnabled, pwSet: c.hasEntryPassword } }}
       members={rosterForViewer(courseId, viewer.userId) ?? undefined}
@@ -39,6 +45,10 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
       labBackend={labBackendFor(labUrls)}
       myLab={myLab(courseId, viewer.userId)}
       seats={canViewSeats(courseId, viewer.userId) ? listCourseSeats(courseId, viewer.userId) : undefined}
+      env={isInstructor ? getEnv(viewer, courseId) : undefined}
+      practice={isStaffRole(got.role) ? getPracticeFor(viewer, courseId) : undefined}
+      materials={isStaffRole(got.role) ? getMaterialsFor(viewer, courseId) : undefined}
+      canEditCourse={isInstructor}
     />
   );
 }

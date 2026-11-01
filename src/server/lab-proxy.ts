@@ -8,6 +8,7 @@ import { issueLabSession, labCookieName, LAB_SESSION_TTL_MS, readLabSession, red
 import { labBasePath, rejectSocket } from './tunnel/headers';
 import type { TunnelHub } from './tunnel/hub';
 import type { FrameHeaders } from './tunnel/protocol';
+import { log } from './log';
 
 // 실습 출처 프록시 — 교육생 IDE(터널 너머)를 LMS 와 다른 출처, 그것도 자리(lab)마다 다른 출처에서 서빙한다.
 // 왜 자리마다: 실습 화면은 교육생 노트북 출력(임의 스크립트)을 그대로 실행한다. 출처를 공유하면 강사가 A·B 를 함께 열었을 때
@@ -130,7 +131,7 @@ export class LabProxy {
       try {
         ok = this.canOpen(userId, labId);
       } catch (e) {
-        console.error('[lab] recheck', e);
+        log.error('[lab] recheck', { err: e });
       }
       if (!ok) n += this.opts.hub.closeBrowserStreams(labId, userId);
     }
@@ -162,7 +163,7 @@ export class LabProxy {
       try {
         cb(labId);
       } catch (e) {
-        console.error('[lab] origin listener', e);
+        log.error('[lab] origin listener', { err: e });
       }
     }
   }

@@ -13,6 +13,7 @@ import AiSection from './AiSection';
 import LogsSection from './LogsSection';
 import AssistSection from './AssistSection';
 import StudentsSection from './StudentsSection';
+import AuditSection from './AuditSection';
 
 // renderVals CS_GROUPS
 const CS_GROUPS: { id: CsGroupId; label: string; tabs: CsTab[] }[] = [
@@ -20,7 +21,8 @@ const CS_GROUPS: { id: CsGroupId; label: string; tabs: CsTab[] }[] = [
   { id: 'tools', label: '학습 도구', tabs: ['content', 'env'] },
   { id: 'keys', label: '관리 키', tabs: ['keys'] },
   { id: 'tutor', label: 'AI 튜터', tabs: ['ai', 'logs'] },
-  { id: 'people', label: '구성원', tabs: ['assist', 'students'] }
+  { id: 'people', label: '구성원', tabs: ['assist', 'students'] },
+  { id: 'audit', label: '감사 기록', tabs: ['audit'] }
 ];
 
 export default function SettingsView() {
@@ -28,11 +30,17 @@ export default function SettingsView() {
   const assistN = useCourse((s) => s.csAssist.length);
   const studentN = useCourse((s) => s.csStudents.length);
   const patch = useCourse((s) => s.patch);
+  // 감사 기록은 그 과정 강사만(보조강사에게는 탭을 숨긴다)
+  const canViewAudit = useCourse((s) => s.canViewAudit);
+  // 환경 변수는 강사만(값은 강사에게만 — 보조강사에게는 탭을 숨긴다). 실습 설정(content)은 보조강사에게 읽기만
+  const canEditCourse = useCourse((s) => s.canEditCourse);
+  const groups = (canViewAudit ? CS_GROUPS : CS_GROUPS.filter((g) => g.id !== 'audit'))
+    .map((g) => (canEditCourse ? g : { ...g, tabs: g.tabs.filter((t) => t !== 'env') }));
 
-  const curGroup = CS_GROUPS.find((g) => g.tabs.indexOf(csTab) >= 0) || CS_GROUPS[0];
+  const curGroup = groups.find((g) => g.tabs.indexOf(csTab) >= 0) || groups[0];
   const inG = (id: CsTab) => curGroup.tabs.indexOf(id) >= 0;
   const setBodyCls = 'set-body' + (curGroup.id === 'general' ? ' is-2col' : '');
-  const csGroups = CS_GROUPS.map((g) => {
+  const csGroups = groups.map((g) => {
     const cnt = g.id === 'people' ? assistN + studentN : null;
     return {
       id: g.id, label: g.label, hasCount: cnt != null, count: cnt,
@@ -54,12 +62,13 @@ export default function SettingsView() {
         {inG('entry') && <EntrySection />}
         {inG('features') && <FeaturesSection />}
         {inG('content') && <ContentSection />}
-        {inG('env') && <EnvSection />}
+        {inG('env') && canEditCourse && <EnvSection />}
         {inG('keys') && <KeysSection />}
         {inG('ai') && <AiSection />}
         {inG('logs') && <LogsSection />}
         {inG('assist') && <AssistSection />}
         {inG('students') && <StudentsSection />}
+        {inG('audit') && <AuditSection />}
       </div>
     </div>
   );

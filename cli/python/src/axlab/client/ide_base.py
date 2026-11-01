@@ -3,8 +3,8 @@
 - IDE 는 늘 경비(ide_guard) 밑에서 돈다: client 가 어떻게 죽든(SIGKILL 포함) 경비의 stdin 이 닫히고, 경비가 IDE 트리를 끈다.
 - 끄기는 트리 단위(psutil): 끄기 직전에 자손(커널·터미널 포함)을 모두 모아 TERM → 기다림 → 남은 것 KILL.
   Jupyter 는 TERM 에 커널을 스스로 정리하므로 먼저 기회를 준다.
-- 자식 환경 변수는 허용 목록만(PATH·HOME·로캘·임시 폴더 등) + `--pass-env` 로 교육생이 직접 고른 것 + 어댑터가 정한 것
-  — client 의 다른 비밀이 IDE·커널로 가지 않게. 사내 인증서·프록시(SSL_CERT_FILE·HTTPS_PROXY 등)는 `--pass-env` 로만.
+- 자식 환경 변수는 허용 목록만(PATH·HOME·로캘·임시 폴더 등) + `--pass-env` 로 교육생이 직접 고른 것 + 과정 .env 변수(course_env)
+  + 어댑터가 정한 것 — client 의 다른 비밀이 IDE·커널로 가지 않게. 사내 인증서·프록시(SSL_CERT_FILE·HTTPS_PROXY 등)는 `--pass-env` 로만.
 - 사람별 상태: IPYTHONDIR·HISTFILE 을 사람 폴더 안(.axlab)으로(macOS 의 /etc/zshrc 는 HISTFILE 을 다시 정할 수 있다).
 - 준비 확인 뒤 IDE 트리의 수신 소켓을 본다: Unix 소켓 IDE 인데 TCP 로 듣고 있으면(사용자 설정이 덮음 등) 끄고 IdeUnavailable,
   TCP IDE(Windows)는 그 포트를 듣는 프로세스가 이 IDE 트리여야 한다(빈 포트를 남이 먼저 잡은 경우 거부).
@@ -67,6 +67,7 @@ class IdeStartError(Exception):
 
 class IdeAdapter(Protocol):
     name: str
+    course_env: dict[str, str]  # 과정 .env 변수 — SeatIde 가 start 직전에 그 사람 것으로 정한다
 
     async def start(self, workdir: Path, base_path: str, lab_origin: str) -> IdeTarget:
         """workdir 에서 IDE 를 띄우고, 준비되면 중계할 곳(127.0.0.1 포트 또는 소켓 + 인증)을 돌려준다. 실패하면 이미 띄운 것은 끄고 예외."""
@@ -78,12 +79,20 @@ class IdeAdapter(Protocol):
         """IDE 프로세스가 살아 있다"""
 
 
-def child_env(extra: Optional[Mapping[str, str]] = None, *, pass_env: Sequence[str] = (), windows: Optional[bool] = None) -> dict[str, str]:
-    """허용 목록 + pass_env(교육생이 `--pass-env` 로 고른 이름, 있을 때만) + extra(어댑터 — 가장 우선)"""
+def child_env(
+    extra: Optional[Mapping[str, str]] = None,
+    *,
+    pass_env: Sequence[str] = (),
+    course_env: Optional[Mapping[str, str]] = None,
+    windows: Optional[bool] = None,
+) -> dict[str, str]:
+    """허용 목록 + pass_env(교육생이 `--pass-env` 로 고른 이름, 있을 때만) + course_env(과정 .env 의 이름·값 — course 프레임,
+    이름은 course_apply.usable_env 가 이미 거른 것) + extra(어댑터 — 가장 우선: 과정 변수가 IDE 설정 폴더 등을 덮지 못한다)"""
     windows = os.name == "nt" if windows is None else windows
     allow = _ENV_ALLOW | (_ENV_ALLOW_NT if windows else frozenset())
     env = {k: v for k, v in os.environ.items() if k.upper() in allow or k.upper().startswith("LC_")}
     env.update({k: os.environ[k] for k in pass_env if k in os.environ})
+    env.update(course_env or {})
     env.update(extra or {})
     return env
 
@@ -163,6 +172,8 @@ class ProcessIde:
         self.secret_dir: Optional[Path] = None
         self.start_timeout = START_TIMEOUT
         self.pass_env = tuple(pass_env)
+        # 과정 .env 변수(착석마다 SeatIde 가 start 직전에 정한다 — 그 사람 것만, 다음 사람의 새 어댑터는 빈 값에서 시작)
+        self.course_env: dict[str, str] = {}
 
     # ── 하위 클래스가 채운다 ──
 
@@ -187,7 +198,7 @@ class ProcessIde:
             self.proc = spawn_guarded(
                 cmd,
                 cwd=workdir,
-                env=child_env({**person_env(workdir), **env}, pass_env=self.pass_env),
+                env=child_env({**person_env(workdir), **env}, pass_env=self.pass_env, course_env=self.course_env),
                 log_path=self.secret_dir / "ide.log",
                 cleanup_dir=self.secret_dir,
             )

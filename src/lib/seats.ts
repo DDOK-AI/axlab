@@ -20,7 +20,16 @@ export interface SeatStats {
   gpu?: Array<{ util: number; memUsedMb?: number; memTotalMb?: number }>;
   /** IDE 상태(client 의 짧은 상태 문자열) */
   ide?: string;
+  /** 과정 가상 환경(실습 패키지) 설치 상태 + 실패 한 줄(client 문구, 200자까지) — 실습 기능이 꺼져 있으면 없음 */
+  practice?: { state: SeatPracticeState; error?: string; warning?: string };
+  /** 마지막 실습 자료 적용 결과: 버전 · 이미 있어 건너뛴 파일 수 · 만들지 못한 파일 수 */
+  materials?: { version: number; skipped: number; failed: number };
 }
+
+export type SeatPracticeState = 'installing' | 'ready' | 'failed' | 'none';
+export const SEAT_PRACTICE_STATES: readonly SeatPracticeState[] = ['installing', 'ready', 'failed', 'none'];
+/** 실패 한 줄의 최대 길이(client practice_env.ERROR_MAX 와 같음) */
+export const SEAT_PRACTICE_ERROR_MAX = 200;
 
 /** 강사 자리 대시보드의 자리 하나(그 과정에 지금 앉은 자리) */
 export interface SeatDto {
@@ -95,6 +104,33 @@ export function fmtSeatStats(s: SeatStats | null): string {
   else if (free) parts.push(`디스크 ${free}`);
   if (s.gpu?.length) parts.push('GPU ' + s.gpu.map((g) => g.util + '%').join(' / '));
   return parts.length ? parts.join(' · ') : '자원 보고 없음';
+}
+
+// 자리 카드의 실습 패키지 한 줄 — 실패면 client 가 보낸 한 줄(없으면 기본 문구). 보고가 없으면 null(줄을 그리지 않음)
+export function fmtSeatPractice(s: SeatStats | null): { text: string; failed: boolean } | null {
+  const p = s?.practice;
+  if (!p) return null;
+  switch (p.state) {
+    case 'installing':
+      return { text: '실습 패키지 설치 중', failed: false };
+    case 'ready':
+      // 설치는 됐지만 이 사람 IDE 에 잇지 못함(예: 주석이 든 .vscode/settings.json) — 경고 색으로 그 한 줄
+      return p.warning ? { text: p.warning, failed: true } : { text: '실습 패키지 준비됨', failed: false };
+    case 'none':
+      return { text: '실습 패키지 설치 안 함', failed: false };
+    default:
+      return { text: p.error || '패키지를 설치하지 못했어요', failed: true };
+  }
+}
+
+// 자리 카드의 실습 자료 한 줄: '실습 자료 v4 · 건너뜀 2 · 못 만듦 1'(0 인 것은 뺀다). 보고가 없으면 null
+export function fmtSeatMaterials(s: SeatStats | null): string | null {
+  const m = s?.materials;
+  if (!m) return null;
+  const parts = [`실습 자료 v${m.version}`];
+  if (m.skipped) parts.push(`건너뜀 ${m.skipped}`);
+  if (m.failed) parts.push(`못 만듦 ${m.failed}`);
+  return parts.join(' · ');
 }
 
 // 마지막 신호: KST '오늘 HH:mm' · '어제 HH:mm' · 'MM.DD HH:mm'

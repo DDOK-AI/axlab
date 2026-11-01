@@ -7,6 +7,7 @@
 > 아직 게시하지 않은 0.2.0 개발분을 포함한다. 첫 공개 릴리스 때 `[1.0.0]` 이 된다.
 
 ### Added
+- OpenRouter 관리 키(과정마다 하나, 암호화 저장·저장 전 OpenRouter 확인)와 학습자별 키 발급·한도·회수(`/api/courses/<id>/keys`), 과정 옵션 "OpenAI 호환 이름도 넣기"(켜면 학습자 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL). 과정 설정의 RunPod 관리 키 칸은 없앴어요. DB 마이그레이션 `0013_course_keys`(앞으로만).
 - CI(GitHub Actions `ci.yml`): 빠른 검사(Node 22·24 — tsc·lint·vitest·서드파티 고지·공개 내보내기 유출 검사) + 플랫폼 행렬(macOS arm64·x64, Linux x64·arm64, Windows x64 — client pytest 3.11·3.14, 번들·wheel 빌드, 설치 시험, wheel 아티팩트). 게시 단계 없음
 - 설치 시험 `scripts/ci/install-e2e.mjs`: 강사 한 줄(로컬 wheel) → 서버 → 수강생 한 줄(uv 없는 PC 모양)로 자리 등록·터널 연결까지
 - client: 터널이 연결되면 "강사 서버와 실습 연결이 됐어요." 한 줄

@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { errorResponse, json, readJson, rejectCrossOrigin } from '@/server/http';
 import { listQuizzes, requireQuizManager, upsertQuiz } from '@/server/quizzes';
 import { getViewerOrNull } from '@/server/viewer';
@@ -28,7 +29,7 @@ export async function POST(req: Request, { params }: Ctx) {
     requireQuizManager(id, v.userId);
     const body = await readJson(req);
     if (!body) return json({ error: 'Invalid body' }, 400);
-    return json({ quiz: upsertQuiz(id, null, body) }, 201);
+    return json({ quiz: upsertQuiz(id, null, body, auditBy(v, req.headers)) }, 201);
   } catch (e) {
     return errorResponse(e);
   }

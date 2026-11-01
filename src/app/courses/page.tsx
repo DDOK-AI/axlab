@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import CoursesScreen from "@/components/courses/CoursesScreen";
+import { isServerOwner } from "@/server/audit";
 import { listCourses } from "@/server/courses";
 import { isSetupPending } from "@/server/setup";
 import { requireViewerWithUiRole } from "@/server/viewer";
@@ -12,5 +13,5 @@ export default async function CoursesPage() {
   if (isSetupPending()) redirect("/setup");
   // 계정 종류(uiRole)는 '과정 만들기'를 보일지만 정한다. 카드별 역할은 과정 소속(course_members)에서 온다.
   const viewer = await requireViewerWithUiRole();
-  return <CoursesScreen viewerRole={viewer.uiRole} viewerName={viewer.name} initialCourses={listCourses(viewer.userId)} />;
+  return <CoursesScreen viewerRole={viewer.uiRole} viewerName={viewer.name} initialCourses={listCourses(viewer.userId)} isOwner={viewer.kind === 'account' && isServerOwner(viewer.userId)} />;
 }

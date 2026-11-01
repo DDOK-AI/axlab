@@ -13,15 +13,20 @@
 - 커널 목록: 데이터 폴더(JUPYTER_DATA_DIR)를 사람 폴더 안(.axlab/jupyter)으로, 커널을 찾는 곳은 그 폴더의 kernels 하나로
   (KernelSpecManager.kernel_dirs) — PC 주인의 전역 커널(~/Library/Jupyter·~/.local/share/jupyter·/usr/local/share/jupyter)은
   보이지 않고, 함께 설치된 python3(이 client 의 인터프리터) + 그 사람이 `ipykernel install --user` 로 만든 커널만 보인다.
+- 과정 커널 `axlab-course`("과정 환경"): course 프레임마다 SeatIde 가 그 사람 데이터 폴더에 다시 쓴다(write_course_kernel —
+  0600·원자적 쓰기). python 은 준비된 과정 venv(아니면 client 의 Python), `env` 에 과정 환경 변수 — 떠 있는 Jupyter 도 새로 띄우거나
+  다시 시작한 커널부터 지금 값을 받는다(IDE 를 다시 띄우지 않는다). 시작할 때 그 커널이 있으면 기본 커널로 정한다.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from .course_apply import _atomic_write
 from .ide_base import ProcessIde, free_port, new_token, write_secret
 from .localproxy import LOOPBACK, IdeTarget
 
@@ -37,6 +42,35 @@ c.ServerApp.tornado_settings = {{"page_config_hook": _hide_token}}
 c.KernelSpecManager.kernel_dirs = [{kernels!r}]
 c.KernelSpecManager.ensure_native_kernel = True
 """
+_DEFAULT_KERNEL = "c.MultiKernelManager.default_kernel_name = {name!r}\n"
+
+COURSE_KERNEL = "axlab-course"
+
+
+def person_jupyter_dir(workdir: Path) -> Path:
+    """사람별 Jupyter 데이터 폴더(JUPYTER_DATA_DIR) — 커널 목록은 그 안 kernels 하나만 본다"""
+    return workdir / ".axlab" / "jupyter"
+
+
+def course_kernel_file(workdir: Path) -> Path:
+    return person_jupyter_dir(workdir) / "kernels" / COURSE_KERNEL / "kernel.json"
+
+
+def write_course_kernel(workdir: Path, python: Path, env: Mapping[str, str], display_name: str) -> Path:
+    """과정 커널 spec 을 (다시) 쓴다. env 에 비밀값(학습자 키 등)이 있어 0600(POSIX), 같은 폴더 임시 파일 → 바꿔치기."""
+    path = course_kernel_file(workdir)
+    state = workdir / ".axlab"
+    state.mkdir(mode=0o700, exist_ok=True)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    spec = {
+        "argv": [str(python), "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+        "display_name": display_name,
+        "language": "python",
+        "env": dict(env),
+        "metadata": {"debugger": True},
+    }
+    _atomic_write(path, json.dumps(spec, ensure_ascii=False, indent=1) + "\n", private=True)
+    return path
 
 
 def jupyter_command(base_path: str, lab_origin: str, workdir: Path, *, sock: Path | None = None, port: int | None = None) -> list[str]:
@@ -65,8 +99,11 @@ class JupyterIde(ProcessIde):
         token = new_token()
         config_dir = secret_dir / "config"
         config_dir.mkdir(mode=0o700)
-        data_dir = workdir / ".axlab" / "jupyter"
-        write_secret(config_dir / "jupyter_server_config.py", _CONFIG.format(token=token, kernels=str(data_dir / "kernels")))
+        data_dir = person_jupyter_dir(workdir)
+        config = _CONFIG.format(token=token, kernels=str(data_dir / "kernels"))
+        if course_kernel_file(workdir).is_file():
+            config += _DEFAULT_KERNEL.format(name=COURSE_KERNEL)
+        write_secret(config_dir / "jupyter_server_config.py", config)
         lab_dir = workdir / ".axlab" / "lab"
         env = {
             "JUPYTER_DATA_DIR": str(data_dir),

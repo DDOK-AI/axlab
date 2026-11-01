@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { and, eq, isNull } from 'drizzle-orm';
+import { recordAudit, type AuditBy } from './audit';
 import { getCourseForViewer, isStaffRole } from './courses';
 import { getDb } from './db';
 import { deviceSeats, devices, users } from './db/schema';
@@ -101,4 +102,43 @@ export function labObservation(labId: string, viewerUserId: string): { ownerUser
   if (!seat) return null;
   const v = getDb().select({ name: users.name }).from(users).where(eq(users.id, viewerUserId)).get();
   return { ownerUserId: seat.userId, viewerName: v?.name ?? '' };
+}
+
+// ── 강사·보조강사가 교육생 실습 칸을 연 기록(감사 lab.staff_open) ──────────────
+
+/** 같은 사람이 같은 자리(같은 착석)를 이 시간 안에 다시 열면 기록을 더하지 않는다 */
+export const STAFF_OPEN_DEDUPE_MS = 10 * 60 * 1000;
+const gs = globalThis as unknown as { __axlabStaffOpens?: Map<string, number> };
+const staffOpens = (gs.__axlabStaffOpens ??= new Map<string, number>());
+
+/**
+ * staff 가 자리(labId)의 실습 칸을 여는 순간(실습 티켓을 받을 때 — 실습 열기의 유일한 입구)에 부른다.
+ * 대상 = 지금 앉은 교육생(targetId = 그 사람 id — "내 실습 칸을 연 기록"이 이것으로 찾는다). 자기 자리·착석 없음은 기록하지 않는다.
+ * 같은 (연 사람, 자리, 앉은 사람)은 STAFF_OPEN_DEDUPE_MS 에 한 번(메모리 — 단일 프로세스). 기록했으면 true.
+ */
+export function recordStaffLabOpen(by: AuditBy, labId: string, now: number = Date.now()): boolean {
+  const seat = currentSeat(labId);
+  if (!seat || seat.userId === by.actor.userId) return false;
+  const key = by.actor.userId + '|' + labId + '|' + seat.userId;
+  const last = staffOpens.get(key);
+  if (last !== undefined && now - last < STAFF_OPEN_DEDUPE_MS) return false;
+  if (staffOpens.size > 1000) for (const [k, t] of staffOpens) if (now - t >= STAFF_OPEN_DEDUPE_MS) staffOpens.delete(k);
+  staffOpens.set(key, now);
+  const owner = getDb().select({ name: users.name }).from(users).where(eq(users.id, seat.userId)).get();
+  recordAudit({
+    actor: by.actor,
+    ip: by.ip,
+    courseId: seat.courseId,
+    action: 'lab.staff_open',
+    targetType: 'user',
+    targetId: seat.userId,
+    summary: `${owner?.name ?? ''} 님의 실습 칸을 열었어요`,
+    meta: { labId },
+  });
+  return true;
+}
+
+/** 테스트용: 묶음 기억을 비운다 */
+export function resetStaffLabOpens(): void {
+  staffOpens.clear();
 }

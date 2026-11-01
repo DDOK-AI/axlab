@@ -89,6 +89,9 @@ class IdeProvider(Protocol):
     async def on_seat(self, seat: Optional[dict[str, str]]) -> None:
         """착석 바뀜. None 이면 아무도 앉아 있지 않다."""
 
+    async def on_course(self, frame: dict[str, Any]) -> None:
+        """course 프레임(지금 앉은 사람 몫 — 늘 seat 다음에 온다). env 에 비밀값이 있다."""
+
 
 class StaticIde:
     """이미 떠 있는 로컬 서버 하나로 보내는 최소 어댑터(`--ide-port`, 테스트). Task 6 의 IDE 어댑터가 이 자리를 대신한다."""
@@ -110,6 +113,9 @@ class StaticIde:
 
     async def on_seat(self, seat: Optional[dict[str, str]]) -> None:
         self.seat = seat
+
+    async def on_course(self, frame: dict[str, Any]) -> None:
+        pass  # 이미 떠 있는 IDE 로만 보낸다 — 사람 폴더·.env 없음
 
 
 # ── 스트림 ─────────────────────────────────────────────────────────────────

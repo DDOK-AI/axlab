@@ -1,4 +1,6 @@
-import { canOpenLab, isValidLabId } from '@/server/seat-access';
+import { auditBy } from '@/server/audit';
+import { log } from '@/server/log';
+import { canOpenLab, isValidLabId, recordStaffLabOpen } from '@/server/seat-access';
 import { json, rejectCrossOrigin } from '@/server/http';
 import { getLabProxy } from '@/server/lab-proxy';
 import { issueLabTicket, takeTicketQuota } from '@/server/lab-ticket';
@@ -23,5 +25,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ labId: string 
   const origin = labs.labOrigin(labId, req.headers.get('host'));
   if (!origin) return json({ error: 'Lab is offline' }, 503);
   const t = issueLabTicket({ labId, userId: v.userId, role });
+  // 강사·보조강사가 교육생 실습 칸을 연 일 — 감사 기록(교육생도 학습 화면에서 본다). 같은 사람·자리 10분에 한 번
+  // 기록이 실패해도(DB 오류 등) 실습 열기는 막지 않는다 — 티켓은 이미 나갔다
+  if (role === 'staff') {
+    try {
+      recordStaffLabOpen(auditBy(v, req.headers), labId);
+    } catch (err) {
+      log.error('lab staff-open audit failed', { labId, err });
+    }
+  }
   return Response.json({ url: `${origin}${labBasePath(labId)}?t=${t}` }, { headers: { 'cache-control': 'no-store' } });
 }

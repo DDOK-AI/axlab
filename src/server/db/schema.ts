@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { Features, Ide, Reveal } from '@/lib/course/types';
+import type { PracticePreset } from '@/lib/course/practice';
 
 // 도메인 테이블의 userId 컬럼은 text 이며 users 테이블 FK 는 없다.
 
@@ -32,8 +33,72 @@ export const courses = sqliteTable('courses', {
   slideFileId: text('slide_file_id'),
   // 교안 종류: 'pdf'(pdf.js 로 그림) | 'html'(.html 하나 또는 index.html 이 든 .zip — 샌드박스 iframe, src/server/deck.ts)
   slideKind: text('slide_kind').$type<SlideKind>(),
+  // 실습 패키지(src/server/practice.ts): 묶음 이름 + 직접 추가한 PEP 508 요구사항 줄
+  practicePreset: text('practice_preset').$type<PracticePreset>().notNull().default('base'),
+  practiceExtra: text('practice_extra', { mode: 'json' }).$type<string[]>().notNull().default(sql`'[]'`),
+  // 학습자 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL 도 넣기(F2 옵션, 기본 끔) — 켜져 있으면 OPENAI_* 는 과정 환경 변수 예약 이름
+  openaiCompat: integer('openai_compat', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
 });
+
+// 과정 환경 변수(src/server/course-env.ts). 값은 secrets.ts 로 암호화(AAD = courseId:env:name). position = 화면 순서.
+export const courseEnv = sqliteTable(
+  'course_env',
+  {
+    courseId: text('course_id')
+      .notNull()
+      .references(() => courses.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    valueEnc: text('value_enc').notNull(),
+    position: integer('position').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.courseId, t.name] })],
+);
+
+// 실습 자료 묶음(src/server/materials.ts) — 과정마다 최신 하나만(이전 tar.gz 는 지운다). 지워도 행은 남긴다(storagePath null):
+// 다시 올리면 version 이 이어서 올라가야 client 의 `.axlab/materials.json`(받은 버전)과 겹치지 않는다.
+export const courseMaterials = sqliteTable('course_materials', {
+  courseId: text('course_id')
+    .primaryKey()
+    .references(() => courses.id, { onDelete: 'cascade' }),
+  version: integer('version').notNull(),
+  // 데이터 폴더 기준 상대 경로(files/<courseId>/materials-<id>.tar.gz). null = 지금 자료 없음
+  storagePath: text('storage_path'),
+  sha256: text('sha256').notNull(),
+  size: integer('size').notNull(),
+  fileCount: integer('file_count').notNull(),
+  uploadedBy: text('uploaded_by').notNull(),
+  createdAt: integer('created_at').notNull(),
+});
+
+// 과정 OpenRouter 관리 키(src/server/learner-keys.ts). 암호문만(secrets.ts, AAD = courseId:openrouter:management). 과정마다 하나.
+export const courseKeys = sqliteTable('course_keys', {
+  courseId: text('course_id')
+    .primaryKey()
+    .references(() => courses.id, { onDelete: 'cascade' }),
+  keyEnc: text('key_enc').notNull(),
+  last4: text('last4').notNull(),
+  savedAt: integer('saved_at').notNull(),
+});
+
+// 학습자별 OpenRouter 키. 암호문만(AAD = courseId:learner:userId) — hash 는 OpenRouter 쪽 키 식별자(조회·회수용, 비밀 아님).
+// state: active | revoked (회수한 뒤 다시 발급하면 같은 칸을 새 키로 바꾼다)
+export const learnerKeys = sqliteTable(
+  'learner_keys',
+  {
+    courseId: text('course_id')
+      .notNull()
+      .references(() => courses.id, { onDelete: 'cascade' }),
+    userId: text('user_id').notNull(),
+    keyEnc: text('key_enc').notNull(),
+    hash: text('hash').notNull(),
+    last4: text('last4').notNull(),
+    limitUsd: real('limit_usd').notNull(),
+    state: text('state').$type<'active' | 'revoked'>().notNull().default('active'),
+    issuedAt: integer('issued_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.courseId, t.userId] })],
+);
 
 export const courseMembers = sqliteTable(
   'course_members',
@@ -215,6 +280,8 @@ export const users = sqliteTable('users', {
   consentPrivacyUrl: text('consent_privacy_url'),
   consentMinAge: integer('consent_min_age'),
   consentVersion: text('consent_version'),
+  // 서버 관리자 — 첫 설정으로 만든 강사(마이그레이션이 기존 가장 이른 강사에 표시). 서버 전체 감사 기록(/admin/audit)을 본다. 서버만 쓴다.
+  isOwner: integer('is_owner', { mode: 'boolean' }).notNull().default(false),
 });
 
 export const sessions = sqliteTable(
@@ -331,4 +398,31 @@ export const labPorts = sqliteTable(
     releasedAt: integer('released_at'),
   },
   (t) => [index('lab_ports_lab_idx').on(t.labId)],
+);
+
+export type AuditActorKind = 'instructor' | 'assistant' | 'learner' | 'anonymous' | 'system';
+
+// 감사 기록(쓰기 전용 — src/server/audit.ts 만 쓰고, 지우는 건 보관 기간 지난 것뿐). courseId 가 없으면 서버 전체 일(로그인·첫 설정·강사 가입).
+export const auditEvents = sqliteTable(
+  'audit_events',
+  {
+    id: id(),
+    at: integer('at').notNull(),
+    actorUserId: text('actor_user_id'),
+    actorLabel: text('actor_label').notNull(),
+    actorKind: text('actor_kind').$type<AuditActorKind>().notNull(),
+    ip: text('ip'),
+    courseId: text('course_id'),
+    action: text('action').notNull(),
+    targetType: text('target_type').notNull(),
+    targetId: text('target_id'),
+    summary: text('summary').notNull(),
+    meta: text('meta'),
+  },
+  (t) => [
+    index('audit_events_course_at_idx').on(t.courseId, t.at),
+    index('audit_events_at_idx').on(t.at),
+    // 교육생의 "내 실습 칸을 연 기록"(action = lab.staff_open, targetId = 자리 주인)
+    index('audit_events_action_target_idx').on(t.action, t.targetId, t.at),
+  ],
 );

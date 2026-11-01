@@ -9,6 +9,8 @@ import Busboy from 'busboy';
 import { and, asc, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import { fmtSize, kindOf } from '@/lib/course/data';
 import type { CsSlide, FileItem, FilesView } from '@/lib/course/types';
+import { auditIf, type AuditBy } from './audit';
+import { josa } from '@/lib/josa';
 import { CourseError, type CourseRole } from './courses';
 import { dataDir, getDb } from './db';
 import { featureBlockedForRole, requireFeatureForRole } from './features';
@@ -226,8 +228,9 @@ async function storeFile(courseId: string, ownerId: string, folder: Folder, file
 }
 
 // 권한 확인(uploadFolderFor·requireFileManager)은 부르는 쪽에서 한다.
-export async function saveUpload(courseId: string, ownerId: string, folder: Folder, file: UploadSource): Promise<FileItem> {
+export async function saveUpload(courseId: string, ownerId: string, folder: Folder, file: UploadSource, by?: AuditBy): Promise<FileItem> {
   const row = await storeFile(courseId, ownerId, folder, file);
+  auditIf(by, { courseId, action: 'files.upload', targetType: 'file', targetId: row.id, summary: `자료 "${row.name}"${josa(row.name, '을/를')} 올렸어요`, meta: { folder, size: row.size } });
   return itemFor(row, ownerId);
 }
 
@@ -314,7 +317,8 @@ export function openFile(courseId: string, fileId: string, viewerId: string): Op
 }
 
 // 권한 확인(requireFileManager)은 부르는 쪽에서 한다.
-export function deleteFile(courseId: string, fileId: string): void {
+// by 가 있을 때만 감사 기록(교안 바꾸기·실패 정리 같은 서버 안 호출은 기록하지 않는다).
+export function deleteFile(courseId: string, fileId: string, by?: AuditBy): void {
   const db = getDb();
   const r = db
     .select()
@@ -331,6 +335,7 @@ export function deleteFile(courseId: string, fileId: string): void {
   unlinkQuiet(absPath(r.storagePath));
   // HTML 교안이면 풀어 둔 폴더도
   removeDeckDir(courseId, r.id);
+  auditIf(by, { courseId, action: 'files.delete', targetType: 'file', targetId: r.id, summary: `자료 "${r.name}"${josa(r.name, '을/를')} 지웠어요`, meta: { folder: r.folder } });
 }
 
 // ── 교안(PDF 또는 HTML) ────────────────────────────────────────────────────
@@ -370,7 +375,7 @@ const checkZip = (head: Buffer) => {
 
 // 교안 올리기/바꾸기: .pdf · .html/.htm(하나) · .zip(index.html 이 든 HTML 교안). 권한 확인(requireFileManager)은 부르는 쪽에서 한다.
 // HTML·zip 은 deck-<파일 id>/ 에 풀어 둔다(실패하면 올린 파일도 지운다). 바꾸면 이전 교안 파일·풀어 둔 폴더를 지운다.
-export async function saveSlideDeck(courseId: string, ownerId: string, file: UploadSource): Promise<{ slide: CsSlide; file: FileItem; replaced: string | null }> {
+export async function saveSlideDeck(courseId: string, ownerId: string, file: UploadSource, by?: AuditBy): Promise<{ slide: CsSlide; file: FileItem; replaced: string | null }> {
   const name = cleanFileName(file.name);
   const type = /\.pdf$/i.test(name) ? 'pdf' : /\.html?$/i.test(name) ? 'html' : /\.zip$/i.test(name) ? 'zip' : null;
   if (!type) {
@@ -391,6 +396,7 @@ export async function saveSlideDeck(courseId: string, ownerId: string, file: Upl
   const old = slideRow(courseId);
   getDb().update(courses).set({ slideFileId: row.id, slideKind: kind }).where(eq(courses.id, courseId)).run();
   if (old && old.id !== row.id) deleteFile(courseId, old.id);
+  auditIf(by, { courseId, action: 'slides.upload', targetType: 'file', targetId: row.id, summary: `교안 "${row.name}"${josa(row.name, '을/를')} 올렸어요`, meta: { kind, replaced: !!old } });
   return { slide: toSlide(row, kind, ownerId), file: itemFor(row, ownerId), replaced: old?.id ?? null };
 }
 
@@ -404,10 +410,11 @@ export function openSlideDeck(courseId: string, viewerId: string): OpenedFile {
 }
 
 // 교안 지우기(파일도). 권한 확인은 부르는 쪽에서 한다.
-export function deleteSlideDeck(courseId: string): void {
+export function deleteSlideDeck(courseId: string, by?: AuditBy): void {
   const r = slideRow(courseId);
   if (!r) throw new CourseError(404, 'No slides');
   deleteFile(courseId, r.id);
+  auditIf(by, { courseId, action: 'slides.delete', targetType: 'file', targetId: r.id, summary: `교안 "${r.name}"${josa(r.name, '을/를')} 지웠어요` });
 }
 
 // 내려받기 응답 머리글: 원래 이름은 RFC 5987(UTF-8) 로, 화면에 열지 않고 저장하게 한다.

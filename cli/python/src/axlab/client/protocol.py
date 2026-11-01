@@ -7,7 +7,8 @@
   바이너리 프레임 = [4바이트 스트림 id, big-endian uint32][payload] — 바디 조각(base64 없음).
     WebSocket 스트림: 프레임 하나 = 메시지 하나. 바로 앞에 {t:'ws-msg', id, binary:false} 가 오면 텍스트 메시지.
 
-client 가 받는 프레임: req · ws-open · end · err · ws-msg · ws-close · credit · ping · cfg · seat
+client 가 받는 프레임: req · ws-open · end · err · ws-msg · ws-close · credit · ping · cfg · seat · course
+  (규약 2 부터 모르는 server→client 종류는 UnknownFrame — 받는 쪽(mux)이 무시한다. 새 server 가 종류를 더해도 끊기지 않게)
 client 가 보내는 프레임: res · end · err · ws-msg · ws-close · credit · ping · stats
 
 검증은 server 보다 느슨하지 않게: 정규식은 전체 일치(fullmatch — `$` 는 끝의 "\n" 을 받아 준다), 정수 필드는 JSON 정수 표기만(1.0·1e3·true 거부 — Python 의 bool 은 int 의 하위형이라 따로 막는다),
@@ -21,7 +22,7 @@ import re
 import struct
 from typing import Any, NoReturn, Union
 
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2
 TUNNEL_PATH = "/tunnel"
 MAX_FRAME_BYTES = 1024 * 1024
 STREAM_WINDOW = 256 * 1024
@@ -56,7 +57,7 @@ class CLOSE:
 
 
 CLIENT_FRAME_KINDS = frozenset({"res", "end", "err", "ws-msg", "ws-close", "credit", "ping", "stats"})
-SERVER_FRAME_KINDS = frozenset({"req", "ws-open", "end", "err", "ws-msg", "ws-close", "credit", "ping", "cfg", "seat"})
+SERVER_FRAME_KINDS = frozenset({"req", "ws-open", "end", "err", "ws-msg", "ws-close", "credit", "ping", "cfg", "seat", "course"})
 
 FrameHeaders = dict[str, Union[str, list[str]]]
 Frame = dict[str, Any]
@@ -64,6 +65,14 @@ Frame = dict[str, Any]
 
 class ProtocolError(ValueError):
     pass
+
+
+class UnknownFrame(ProtocolError):
+    """t 가 문자열이지만 이 client 가 모르는 종류 — 형식 위반과 달리 받는 쪽이 무시할 수 있다"""
+
+    def __init__(self, kind: str):
+        super().__init__("unknown frame")
+        self.kind = kind
 
 
 _TOKEN = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
@@ -151,6 +160,40 @@ def _seat_of(v: Any) -> dict | None:
     return {k: _str(v, k, 200) for k in ("userId", "courseId", "userSlug", "courseSlug")}
 
 
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def _is_count(v: Any) -> bool:
+    return _is_int(v) and v >= 0
+
+
+def _course_of(o: dict) -> Frame:
+    """course 프레임(server 쪽 짝: protocol.ts courseOf). 비밀값이 든 env 는 로그에 남기지 않는다."""
+    # env: {} = 변수 없음(빈 관리 .env), None = 지금 줄 수 없음(있는 .env 를 그대로 둔다) — protocol.ts 머리말
+    env = o.get("env", _MISSING)
+    if env is not None and (not isinstance(env, dict) or not all(isinstance(v, str) for v in env.values())):
+        _fail("bad env")
+    m = o.get("materials", _MISSING)
+    materials = None
+    if m is not None:
+        if not isinstance(m, dict) or not _is_count(m.get("version")) or not _is_count(m.get("size")) or not isinstance(m.get("sha256"), str) or not _SHA256.fullmatch(m["sha256"]):
+            _fail("bad materials")
+        materials = {"version": m["version"], "sha256": m["sha256"], "size": m["size"]}
+    p = o.get("practice", _MISSING)
+    practice = None
+    if p is not None:
+        if not isinstance(p, dict) or not isinstance(p.get("packages"), list) or not all(isinstance(x, str) for x in p["packages"]):
+            _fail("bad practice")
+        practice = {"preset": _str(p, "preset", 32), "packages": list(p["packages"])}
+    e = o.get("eval", _MISSING)
+    ev = None
+    if e is not None:
+        if not isinstance(e, dict):
+            _fail("bad eval")
+        ev = {"url": _str(e, "url", MAX_PATH)}
+    return {"t": "course", "env": None if env is None else dict(env), "materials": materials, "practice": practice, "eval": ev}
+
+
 def _method_of(o: dict) -> str:
     m = _str(o, "method", 32)
     if not _TOKEN.fullmatch(m):
@@ -233,6 +276,10 @@ def decode_control(text: str | bytes) -> Frame:
         return {"t": "cfg", "labOrigin": _nullable_str(o, "labOrigin"), "ide": _nullable_str(o, "ide"), "protocol": o["protocol"]}
     if t == "seat":
         return {"t": "seat", "seat": _seat_of(o.get("seat"))}
+    if t == "course":
+        return _course_of(o)
+    if isinstance(t, str):
+        raise UnknownFrame(t[:40])
     _fail("unknown frame")
 
 

@@ -1,8 +1,10 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { and, asc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { auditIf, type AuditBy } from './audit';
+import { josa } from '@/lib/josa';
 import { CourseError, requireCourseRole } from './courses';
 import { getDb } from './db';
-import { deviceSeats, devices, type DeviceIde } from './db/schema';
+import { deviceSeats, devices, users, type DeviceIde } from './db/schema';
 import { deviceLimiter, type DeviceLimiter } from './device-limiter';
 import { isCourseStaff, seatCourse, seatFrame } from './seat-access';
 import { getTunnelHub, type DeviceAuth } from './tunnel/hub';
@@ -301,7 +303,7 @@ export function pairSeat(
   code: unknown,
   userId: string,
   courseId: unknown,
-  opts: { ip?: string; now?: number; limiter?: DeviceLimiter } = {},
+  opts: { ip?: string; now?: number; limiter?: DeviceLimiter; by?: AuditBy } = {},
 ): { deviceId: string; labId: string; seat: Seat } {
   const limiter = opts.limiter ?? deviceLimiter;
   const ip = opts.ip ?? 'local';
@@ -343,6 +345,7 @@ export function pairSeat(
   const seat = seatFrame(userId, courseId);
   for (const other of moved) if (other !== d.id) notify(other, null);
   notify(d.id, seat);
+  auditIf(opts.by, { courseId, action: 'seat.sit', targetType: 'seat', targetId: labIdFor(d.id), summary: `자리 "${d.name}"에 앉았어요` });
   return { deviceId: d.id, labId: labIdFor(d.id), seat };
 }
 
@@ -386,8 +389,19 @@ export function revokeDevice(deviceId: string, now = Date.now()): void {
  * (토큰 무효 → client 터널은 4001 revoked 로 닫히고 다시 붙지 않음, 착석 끝 → seat feed 가 seats:update removed·lab:mine 을 보낸다).
  * 스태프가 아니면 403, 그 과정에 지금 앉은 자리가 아니면(형식 밖·끝난 착석·다른 과정·이미 폐기) 404.
  */
-export function revokeSeatAsStaff(courseId: unknown, labId: unknown, viewerUserId: string, now = Date.now()): void {
+export function revokeSeatAsStaff(courseId: unknown, labId: unknown, viewerUserId: string, now = Date.now(), by?: AuditBy): void {
   if (!isCourseStaff(courseId, viewerUserId)) throw new CourseError(403, 'Forbidden');
   if (typeof labId !== 'string' || seatCourse(labId) !== courseId) throw new CourseError(404, 'Seat not found');
+  // 폐기 전에 누가 앉아 있었는지(기록용)
+  const seated = by
+    ? getDb()
+        .select({ userId: deviceSeats.userId, name: users.name, device: devices.name })
+        .from(deviceSeats)
+        .innerJoin(devices, eq(devices.id, deviceSeats.deviceId))
+        .innerJoin(users, eq(users.id, deviceSeats.userId))
+        .where(and(eq(deviceSeats.deviceId, labId), isNull(deviceSeats.endedAt)))
+        .get()
+    : undefined;
   revokeDevice(labId, now);
+  auditIf(by, { courseId: courseId as string, action: 'seat.discard', targetType: 'seat', targetId: labId, summary: `자리 "${seated?.device ?? labId}"${josa(seated?.device ?? labId, '을/를')} 폐기했어요${seated ? ` (${seated.name} 님)` : ''}`, meta: seated ? { seatedUserId: seated.userId } : undefined });
 }

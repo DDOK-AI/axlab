@@ -116,7 +116,7 @@ test('맞는 코드 → 강사 생성(이메일 확인됨), 세션 쿠키, 코�
   const v = await getViewerOrNull();
   expect(v).toMatchObject({ name: '김강사', kind: 'account' });
   const [u] = instructors();
-  expect(u).toMatchObject({ email: 'kim@example.com', emailVerified: true, accountKind: 'instructor' });
+  expect(u).toMatchObject({ email: 'kim@example.com', emailVerified: true, accountKind: 'instructor', isOwner: true });
   expect(existsSync(codeFile())).toBe(false);
   expect(S.isSetupPending()).toBe(false);
   expect(S.ensureSetupCode()).toBeNull();

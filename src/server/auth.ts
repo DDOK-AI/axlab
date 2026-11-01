@@ -14,6 +14,8 @@ import { loadProviders, toAuthProviderOptions } from './oidc-config';
 import { getSiteConfig } from './config';
 import { CONSENT_CALLBACK_ERROR, CONSENT_ERROR_CODE, CONSENT_REQUIRED, checkConsent, consentRequired, readConsentCookie, verifyConsent, type ConsentRecord } from './consent';
 import { clientIp } from './peer';
+import { log } from './log';
+import { AUTH_SIGN_IN_PATHS, auditAuth, auditLoginFailed, authFailed, type AuditUser } from './auth-audit';
 
 // Better Auth 1.7.14 (package.json 에 정확히 고정).
 // - 강사: 이메일 가입·로그인(이메일 인증 메일 없음 — OSS 에는 메일 서버가 없다) → accountKind 'instructor'
@@ -99,6 +101,10 @@ function oauthConsent(cookieHeader: string | null | undefined): ConsentRecord | 
 }
 const isOAuthCallback = (path: string | undefined) => !!path && /^\/(oauth2\/)?callback\//.test(path);
 
+// 감사 기록(로그인 쪽) — src/server/auth-audit.ts. PIN 익명 로그인(/sign-in/anonymous)은 여기서 남기지 않는다(과정 입장은 courses.joinByPin 이 auth.pin_join·auth.pin_failed 로).
+// IP 는 라우트가 clientIp() 로 정해 넣은 헤더(withAuthClientIp) — 없으면 'local'. 서버 안 호출(헤더 없음)은 비운다.
+const auditIp = (h: Headers | undefined | null) => (h ? h.get(AUTH_IP_HEADER) || 'local' : undefined);
+
 function checkPassword(pw: unknown) {
   if (typeof pw !== 'string' || pw.length < MIN_PW) throw bad(`Password must be at least ${MIN_PW} characters`);
 }
@@ -114,7 +120,7 @@ function failSoftGenericOAuth(config: Parameters<typeof genericOAuth>[0]['config
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<Awaited<ReturnType<typeof init>>>((resolve) => {
       timer = setTimeout(() => {
-        console.warn(`[auth] 외부 로그인 공급자 discovery 가 ${DISCOVERY_STARTUP_MS}ms 안에 끝나지 않았어요 — 로그인 시도 때 다시 시도합니다`);
+        log.warn(`[auth] 외부 로그인 공급자 discovery 가 ${DISCOVERY_STARTUP_MS}ms 안에 끝나지 않았어요 — 로그인 시도 때 다시 시도합니다`);
         resolve({ context: { genericOAuthPendingDiscovery: new Map(config.map((c) => [c.providerId, { config: c }])) } } as Awaited<ReturnType<typeof init>>);
       }, DISCOVERY_STARTUP_MS);
       timer.unref?.();
@@ -221,6 +227,18 @@ function build(opts: { rateLimit?: boolean } = {}) {
             const consent = path === '/sign-up/email' ? signupConsent(ctx?.body) : isOAuthCallback(path) ? oauthConsent(ctx?.headers?.get('cookie')) : null;
             return { data: { ...user, accountKind: path === '/sign-up/email' ? 'instructor' : 'learner', ...(consent ?? {}) } };
           },
+          // 감사: 강사 이메일 가입(첫 설정은 setup.ts 가 setup.first 로 남긴다) · 외부 로그인 첫 로그인(새 계정)
+          after: async (user, ctx) => {
+            const path = ctx?.path;
+            if (path === '/sign-up/email' && !scope.getStore()) {
+              await auditAuth({ user, ip: auditIp(ctx?.headers), action: 'auth.instructor_signup', summary: `강사 ${user.name} 님이 가입했어요` });
+            } else if (isOAuthCallback(path)) {
+              // 경로는 틀(/callback/:id · /oauth2/callback/:providerId) — 공급자 id 는 매개변수에서
+              const params = (ctx?.params ?? {}) as { id?: unknown; providerId?: unknown };
+              const provider = String(params.id ?? params.providerId ?? '').slice(0, 64);
+              await auditAuth({ user, ip: auditIp(ctx?.headers), action: 'auth.external_first_login', summary: `외부 로그인(${provider})으로 처음 들어왔어요`, meta: { provider } });
+            }
+          },
         },
       },
     },
@@ -262,13 +280,27 @@ function build(opts: { rateLimit?: boolean } = {}) {
           if (session) {
             const { endSeatsForUser } = await import('./devices');
             endSeatsForUser(session.user.id);
+            if (!(session.user as AuditUser).isAnonymous) await auditAuth({ user: session.user, ip: auditIp(ctx.headers), action: 'auth.logout', summary: '로그아웃했어요' });
           }
         }
       }),
       // 비밀번호 바꾸기(admin): 성공했을 때만 그 사람의 자리 착석을 끝낸다(옛 비밀번호로 앉은 사람이 계속 쓰지 않게 — 로그아웃과 같게)
       after: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== '/admin/set-user-password') return;
         const returned = ctx.context.returned;
+        // 감사: 계정 로그인(성공 = 새 세션이 생김)·실패, 외부 로그인 콜백 성공, 비밀번호 바꾸기(본인)
+        if (AUTH_SIGN_IN_PATHS.has(ctx.path) || isOAuthCallback(ctx.path)) {
+          const user = ctx.context.newSession?.user as AuditUser | undefined;
+          if (user && !user.isAnonymous) await auditAuth({ user, ip: auditIp(ctx.headers), action: 'auth.login', summary: '로그인했어요', meta: { method: ctx.path.startsWith('/sign-in/') ? ctx.path.slice(9) : 'external' } });
+          else if (AUTH_SIGN_IN_PATHS.has(ctx.path) && authFailed(returned)) await auditLoginFailed(ctx.body, auditIp(ctx.headers), ctx.path.slice(9));
+          return;
+        }
+        if (ctx.path === '/change-password') {
+          if (authFailed(returned)) return;
+          const session = ctx.context.newSession ?? (await getSessionFromCtx(ctx).catch(() => null));
+          if (session) await auditAuth({ user: session.user, ip: auditIp(ctx.headers), action: 'auth.password_change', summary: '비밀번호를 바꿨어요' });
+          return;
+        }
+        if (ctx.path !== '/admin/set-user-password') return;
         if (returned === undefined || returned instanceof APIError || (returned instanceof Response && !returned.ok)) return;
         const userId = (ctx.body as Record<string, unknown> | undefined)?.userId;
         if (typeof userId !== 'string' || !userId) return;

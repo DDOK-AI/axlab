@@ -3,6 +3,9 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { buildNewCourse, type CourseListItem } from '@/lib/courses/data';
 import type { FeatureId, Features, Ide } from '@/lib/course/types';
 import { cleanDisplayName } from './auth';
+import { auditIf, type AuditBy } from './audit';
+import { notifyCourseChanged } from './course-frame';
+import { josa } from '@/lib/josa';
 import { getDb } from './db';
 import { channels, courseMembers, courses, users, type MemberRole } from './db/schema';
 import { createSlidingWindow } from './sliding-window';
@@ -30,7 +33,7 @@ export interface Course {
 export type { CourseListItem };
 
 export class CourseError extends Error {
-  constructor(public status: 400 | 403 | 404 | 409 | 413 | 429, message: string) {
+  constructor(public status: 400 | 403 | 404 | 409 | 413 | 429 | 502, message: string) {
     super(message);
     this.name = 'CourseError';
   }
@@ -195,7 +198,7 @@ export function canCreateCourse(userId: string): boolean {
   return !!u && !u.anon && u.kind === 'instructor';
 }
 
-export function createCourse(userId: string, input: { name: unknown; startDate: unknown; endDate: unknown; ide?: unknown }): Course {
+export function createCourse(userId: string, input: { name: unknown; startDate: unknown; endDate: unknown; ide?: unknown }, by?: AuditBy): Course {
   // 과정은 강사 계정만 만든다(수강생 계정·PIN 익명은 안 됨)
   if (!canCreateCourse(userId)) throw new CourseError(403, 'Only instructors can create courses');
   const name = cleanName(input.name);
@@ -221,6 +224,7 @@ export function createCourse(userId: string, input: { name: unknown; startDate: 
       .run();
     return r;
   });
+  auditIf(by, { courseId: row.id, action: 'course.create', targetType: 'course', targetId: row.id, summary: `과정 "${name}"${josa(name, '을/를')} 만들었어요` });
   return toCourse(row);
 }
 
@@ -265,13 +269,40 @@ function freshPin(courseId: string): string {
 // 권한 확인은 부르는 쪽(requireCourseRole)에서 한다.
 // 입장 비밀번호 해시(비동기)는 먼저 만들어 두고, 읽기·검사·저장은 예전처럼 한 번에(중간에 await 없이) 한다 —
 // 해시는 형식이 맞는 비밀번호일 때만 만들고 던지지 않으므로 오류의 순서·문구는 그대로다.
-export async function updateCourse(courseId: string, patch: CoursePatch): Promise<Course> {
+// by(누가·어디서)가 있으면 감사 기록: PIN 바뀜 → course.pin_reissue, 입장 비밀번호 바뀜 → course.entry_password,
+// 그 밖에 실제로 값이 바뀐 칸 → course.settings(바뀐 칸 이름만 — 값은 남기지 않는다), 실습 IDE 바뀜 → course.practice_saved(meta { ide }).
+export async function updateCourse(courseId: string, patch: CoursePatch, by?: AuditBy): Promise<Course> {
   const pw = isObj(patch) && isObj(patch.entry) ? patch.entry.password : undefined;
   const pwHash = typeof pw === 'string' && ENTRY_PW_RE.test(pw) ? await hashEntryPassword(pw) : null;
-  return applyCoursePatch(courseId, patch, pwHash);
+  return applyCoursePatch(courseId, patch, pwHash, by);
 }
 
-function applyCoursePatch(courseId: string, patch: CoursePatch, pwHash: string | null): Course {
+// 저장 전(cur)과 바꿀 값(set)을 비교해 실제로 바뀐 칸 이름. 기능은 하나씩('features.chat').
+function changedFields(cur: Row, set: Partial<typeof courses.$inferInsert>): string[] {
+  const out: string[] = [];
+  // ide 는 실습 설정 — course.practice_saved 로 따로 남긴다(auditCoursePatch)
+  const label: Partial<Record<keyof Row, string>> = { name: 'basic.name', startDate: 'basic.startDate', endDate: 'basic.endDate', pinEnabled: 'entry.pinEnabled', accountEnabled: 'entry.accountEnabled' };
+  for (const [k, name] of Object.entries(label) as [keyof Row, string][]) {
+    if (k in set && set[k as keyof typeof set] !== cur[k]) out.push(name);
+  }
+  if (set.features) {
+    const before: Features = { ...ALL_ON, ...(cur.features ?? {}) };
+    for (const id of FEATURE_IDS) if (set.features[id] !== before[id]) out.push('features.' + id);
+  }
+  return out;
+}
+
+function auditCoursePatch(by: AuditBy | undefined, cur: Row, set: Partial<typeof courses.$inferInsert>): void {
+  if (!by) return;
+  const base = { courseId: cur.id, targetType: 'course', targetId: cur.id } as const;
+  if (set.pin !== undefined && set.pin !== cur.pin) auditIf(by, { ...base, action: 'course.pin_reissue', summary: 'PIN 을 새로 정했어요' });
+  if (set.entryPasswordHash !== undefined) auditIf(by, { ...base, action: 'course.entry_password', summary: '입장 비밀번호를 바꿨어요' });
+  const changed = changedFields(cur, set);
+  if (changed.length) auditIf(by, { ...base, action: 'course.settings', summary: `과정 설정을 바꿨어요 (${changed.length}개 항목)`, meta: { changed } });
+  if (set.ide && set.ide !== cur.ide) auditIf(by, { ...base, action: 'course.practice_saved', summary: `실습 IDE를 ${IDE_LABEL[set.ide]}(으)로 바꿨어요`, meta: { ide: set.ide } });
+}
+
+function applyCoursePatch(courseId: string, patch: CoursePatch, pwHash: string | null, by?: AuditBy): Course {
   const db = getDb();
   const cur = db.select().from(courses).where(eq(courses.id, courseId)).get();
   if (!cur) throw new CourseError(404, 'Course not found');
@@ -327,6 +358,12 @@ function applyCoursePatch(courseId: string, patch: CoursePatch, pwHash: string |
   if (!Object.keys(set).length) return toCourse(cur);
   try {
     const r = db.update(courses).set(set).where(eq(courses.id, courseId)).returning().get();
+    auditCoursePatch(by, cur, set);
+    // course 프레임이 달라지는 변경(실습 IDE·실습 기능 켜기/끄기 — 꺼지면 practice·materials 가 null)이면 그 과정에 앉은 자리에 다시 알린다
+    // (실습 설정 저장과 같은 길 — practice.ts). 다른 기능은 프레임에 들어가지 않는다.
+    const practiceWas = cur.features?.practice !== false;
+    const practiceToggled = !!set.features && set.features.practice !== practiceWas;
+    if ((set.ide !== undefined && set.ide !== cur.ide) || practiceToggled) notifyCourseChanged(courseId);
     return toCourse(r);
   } catch (e) {
     // 검사와 저장 사이에 다른 과정이 같은 PIN 을 가져간 경우
@@ -406,6 +443,25 @@ export { clientIp } from './peer';
 
 export const JOIN_FAILED = 'Wrong PIN or entry password';
 
+// PIN 입장 실패 감사(auth.pin_failed)는 IP 하나당 1분에 한 줄까지 — 추측 공격이 기록을 채우지 않게(메모리 — 단일 프로세스)
+export const PIN_FAIL_AUDIT_MS = 60_000;
+const gpf = globalThis as unknown as { __axlabPinFailAudit?: Map<string, number> };
+const pinFailAudit = (gpf.__axlabPinFailAudit ??= new Map<string, number>());
+function auditPinFailed(by: AuditBy | undefined, ip: string, courseId: string | undefined): void {
+  if (!by) return;
+  const now = Date.now();
+  const last = pinFailAudit.get(ip);
+  if (last !== undefined && now - last < PIN_FAIL_AUDIT_MS) return;
+  if (pinFailAudit.size > 1000) for (const [k, t] of pinFailAudit) if (now - t >= PIN_FAIL_AUDIT_MS) pinFailAudit.delete(k);
+  pinFailAudit.set(ip, now);
+  // 입력한 PIN·비밀번호는 남기지 않는다
+  auditIf(by, { courseId, action: 'auth.pin_failed', targetType: 'course', targetId: courseId, summary: courseId ? 'PIN 입장에 실패했어요(입장 비밀번호 틀림 또는 PIN 입장 꺼짐)' : '없는 PIN 으로 입장에 실패했어요' });
+}
+/** 테스트용: PIN 실패 감사 묶음을 비운다 */
+export function resetPinFailAudit(): void {
+  pinFailAudit.clear();
+}
+
 // 비밀번호 확인이 비동기라, 제한 확인 → 확인 → 실패 기록이 다른 요청과 섞이지 않게 한 줄로 세운다(단일 프로세스).
 // 예전(동기 scrypt)에는 이벤트 루프가 이 구간을 한 번에 돌렸다 — 같은 순서·같은 한도를 지킨다.
 const gj = globalThis as unknown as { __axlabJoinLock?: Promise<unknown> };
@@ -421,7 +477,7 @@ export async function joinByPin(
   pin: unknown,
   password: unknown,
   nick: unknown,
-  opts: { ip?: string; limiter?: JoinLimiter } = {},
+  opts: { ip?: string; limiter?: JoinLimiter; by?: AuditBy } = {},
 ): Promise<{ courseId: string }> {
   if (typeof pin !== 'string' || !PIN_RE.test(pin)) throw new CourseError(400, 'PIN must be 6 digits');
   const limiter = opts.limiter ?? joinLimiter;
@@ -434,6 +490,7 @@ export async function joinByPin(
     // 없는 PIN·꺼진 PIN·틀린 비밀번호는 같은 403·같은 문구 — 어떤 PIN 이 있는지 알려 주지 않는다
     if (!c || !c.pinEnabled || typeof password !== 'string' || !(await verifyEntryPassword(password, c.entryPasswordHash))) {
       limiter.fail(pin, ip, userId);
+      auditPinFailed(opts.by, ip, c?.id);
       throw new CourseError(403, JOIN_FAILED);
     }
 
@@ -448,6 +505,11 @@ export async function joinByPin(
       // 이미 소속이면 역할을 바꾸지 않는다
       tx.insert(courseMembers).values({ courseId: c.id, userId, role: 'learner' }).onConflictDoNothing().run();
     });
+    // 이름은 방금 정한 닉네임(없으면 지금 이름)
+    if (opts.by) {
+      const actor = { ...opts.by.actor, name: name ?? opts.by.actor.name };
+      auditIf({ ...opts.by, actor }, { courseId: c.id, action: 'auth.pin_join', targetType: 'course', targetId: c.id, summary: 'PIN 으로 입장했어요' });
+    }
     return { courseId: c.id };
   });
 }

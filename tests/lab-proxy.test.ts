@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer, request as httpRequest, type IncomingMessage, type Server } from 'node:http';
@@ -215,6 +217,78 @@ describe('티켓 발급(LMS 출처)', () => {
     expect(url).toMatch(new RegExp(`^http://127\\.0\\.0\\.1:${port}/lab/${labId}/\\?t=[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$`));
     // 강사도 받는다
     expect((await ticketFor(labId, 't1', lms)).status).toBe(200);
+  });
+
+  test('감사: 강사·보조강사가 교육생 자리 티켓을 받으면 lab.staff_open 한 건(같은 사람·자리 10분에 한 번), 본인은 안 남고, 교육생은 내 기록으로 본다', async () => {
+    const SA = await import('@/server/seat-access');
+    const labOpensRoute = await import('@/app/api/me/lab-opens/route');
+    SA.resetStaffLabOpens();
+    getDb().delete(schema.auditEvents).run();
+    const ctx = await start(lanMode());
+    const { labId } = await seatClient(ctx, 's1');
+    const lms = `127.0.0.1:${ctx.port}`;
+    await ctx.labs.ready(labId);
+    const { sql } = await import('drizzle-orm');
+    const opens = () => getDb().select().from(schema.auditEvents).orderBy(sql`rowid`).all().filter((r) => r.action === 'lab.staff_open');
+    expect((await ticketFor(labId, 's1', lms)).status).toBe(200);
+    expect(opens()).toHaveLength(0);
+    expect((await ticketFor(labId, 't1', lms)).status).toBe(200);
+    expect((await ticketFor(labId, 't1', lms)).status).toBe(200);
+    expect((await ticketFor(labId, 'a1', lms)).status).toBe(200);
+    // 거절된 티켓(남의 과정 강사)은 남지 않는다
+    expect((await ticketFor(labId, 't2', lms)).status).toBe(403);
+    const rows = opens();
+    expect(rows.map((r) => [r.actorUserId, r.actorKind, r.targetType, r.targetId, r.courseId])).toEqual([
+      ['t1', 'instructor', 'user', 's1', c1],
+      ['a1', 'assistant', 'user', 's1', c1],
+    ]);
+    expect(rows[0].summary).toBe('학생1 님의 실습 칸을 열었어요');
+    expect(JSON.parse(rows[0].meta!)).toEqual({ labId });
+    // 10분 묶음: 9분 59초 뒤는 안 남고 10분 뒤는 다시 남는다
+    const viewer = { userId: 't1', name: '김강사', kind: 'account' as const };
+    const t0 = Date.now();
+    expect(SA.recordStaffLabOpen({ actor: viewer }, labId, t0 + SA.STAFF_OPEN_DEDUPE_MS - 1000)).toBe(false);
+    expect(SA.recordStaffLabOpen({ actor: viewer }, labId, t0 + SA.STAFF_OPEN_DEDUPE_MS + 1000)).toBe(true);
+    expect(opens()).toHaveLength(3);
+    // 교육생: 내 자리에 대한 것만, 누가·언제(IP·meta 없음). 다른 교육생은 빈 목록
+    const mine = async (userId: string, courseId = c1) => {
+      current = { userId, name: userId, kind: 'account' };
+      const res = await labOpensRoute.GET(new Request(`http://${lms}/api/me/lab-opens?courseId=${courseId}`));
+      return (await res.json()) as { items: Array<Record<string, unknown>> };
+    };
+    const got = await mine('s1');
+    expect(got.items).toHaveLength(3);
+    expect(Object.keys(got.items[0]).sort()).toEqual(['at', 'by', 'courseId']);
+    expect(got.items.map((i) => i.by).sort()).toEqual(['a1', 't1', '김강사']);
+    expect((await mine('s2')).items).toEqual([]);
+    // 다른 과정 id 로 물으면 그 과정 것만(여기서는 없음) — 다른 사람 기록이 섞이지 않는다
+    const other = getDb().select().from(schema.courses).all().find((c) => c.id !== c1)!.id;
+    expect((await mine('s1', other)).items).toEqual([]);
+    expect((await mine('t2', other)).items).toEqual([]);
+    current = null;
+    expect((await labOpensRoute.GET(new Request(`http://${lms}/api/me/lab-opens`))).status).toBe(401);
+  });
+
+  test('감사 기록이 실패해도(DB 오류) 강사 티켓은 그대로 나간다', async () => {
+    const SA = await import('@/server/seat-access');
+    const { log } = await import('@/server/log');
+    SA.resetStaffLabOpens();
+    const ctx = await start(lanMode());
+    const { labId } = await seatClient(ctx, 's1');
+    await ctx.labs.ready(labId);
+    const err = vi.spyOn(log, 'error').mockImplementation(() => {});
+    const raw = (getDb() as unknown as { $client: { exec(sql: string): void } }).$client;
+    // 앉은 사람 이름을 읽는 표를 잠시 없앤다 → recordStaffLabOpen 이 던진다
+    raw.exec('ALTER TABLE users RENAME TO users_gone');
+    try {
+      const res = await ticketFor(labId, 't1', `127.0.0.1:${ctx.port}`);
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as { url: string }).url).toContain('?t=');
+      expect(err).toHaveBeenCalledWith('lab staff-open audit failed', expect.objectContaining({ labId }));
+    } finally {
+      raw.exec('ALTER TABLE users_gone RENAME TO users');
+      err.mockRestore();
+    }
   });
 
   test('공개 모드: 자리마다 하위 도메인 · 실습 프록시가 없으면 503', async () => {
@@ -697,8 +771,9 @@ describe('기타', () => {
     expect(r.headers.get('cache-control')).toBe('public, max-age=60');
     const body = (await r.json()) as Record<string, unknown>;
     expect(body).toEqual({ version: expect.stringMatching(/^\d+\.\d+\.\d+/), protocol: PROTOCOL_VERSION, minClient: expect.any(String) });
-    // 이 터널 규약(1)의 client 는 0.2.0 부터만 게시됐다 — 그보다 낮은 빌드는 규약 오류 대신 버전 안내를 받는다
-    expect(body.minClient).toBe('0.2.0');
+    // 규약 2(course 프레임)부터 minClient = 서버 버전(릴리즈 때 함께 1.0.0) — 낮은 빌드는 규약 오류 대신 버전 안내를 받는다
+    expect(PROTOCOL_VERSION).toBe(2);
+    expect(body.minClient).toBe(body.version);
   });
 });
 
@@ -716,8 +791,6 @@ describe('LAN 포트 장부 — 출처를 자리끼리 다시 쓰지 않는다(�
     let now = Date.now();
     const mode = onePort();
     const ctx = await start(mode, { now: () => now });
-    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    open.push(() => errors.mockRestore());
     const a = await seatClient(ctx, 's1');
     expect(await ctx.labs.ready(a.labId)).toBe(mode.from);
     D.endSeatsForUser('s1');
@@ -726,7 +799,7 @@ describe('LAN 포트 장부 — 출처를 자리끼리 다시 쓰지 않는다(�
     const b = await seatClient(ctx, 's2');
     await sleep(50);
     expect(ctx.labs.portOf(b.labId)).toBeNull();
-    expect(errors.mock.calls.some((c) => String(c[0]).includes('실습 포트가 모자라요'))).toBe(true);
+    expect(readFileSync(join(tmp.dir, 'logs', 'axlab.log'), 'utf8')).toContain('실습 포트가 모자라요');
 
     // 같은 자리는 예전 포트를 다시
     D.endSeatsForUser('s2');
@@ -744,8 +817,6 @@ describe('LAN 포트 장부 — 출처를 자리끼리 다시 쓰지 않는다(�
   test('장부는 서버를 다시 켜도 남는다(쓰던 포트는 켤 때 놓은 것으로)', async () => {
     const mode = onePort();
     const ctx = await start(mode);
-    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    open.push(() => errors.mockRestore());
     const a = await seatClient(ctx, 's1');
     expect(await ctx.labs.ready(a.labId)).toBe(mode.from);
     // 서버 재시작: 실습 프록시를 새로(같은 DB)

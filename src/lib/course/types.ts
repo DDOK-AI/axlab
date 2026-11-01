@@ -1,4 +1,5 @@
 // 과정 화면(Main) 예시 데이터·상태 타입
+import type { PracticePreset } from './practice';
 
 export type Ide = 'jupyter' | 'vscode';
 export type Reveal = 'instant' | 'after' | 'never';
@@ -388,9 +389,9 @@ export interface XlRow {
   ok?: boolean;
   reason?: 'empty' | 'email' | 'name' | 'dup' | 'member' | 'taken' | 'error';
 }
-export interface ImageOption {
-  v: string;
-  ide: Ide;
+/** 실습 패키지 묶음 선택지(src/lib/course/practice.ts 의 고정 버전으로 표기) */
+export interface PresetOption {
+  v: PracticePreset;
   t: string;
   pkgs: string;
 }
@@ -398,12 +399,22 @@ export interface EnvRow {
   id: string;
   k: string;
   v: string;
+  /** 서버에 저장된 값을 그대로 둔다(값을 아직 받지 않음 — v 는 빈 칸). 저장하면 { name, keep: true } */
+  keep?: boolean;
+  /** 저장된 값을 서버가 풀 수 없음(서버 비밀값이 바뀜) — 값을 다시 넣어야 한다 */
+  lost?: boolean;
+  /** 서버에 같은 이름으로 값이 저장돼 있음(이름을 바꾸지 않은 동안) — 값을 적었다 지우면 keep 으로 돌아간다 */
+  stored?: boolean;
 }
-export interface OrIssue {
+/** GET /api/courses/<id>/keys 의 학습자 한 줄 (src/server/learner-keys.ts LearnerKeyRow) */
+export interface OrLearner {
+  userId: string;
+  name: string;
+  /** 발급된 적 없으면 '' */
   last4: string;
-  used: number;
-  at: string;
-  state: 'active' | 'revoked';
+  limitUsd: number;
+  usageUsd: number;
+  state: 'none' | 'active' | 'exhausted' | 'revoked';
 }
 export interface CsSlide {
   /** 서버 파일 id — 학습 화면은 이 id 로 PDF 를 받는다 */
@@ -419,6 +430,8 @@ export interface CsSlide {
   url?: string;
 }
 export interface CsPkg {
+  /** 서버 묶음 버전(지우기 때 함께 보낸다 — 그 사이 새 버전이면 서버가 409) */
+  version?: number;
   file: string;
   files: number;
   size: string;
@@ -442,7 +455,7 @@ export interface KeyState {
   testing: boolean;
   test: KeyTest;
 }
-export type KeyId = 'runpod' | 'openrouter';
+export type KeyId = 'openrouter';
 export interface AiSettings {
   model: string;
   monthly: string;
@@ -453,8 +466,8 @@ export interface AiState extends KeyState, AiSettings {
   used: number;
   savedSettings: AiSettings;
 }
-export type CsTab = 'basic' | 'entry' | 'features' | 'content' | 'env' | 'keys' | 'ai' | 'logs' | 'assist' | 'students';
-export type CsGroupId = 'general' | 'tools' | 'keys' | 'tutor' | 'people';
+export type CsTab = 'basic' | 'entry' | 'features' | 'content' | 'env' | 'keys' | 'ai' | 'logs' | 'assist' | 'students' | 'audit';
+export type CsGroupId = 'general' | 'tools' | 'keys' | 'tutor' | 'people' | 'audit';
 export interface EntryState {
   pin: string;
   pinDraft: string;

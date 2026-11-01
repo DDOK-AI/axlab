@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { errorResponse, json, readJson, rejectCrossOrigin } from '@/server/http';
 import { removeMember, requireRosterManager, resetLearnerPassword } from '@/server/roster';
 import { getViewerOrNull } from '@/server/viewer';
@@ -15,7 +16,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     requireRosterManager(id, v.userId);
     const body = await readJson(req);
     if (!body) return json({ error: 'Invalid body' }, 400);
-    const student = await resetLearnerPassword(id, userId, body.password, v.userId);
+    const student = await resetLearnerPassword(id, userId, body.password, v.userId, auditBy(v, req.headers));
     return json({ student });
   } catch (e) {
     return errorResponse(e);
@@ -31,7 +32,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const { id, userId } = await params;
   try {
     const actor = requireRosterManager(id, v.userId);
-    removeMember(id, userId, actor);
+    removeMember(id, userId, actor, auditBy(v, req.headers));
     return json({ ok: true });
   } catch (e) {
     return errorResponse(e);

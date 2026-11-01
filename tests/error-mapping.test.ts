@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
@@ -5,7 +7,7 @@ import { io as ioc, type Socket as ClientSocket } from 'socket.io-client';
 import { withTempDb } from './helpers/db';
 
 // 특성 고정: 도메인 오류(CourseError) → HTTP 는 { error } + 상태 코드, 그 밖의 오류는 다시 던진다(→ Next 500).
-// 소켓은 { error, status } ack + chat:error, 그 밖의 오류는 'Internal error'·500 + console.error.
+// 소켓은 { error, status } ack + chat:error, 그 밖의 오류는 'Internal error'·500 + log.error(AXLAB_DATA_DIR/logs/axlab.log).
 const tmp = withTempDb();
 afterAll(() => tmp.cleanup());
 
@@ -62,7 +64,8 @@ afterAll(async () => {
 });
 
 test('소켓: 도메인 오류는 그 상태·문구, 예상 못 한 오류는 Internal error·500 + 로그, 둘 다 chat:error 도 보낸다', async () => {
-  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const logFile = join(tmp.dir, 'logs', 'axlab.log');
+  const logged = () => (existsSync(logFile) ? readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);
   const s: ClientSocket = ioc(url, { path: '/socket.io', transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie: 'ok' } });
   try {
     await new Promise<void>((res, rej) => {
@@ -73,13 +76,11 @@ test('소켓: 도메인 오류는 그 상태·문구, 예상 못 한 오류는 I
     s.on('chat:error', (e: unknown) => errors.push(e));
     const ack = (ev: string, body: unknown) => s.timeout(3000).emitWithAck(ev, body);
     expect(await ack('react:toggle', {})).toEqual({ error: 'Domain says no', status: 409 });
-    expect(logged).not.toHaveBeenCalled();
+    expect(logged()).toHaveLength(0);
     expect(await ack('channel:create', {})).toEqual({ error: 'Nope', status: 404 });
     expect(await ack('msg:send', {})).toEqual({ error: 'Internal error', status: 500 });
-    expect(logged).toHaveBeenCalledTimes(1);
-    expect(logged.mock.calls[0][0]).toBe('[socket]');
-    expect(logged.mock.calls[0][1]).toBe('msg:send');
-    expect(logged.mock.calls[0][2]).toBeInstanceOf(TypeError);
+    expect(logged()).toHaveLength(1);
+    expect(logged()[0]).toMatchObject({ level: 'error', msg: '[socket] 이벤트 처리 실패', fields: { event: 'msg:send', err: { name: 'TypeError', message: 'boom' } } });
     await new Promise((r) => setTimeout(r, 50));
     expect(errors).toEqual([
       { event: 'react:toggle', error: 'Domain says no', status: 409 },
@@ -88,6 +89,5 @@ test('소켓: 도메인 오류는 그 상태·문구, 예상 못 한 오류는 I
     ]);
   } finally {
     s.disconnect();
-    logged.mockRestore();
   }
 });

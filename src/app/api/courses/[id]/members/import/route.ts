@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { errorResponse, json, readJson, rejectCrossOrigin } from '@/server/http';
 import { checkImportRows, importLearners, parseRosterCsv, requireRosterManager } from '@/server/roster';
 import { getViewerOrNull } from '@/server/viewer';
@@ -18,7 +19,7 @@ export async function POST(req: Request, { params }: Ctx) {
     if (!body) return json({ error: 'Invalid body' }, 400);
     const rows = parseRosterCsv(body.csv);
     if (body.dryRun === true) return json({ rows: checkImportRows(id, rows, v.userId), added: [] });
-    return json(await importLearners(id, rows, body.password, v.userId));
+    return json(await importLearners(id, rows, body.password, v.userId, auditBy(v, req.headers)));
   } catch (e) {
     return errorResponse(e);
   }

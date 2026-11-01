@@ -1,6 +1,7 @@
 'use client';
 
-// 과정 설정 · 관리 키 (RunPod / OpenRouter 관리 키 + 학습자별 OpenRouter 키 발급·회수)
+// 과정 설정 · 관리 키 (OpenRouter 관리 키 + 학습자별 OpenRouter 키 발급·회수 + OpenAI 호환 이름 옵션)
+import { useEffect } from 'react';
 import { useCourse } from '@/lib/course/CourseStoreContext';
 import type { KeyId } from '@/lib/course/types';
 import SecretKeyField from './SecretKeyField';
@@ -33,17 +34,13 @@ function KeyRow({ id, label }: { id: KeyId; label: string }) {
 function LearnerKeys() {
   const orLimit = useCourse((s) => s.orLimit);
   const master = useCourse((s) => s.keys.openrouter.hasKey);
-  const students = useCourse((s) => s.csStudents);
-  const orIssued = useCourse((s) => s.orIssued);
+  const learners = useCourse((s) => s.orLearners);
   const patch = useCourse((s) => s.patch);
   const orIssue = useCourse((s) => s.orIssue);
   const orIssueAll = useCourse((s) => s.orIssueAll);
   const orRevoke = useCourse((s) => s.orRevoke);
-  const showToast = useCourse((s) => s.showToast);
 
-  const lim = Number(orLimit);
-  const names = students.map((x) => x.name || x.email).filter(Boolean);
-  const pending = names.filter((n) => !orIssued[n] || orIssued[n].state !== 'active');
+  const pending = learners.filter((x) => x.state === 'none' || x.state === 'revoked');
   const noMaster = !master;
   const cannotIssueAll = !master || pending.length === 0;
   const issueAllLabel = pending.length ? pending.length + '명 발급' : '모두 발급됨';
@@ -59,25 +56,23 @@ function LearnerKeys() {
             <option value="5">1인 $5</option>
             <option value="10">1인 $10</option>
           </select>
-          <button type="button" className="btn btn-sm btn-primary" onClick={orIssueAll} disabled={cannotIssueAll}>{issueAllLabel}</button>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => orIssueAll()} disabled={cannotIssueAll}>{issueAllLabel}</button>
         </span>
       </div>
       <div style={{ overflowX: 'auto' }}>
         <table className="ftable" style={{ minWidth: 600 }}>
           <thead><tr><th scope="col">학습자</th><th scope="col">키</th><th scope="col">사용</th><th scope="col">상태</th><th scope="col"><span className="sr">작업</span></th></tr></thead>
           <tbody>
-            {names.map((n) => {
-              const it = orIssued[n];
-              const active = !!it && it.state === 'active';
-              const pct = active ? Math.min(100, Math.round(it.used / lim * 100)) : 0;
-              const key = it ? 'sk-or-••••' + it.last4 : '—';
-              const usage = active ? '$' + it.used.toFixed(2) + ' / $' + lim.toFixed(2) : '—';
-              const status = active ? (pct >= 100 ? '한도 도달' : '사용 중') : (it ? '회수됨' : '미발급');
-              const pillCls = active ? (pct >= 100 ? 'pill pill-no' : 'pill pill-ok') : 'pill';
-              const issueLabel = it ? '재발급' : '발급';
+            {learners.map((x) => {
+              const active = x.state === 'active' || x.state === 'exhausted';
+              const pct = active && x.limitUsd > 0 ? Math.min(100, Math.round(x.usageUsd / x.limitUsd * 100)) : 0;
+              const key = x.last4 ? 'sk-or-••••' + x.last4 : '—';
+              const usage = active ? '$' + x.usageUsd.toFixed(2) + ' / $' + x.limitUsd.toFixed(2) : '—';
+              const status = x.state === 'exhausted' ? '한도 도달' : x.state === 'active' ? '사용 중' : x.state === 'revoked' ? '회수됨' : '미발급';
+              const pillCls = x.state === 'exhausted' ? 'pill pill-no' : x.state === 'active' ? 'pill pill-ok' : 'pill';
               return (
-                <tr key={n}>
-                  <td style={{ fontWeight: 500 }}>{n}</td>
+                <tr key={x.userId}>
+                  <td style={{ fontWeight: 500 }}>{x.name}</td>
                   <td className="mono muted" style={{ fontSize: 13 }}>{key}</td>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -87,8 +82,8 @@ function LearnerKeys() {
                   </td>
                   <td><span className={pillCls}>{status}</span></td>
                   <td style={{ textAlign: 'right', padding: '4px 12px', whiteSpace: 'nowrap' }}>
-                    {!active && <button type="button" className="btn btn-sm" onClick={() => { orIssue([n]); showToast(n + ' 님에게 키를 발급했어요'); }} disabled={noMaster}>{issueLabel}</button>}
-                    {active && <button type="button" className="btn btn-sm" onClick={() => orRevoke(n)}>회수</button>}
+                    {!active && <button type="button" className="btn btn-sm" onClick={() => orIssue([x.userId])} disabled={noMaster}>{x.state === 'revoked' ? '재발급' : '발급'}</button>}
+                    {active && <button type="button" className="btn btn-sm" onClick={() => orRevoke(x.userId)}>회수</button>}
                   </td>
                 </tr>
               );
@@ -100,14 +95,33 @@ function LearnerKeys() {
   );
 }
 
+// "OpenAI 호환 이름도 넣기" — 켜면 학습자 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL 도 들어간다(이미 쓰는 OPENAI_* 환경 변수가 있으면 서버가 막는다)
+function OpenaiCompat() {
+  const on = useCourse((s) => s.openaiCompat);
+  const setOpenaiCompat = useCourse((s) => s.setOpenaiCompat);
+  return (
+    <section className="sc">
+      <label className="srow" style={{ cursor: 'pointer' }}>
+        <span className="k">OpenAI 호환 이름도 넣기</span>
+        <span className="v" style={{ gap: 8 }}>
+          <input type="checkbox" checked={on} onChange={(e) => setOpenaiCompat(e.target.checked)} />
+          <span className="muted" style={{ fontSize: 13 }}>학습자 .env 에 OPENAI_API_KEY · OPENAI_BASE_URL 도 넣어요 (OpenAI SDK 를 그대로 쓸 수 있어요)</span>
+        </span>
+      </label>
+    </section>
+  );
+}
+
 export default function KeysSection() {
+  const keysLoad = useCourse((s) => s.keysLoad);
+  useEffect(() => { void keysLoad(); }, [keysLoad]);
   return (
     <div className="sblk">
       <h3 className="ssec">관리 키</h3>
       <section className="sc">
-        <KeyRow id="runpod" label="RunPod" />
         <KeyRow id="openrouter" label="OpenRouter" />
       </section>
+      <OpenaiCompat />
       <LearnerKeys />
     </div>
   );

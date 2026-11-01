@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { selectLabPane } from '@/lib/course/store';
 import { useCourse } from '@/lib/course/CourseStoreContext';
 import { isLabDeniedMessage, joinCommand, LAB_SANDBOX, seatIdeName } from '@/lib/seats';
+import { auditStamp } from '@/lib/audit';
 
 // 브라우저에서만 아는 값(바뀌지 않음) — 서버 렌더·하이드레이션 때는 빈 값, 그 뒤 브라우저 값으로 다시 그린다
 const noSubscribe = () => () => {};
@@ -24,6 +25,10 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
   const [pinned, setPinned] = useState<{ frame: number; src: string } | null>(() => (labUrl ? { frame: labFrame, src: labUrl } : null));
   if (labUrl && pinned?.frame !== labFrame) setPinned({ frame: labFrame, src: labUrl });
   const observers = useCourse((s) => s.labObservers);
+  // 내 실습 칸을 연 기록(착석 고지와 짝 — 강사·보조강사가 내 자리를 연 일, 누가·언제). 앉아 있을 때만 보인다
+  const seated = useCourse((s) => s.labBackend === 'client' && !!s.labMine);
+  const labOpens = useCourse((s) => s.labOpens);
+  const toggleLabOpens = useCourse((s) => s.toggleLabOpens);
   const loadMyLab = useCourse((s) => s.loadMyLab);
   const labFrameLoaded = useCourse((s) => s.labFrameLoaded);
   const labDenied = useCourse((s) => s.labDenied);
@@ -109,6 +114,25 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
         </div>
       )}
       {body}
+      {seated && (
+        <div style={{ flex: 'none', borderTop: '1px solid #E6E8EC', background: '#fff', padding: '4px 12px', fontSize: 12 }}>
+          <button type="button" className="btn btn-sm" style={{ minHeight: 28, fontSize: 12 }} aria-expanded={labOpens.open} aria-controls="lab-opens" onClick={() => void toggleLabOpens()}>내 실습 칸을 연 기록</button>
+          {labOpens.open && (
+            <div id="lab-opens" role="region" aria-label="내 실습 칸을 연 기록" style={{ maxHeight: 160, overflowY: 'auto', padding: '6px 0' }}>
+              {labOpens.status === 'loading' && <p className="shint" role="status" style={{ margin: 0 }}>불러오는 중이에요…</p>}
+              {labOpens.status === 'error' && <p className="shint" style={{ margin: 0 }}>기록을 불러오지 못했어요. 다시 눌러 주세요.</p>}
+              {labOpens.status === 'ready' && labOpens.items.length === 0 && <p className="shint" style={{ margin: 0 }}>강사·보조강사가 내 실습 칸을 연 기록이 없어요.</p>}
+              {labOpens.status === 'ready' && labOpens.items.length > 0 && (
+                <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  {labOpens.items.map((o, i) => (
+                    <li key={o.at + ':' + i}><strong style={{ fontWeight: 600 }}>{o.by || '—'}</strong> 님이 열었어요 · <span className="mono muted">{auditStamp(o.at)}</span></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

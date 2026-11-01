@@ -10,7 +10,7 @@
 // 스트림 id 는 server 가 연결마다 발급한다(1..2^32-1). client 는 server 가 연 id 에만 응답할 수 있다.
 //
 // 방향:
-//   server → client: req · ws-open · end · err · ws-msg · ws-close · credit · ping · cfg · seat
+//   server → client: req · ws-open · end · err · ws-msg · ws-close · credit · ping · cfg · seat · course
 //   client → server: res · end · err · ws-msg · ws-close · credit · ping · stats
 //   res 는 HTTP 응답 머리, 그리고 ws-open 수락(status 101, 고른 sec-websocket-protocol 헤더) / 거절(그 밖의 status).
 // 흐름 제어: 스트림마다 창 STREAM_WINDOW 바이트(바이너리 프레임 payload 기준). 보내는 쪽은 창이 0 보다 클 때만 프레임을 보내고
@@ -21,6 +21,11 @@
 //     credit 받지 못한 바이트의 연결 전체 합계를 MAX_CONN_INFLIGHT(16MB) 이하로 유지해야 한다 — 넘으면 server 가 1002 로 닫는다.
 // 한도: 연결당 동시 스트림 MAX_STREAMS, 그중 WS MAX_WS_STREAMS(넘으면 브라우저에 503).
 // 정수 필드(id·status·code·bytes·protocol)는 소수점·지수 표기 금지(1.0 도 거부). 헤더 이름은 받을 때 소문자로.
+// course(규약 2): 앉은 자리에만, 앉은 사람 몫으로 — 착석(seat) 직후와 과정 설정이 바뀔 때. env 에 비밀값(키·토큰)이 들어 있으니
+//   로그에는 크기만 남긴다. client 는 마지막 course 를 따른다. 모르는 server→client 프레임 종류는 무시한다(규약 2 client 부터).
+//   env 의 두 뜻: {} = "변수 없음" — client 는 빈 관리 .env 를 쓴다(이전 값을 지운다).
+//                 null = "env 를 지금 줄 수 없음"(합계 64KB 초과·프레임이 제어 프레임 상한을 넘음) — client 는 있는 .env 를 그대로 둔다.
+//   materials·practice·eval 의 null 은 "없음/꺼짐"(실습 기능이 꺼지면 practice·materials 는 null).
 // 연결 유지: server 는 WebSocket ping 을 PING_INTERVAL_MS 마다 보낸다(답 없으면 끊음). {t:'ping'} 은 client 쪽 생존 신호용(답 없음).
 // 제어(텍스트) 프레임 한도: MAX_CONTROL_BYTES(가장 큰 정상 프레임 = 머리글이 든 res/req), stats 는 MAX_STATS_BYTES·자리마다 STATS_MIN_INTERVAL_MS 에
 //   하나(사이 것은 버림)·앉은 자리만. 앉지 않은 자리는 열린 스트림이 없으면 텍스트 프레임 MAX_STATS_BYTES 까지(해석 비용을 묶는다).
@@ -28,7 +33,7 @@
 //   (client 는 다시 붙지 않는다) · 1001 서버 종료.
 //   (브라우저 WS) 터널 끊김·client err → 1011. client 가 보낸 1005 → 1000, 그 밖에 보낼 수 없는 코드 → 1011.
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export const TUNNEL_PATH = '/tunnel';
 export const MAX_FRAME_BYTES = 1024 * 1024;
 export const STREAM_WINDOW = 256 * 1024;
@@ -51,6 +56,14 @@ export const CLOSE = { protocolError: 1002, policy: 1008, frameTooBig: 1009, rep
 
 export type FrameHeaders = Record<string, string | string[]>;
 export type Seat = { userId: string; courseId: string; userSlug: string; courseSlug: string };
+/** 실습 자료 최신 버전(client 가 GET /api/seat/materials 로 받아 sha256 을 맞춘다) */
+export type CourseMaterials = { version: number; sha256: string; size: number };
+/** 실습 패키지 — packages 는 서버가 묶음 + 직접 추가를 푼 최종 목록 */
+export type CoursePractice = { preset: string; packages: string[] };
+/** 평가 제출 주소(토큰은 env 의 AXLAB_EVAL_TOKEN 으로만) */
+export type CourseEval = { url: string };
+/** env: {} = 변수 없음(빈 .env), null = 지금 줄 수 없음(.env 를 건드리지 않음) — 위 머리말 */
+export type CourseFrame = { t: 'course'; env: Record<string, string> | null; materials: CourseMaterials | null; practice: CoursePractice | null; eval: CourseEval | null };
 
 export type ControlFrame =
   | { t: 'req'; id: number; method: string; path: string; headers: FrameHeaders }
@@ -64,7 +77,8 @@ export type ControlFrame =
   | { t: 'ping' }
   | { t: 'stats'; [k: string]: unknown }
   | { t: 'cfg'; labOrigin: string | null; ide: string | null; protocol: number }
-  | { t: 'seat'; seat: Seat | null };
+  | { t: 'seat'; seat: Seat | null }
+  | CourseFrame;
 
 export type FrameKind = ControlFrame['t'];
 
@@ -193,9 +207,46 @@ export function decodeControl(text: string): ControlFrame {
       return { t: 'cfg', labOrigin: nullableStr(o, 'labOrigin'), ide: nullableStr(o, 'ide'), protocol: o.protocol as number };
     case 'seat':
       return { t: 'seat', seat: seatOf(o.seat) };
+    case 'course':
+      return courseOf(o);
     default:
       fail('unknown frame');
   }
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const SHA256 = /^[0-9a-f]{64}$/;
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+
+// course 프레임 검증(client 쪽 짝: protocol.py _course_of). 크기는 MAX_CONTROL_BYTES 가 묶는다.
+function courseOf(o: Record<string, unknown>): CourseFrame {
+  let env: Record<string, string> | null = null;
+  if (o.env !== null) {
+    if (!isObj(o.env)) fail('bad env');
+    env = {};
+    for (const [k, v] of Object.entries(o.env)) {
+      if (typeof v !== 'string') fail('bad env');
+      env[k] = v;
+    }
+  }
+  let materials: CourseMaterials | null = null;
+  if (o.materials !== null) {
+    const m = o.materials;
+    if (!isObj(m) || !isCount(m.version) || !isCount(m.size) || typeof m.sha256 !== 'string' || !SHA256.test(m.sha256)) fail('bad materials');
+    materials = { version: m.version, sha256: m.sha256, size: m.size };
+  }
+  let practice: CoursePractice | null = null;
+  if (o.practice !== null) {
+    const p = o.practice;
+    if (!isObj(p) || !Array.isArray(p.packages) || !p.packages.every((x) => typeof x === 'string')) fail('bad practice');
+    practice = { preset: str(p, 'preset', 32), packages: [...(p.packages as string[])] };
+  }
+  let evalInfo: CourseEval | null = null;
+  if (o.eval !== null) {
+    if (!isObj(o.eval)) fail('bad eval');
+    evalInfo = { url: str(o.eval, 'url', MAX_PATH) };
+  }
+  return { t: 'course', env, materials, practice, eval: evalInfo };
 }
 
 function methodOf(o: Record<string, unknown>): string {

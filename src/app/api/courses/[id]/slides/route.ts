@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { deleteSlideDeck, openSlideDeck, receiveFile, requireFileManager, saveSlideDeck } from '@/server/files';
 import { errorResponse, json, rejectCrossOrigin } from '@/server/http';
 import { getViewerOrNull } from '@/server/viewer';
@@ -35,7 +36,7 @@ export async function POST(req: Request, { params }: Ctx) {
   try {
     requireFileManager(id, v.userId);
     const file = await receiveFile(req);
-    return json(await saveSlideDeck(id, v.userId, file), 201);
+    return json(await saveSlideDeck(id, v.userId, file, auditBy(v, req.headers)), 201);
   } catch (e) {
     return errorResponse(e);
   }
@@ -50,7 +51,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const { id } = await params;
   try {
     requireFileManager(id, v.userId);
-    deleteSlideDeck(id);
+    deleteSlideDeck(id, auditBy(v, req.headers));
     return json({ ok: true });
   } catch (e) {
     return errorResponse(e);

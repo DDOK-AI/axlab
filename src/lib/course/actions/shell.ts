@@ -18,9 +18,7 @@ export function shellActions(ctx: StoreCtx): ShellActions {
       clearTimeout(tm.toastT);
       if (tm.tick) clearInterval(tm.tick);
       clearTimeout(tm.tutorT);
-      clearInterval(tm.jobT);
       clearTimeout(tm.aiT);
-      clearTimeout(tm.kT.runpod);
       clearTimeout(tm.kT.openrouter);
       clearTimeout(tm.draftT);
       if (tm.dragCleanup) tm.dragCleanup();

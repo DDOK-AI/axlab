@@ -8,7 +8,7 @@ import type { Duplex } from 'node:stream';
 import type { RawData, WebSocket } from 'ws';
 import { plainError, rejectSocket, requestHeadersForClient, responseHeadersForBrowser, sendableCode } from './headers';
 import { CHUNK_BYTES, CLIENT_FRAME_KINDS, CLOSE, MAX_CONTROL_BYTES, MAX_FRAME_BYTES, MAX_STATS_BYTES, MAX_STREAM_ID, decodeControl, decodeData, encodeControl, encodeData, outgoingProblem } from './protocol';
-import type { ControlFrame, FrameHeaders } from './protocol';
+import type { ControlFrame, FrameHeaders, Seat } from './protocol';
 import { CHOSEN_PROTOCOL, END, toBuffer, type ConnHost, type DeviceAuth, type HttpStream, type Limits, type Stream, type WsStream } from './streams';
 
 export { CHOSEN_PROTOCOL, type ConnHost, type DeviceAuth, type Limits, type UpgradeReq } from './streams';
@@ -21,8 +21,12 @@ export class Connection {
   private closed = false;
   private alive = true;
   private congested = false;
-  /** 지금 누가 앉아 있는가(허브가 연결 직후·착석이 바뀔 때 정한다) — 앉지 않은 자리는 stats 를 버리고 텍스트 프레임을 작게 묶는다 */
-  seated = false;
+  /** 지금 누가 앉아 있는가(허브가 연결 직후·착석이 바뀔 때 정한다) — 앉지 않은 자리는 stats 를 버리고 텍스트 프레임을 작게 묶는다.
+   *  course 프레임(비밀값)은 이 착석의 사람 몫으로만 보낸다. */
+  seat: Seat | null = null;
+  get seated(): boolean {
+    return this.seat !== null;
+  }
   private readonly pingTimer: NodeJS.Timeout;
   private readonly limits: Limits;
 
@@ -72,6 +76,11 @@ export class Connection {
 
   sendControl(frame: ControlFrame): void {
     this.send(encodeControl(frame));
+  }
+
+  /** 이미 인코딩한 제어 프레임(허브가 크기를 먼저 잰 course 프레임) */
+  sendText(text: string): void {
+    this.send(text);
   }
 
   private send(data: string | Buffer): void {

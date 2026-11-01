@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, isNotNull, isNull } from 'drizzle-orm';
-import type { LabMineEvent, MyLab, SeatDto, SeatIde, SeatStats, SeatUpdate } from '@/lib/seats';
+import { SEAT_PRACTICE_ERROR_MAX, SEAT_PRACTICE_STATES, type LabMineEvent, type MyLab, type SeatDto, type SeatIde, type SeatPracticeState, type SeatStats, type SeatUpdate } from '@/lib/seats';
 import { CourseError, getCourseForViewer } from './courses';
 import { getDb } from './db';
 import { deviceSeats, devices, users } from './db/schema';
@@ -7,6 +7,7 @@ import { getLabProxy } from './lab-proxy';
 import { emitToRoom, emitToUser } from './realtime';
 import { getTunnelHub, type TunnelHub } from './tunnel/hub';
 import { isCourseStaff } from './seat-access';
+import { log } from './log';
 
 // 강사 자리 대시보드·학습 화면 실습 칸의 서버 쪽.
 // - 누가 자리 목록을 보는가: 그 과정의 instructor·assistant(canOpenLab 의 'staff' 와 같은 규칙). HTTP(GET /api/courses/<id>/seats)·
@@ -21,6 +22,7 @@ export const seatsRoom = (courseId: string) => 'seats:' + courseId;
 const IDE_STATUS_RE = /^[a-z_-]{1,24}$/;
 const MAX_GPUS = 8;
 const MAX_MB = 1e9;
+const MAX_COUNT = 1e6;
 
 type StatsEntry = { stats: SeatStats; at: number };
 const g = globalThis as unknown as { __axlabSeatStats?: Map<string, StatsEntry> };
@@ -57,7 +59,42 @@ export function sanitizeStats(raw: Record<string, unknown>): SeatStats {
     if (gpus.length) out.gpu = gpus;
   }
   if (typeof raw.ide === 'string' && IDE_STATUS_RE.test(raw.ide)) out.ide = raw.ide;
+  const practice = cleanPractice(raw.practice);
+  if (practice) out.practice = practice;
+  const materials = cleanMaterials(raw.materials);
+  if (materials) out.materials = materials;
   return out;
+}
+
+/** practice: 알려진 상태만, 오류 한 줄(failed)·경고 한 줄(ready — IDE 연결 못 함)은 제어 문자를 공백으로·200자까지(화면은 글자로만 그린다) */
+function cleanPractice(v: unknown): SeatStats['practice'] | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = v as Record<string, unknown>;
+  if (typeof o.state !== 'string' || !(SEAT_PRACTICE_STATES as readonly string[]).includes(o.state)) return undefined;
+  const out: NonNullable<SeatStats['practice']> = { state: o.state as SeatPracticeState };
+  if (o.state === 'failed' && typeof o.error === 'string') {
+    const error = oneLine(o.error);
+    if (error) out.error = error;
+  }
+  if (o.state === 'ready' && typeof o.warning === 'string') {
+    const warning = oneLine(o.warning);
+    if (warning) out.warning = warning;
+  }
+  return out;
+}
+
+/** client 문구 한 줄: 제어 문자 → 공백, 앞뒤 공백 제거, 코드 포인트 200개까지(서로게이트 쌍을 자르지 않게) */
+function oneLine(s: string): string {
+  return Array.from(s.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').trim()).slice(0, SEAT_PRACTICE_ERROR_MAX).join('');
+}
+
+/** materials: version 필수(정수 0 이상), 건너뜀·실패 수는 없으면 0 */
+function cleanMaterials(v: unknown): SeatStats['materials'] | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = v as Record<string, unknown>;
+  const version = num(o.version, MAX_MB);
+  if (version === undefined) return undefined;
+  return { version, skipped: num(o.skipped, MAX_COUNT) ?? 0, failed: num(o.failed, MAX_COUNT) ?? 0 };
 }
 
 /** 허브의 자원 보고를 기록한다(seat feed 가 부른다) */
@@ -243,7 +280,7 @@ export function startSeatFeed(opts: SeatFeedOptions): { close(): void; tracked()
         emitToUser(row.userId, 'lab:mine', ev);
       }
     } catch (e) {
-      console.error('[seats] feed', e);
+      log.error('[seats] feed', { err: e });
     }
   };
 

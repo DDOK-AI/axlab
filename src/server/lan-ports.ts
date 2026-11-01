@@ -6,6 +6,7 @@ import { MAX_HEADER_SIZE } from './cookie-guard';
 import { getDb } from './db';
 import { labPorts } from './db/schema';
 import { LAB_SESSION_TTL_MS } from './lab-ticket';
+import { log } from './log';
 
 // LAN 실습 포트 — 자리(lab)마다 포트 하나 = 출처 하나(http://<IP>:<포트>). 실습 프록시(./lab-proxy.ts)가 쓴다.
 // - 포트는 "붙어 있고 앉아 있는" 자리만. 착석이 끝나면 바로, 앉은 채 연결이 떨어지면 잠시(releaseDelayMs, 기본 60초) 뒤 닫는다.
@@ -102,7 +103,7 @@ export class LanPorts {
     try {
       this.ledger.startup(this.now());
     } catch (e) {
-      console.error('[lab] 포트 장부', e);
+      log.error('[lab] 포트 장부', { err: e });
     }
   }
 
@@ -180,10 +181,10 @@ export class LanPorts {
     try {
       port = this.pickPort(labId, skip);
     } catch (e) {
-      return void console.error(`[lab] 자리 ${labId} 의 실습 포트를 고르지 못했어요`, e);
+      return void log.error(`[lab] 자리 ${labId} 의 실습 포트를 고르지 못했어요`, { err: e });
     }
     if (port === null)
-      return void console.error(
+      return void log.error(
         `[lab] 실습 포트가 모자라요 — 범위 ${this.range.from}-${this.range.to} 의 포트가 모두 쓰이거나 다른 자리 몫으로 붙잡혀 있어요(놓은 뒤 ${LAN_PORT_HOLD_MS / 3_600_000}시간). ` +
           `자리 ${labId} 를 열 수 없어요 — AXLAB_LAB_PORT_RANGE 를 넓혀 주세요`,
       );
@@ -197,7 +198,7 @@ export class LanPorts {
       try {
         this.ledger.claim(port, labId, this.now());
       } catch (e) {
-        console.error('[lab] 포트 장부', e);
+        log.error('[lab] 포트 장부', { err: e });
       }
       // 붙을 때 고른 첫 포트는 cfg 로 이미 알렸다 — 착석으로 열었거나 다른 포트로 옮겼으면 다시 알린다
       if (announce || attempt > 0) this.host.refreshConfig(labId);
@@ -205,7 +206,7 @@ export class LanPorts {
       if (!this.closed) this.host.originChanged(labId);
     });
     server.on('error', (e: NodeJS.ErrnoException) => {
-      if (bound) return void console.error(`[lab] 자리 ${labId} 실습 포트 ${port} 오류`, e);
+      if (bound) return void log.error(`[lab] 자리 ${labId} 실습 포트 ${port} 오류`, { err: e });
       if (this.ports.get(labId) === entry) {
         this.ports.delete(labId);
         this.portsInUse.delete(port);
@@ -213,7 +214,7 @@ export class LanPorts {
       skip.add(port);
       resolveListening(false);
       if (this.closed || !this.host.isOnline(labId)) return;
-      if (attempt + 1 >= MAX_BIND_ATTEMPTS) return void console.error(`[lab] 자리 ${labId} 의 실습 포트를 열지 못했어요(${e.code ?? e.message})`);
+      if (attempt + 1 >= MAX_BIND_ATTEMPTS) return void log.error(`[lab] 자리 ${labId} 의 실습 포트를 열지 못했어요(${e.code ?? e.message})`);
       this.bind(labId, skip, attempt + 1, announce);
     });
     this.ports.set(labId, entry);
@@ -228,7 +229,7 @@ export class LanPorts {
     try {
       this.ledger.release(entry.port, this.now());
     } catch (e) {
-      console.error('[lab] 포트 장부', e);
+      log.error('[lab] 포트 장부', { err: e });
     }
     entry.server.close(() => {});
     entry.server.closeAllConnections();

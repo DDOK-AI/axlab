@@ -29,7 +29,7 @@ interface State {
 }
 
 // viewerRole: 계정 종류(강사 계정 = 'staff') — '과정 만들기'·상단 문구에 쓴다. 카드마다의 강사/학습자 문구는 그 과정의 내 역할(role)로 정한다.
-export default function CoursesScreen({ viewerRole = 'student', viewerName = '', initialCourses = [] }: { viewerRole?: ViewerRole; viewerName?: string; initialCourses?: CourseListItem[] }) {
+export default function CoursesScreen({ viewerRole = 'student', viewerName = '', initialCourses = [], isOwner = false }: { viewerRole?: ViewerRole; viewerName?: string; initialCourses?: CourseListItem[]; /** 서버 관리자 — 메뉴에 서버 감사 기록 */ isOwner?: boolean }) {
   const [s, setS] = useState<State>(() => ({
     tab: 'all', page: 1, menuOpen: false, toast: '', courses: initialCourses.slice(),
     learners: Object.fromEntries(initialCourses.map((c) => [c.id, c.learners])), nc: null, flash: '',
@@ -187,6 +187,13 @@ export default function CoursesScreen({ viewerRole = 'student', viewerName = '',
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>
                     오픈소스 라이선스
                   </Link>
+                  {/* 원본에 없음 — 서버 감사 기록(서버 관리자만, docs/design-notes.md "v1 과정 기능") */}
+                  {isOwner && (
+                    <Link className="menu-item" role="menuitem" href="/admin/audit" prefetch={false}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path><path d="M9 12h6M9 15h4"></path></svg>
+                      서버 감사 기록
+                    </Link>
+                  )}
                   <Link className="menu-item" role="menuitem" href="/login" prefetch={false} onClick={async (e) => { e.preventDefault(); await authClient.signOut().catch(() => {}); window.location.href = '/login'; }}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"></path></svg>
                     로그아웃

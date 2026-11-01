@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { courseListItem, createCourse, listCourses } from '@/server/courses';
 import { errorResponse, json, readJson, rejectCrossOrigin } from '@/server/http';
 import { getViewerOrNull } from '@/server/viewer';
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   const body = await readJson(req);
   if (!body) return json({ error: 'Invalid body' }, 400);
   try {
-    const c = createCourse(v.userId, { name: body.name, startDate: body.startDate, endDate: body.endDate, ide: body.ide });
+    const c = createCourse(v.userId, { name: body.name, startDate: body.startDate, endDate: body.endDate, ide: body.ide }, auditBy(v, req.headers));
     // 목록 전체를 다시 읽지 않고 만든 과정 하나만 같은 모양으로
     const course = courseListItem(v.userId, c.id);
     return json({ course }, 201);

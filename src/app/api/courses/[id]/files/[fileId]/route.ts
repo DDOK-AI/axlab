@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { attachmentName, deleteFile, openFile, requireFileManager } from '@/server/files';
 import { errorResponse, json, rejectCrossOrigin } from '@/server/http';
 import { getViewerOrNull } from '@/server/viewer';
@@ -34,7 +35,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const { id, fileId } = await params;
   try {
     requireFileManager(id, v.userId);
-    deleteFile(id, fileId);
+    deleteFile(id, fileId, auditBy(v, req.headers));
     return json({ ok: true });
   } catch (e) {
     return errorResponse(e);

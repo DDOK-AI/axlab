@@ -71,6 +71,41 @@
       "when": 1793520962775,
       "tag": "0009_slow_hemingway",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1793532398216,
+      "tag": "0010_daily_kronos",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1793532892259,
+      "tag": "0011_audit_target_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1793534635316,
+      "tag": "0012_course_env_practice",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1793535775054,
+      "tag": "0013_course_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1793536492157,
+      "tag": "0014_course_materials",
+      "breakpoints": true
     }
   ]
 }

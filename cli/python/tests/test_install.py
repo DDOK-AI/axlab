@@ -114,13 +114,13 @@ def test_server_wheel_platform_tags_match_build_script_and_node_runtime():
 def test_incompatible_server_tells_to_rerun_join_line():
     s = "http://192.168.0.10:3000"
     with pytest.raises(IncompatibleServer) as e:
-        check_version({"version": "9.0.0", "protocol": 1, "minClient": "9.0.0"}, server=s)
+        check_version({"version": "9.0.0", "protocol": 2, "minClient": "9.0.0"}, server=s)
     msg = str(e.value)
     assert f"curl -fsSL {s}/join | sh" in msg and f"irm {s}/join.ps1 | iex" in msg and "9.0.0" in msg
     with pytest.raises(IncompatibleServer) as e:
         check_version({"version": "9.0.0", "protocol": 99, "minClient": "0.1.0"}, server=s)
     assert f"curl -fsSL {s}/join | sh" in str(e.value)
-    warn = check_version({"version": "9.9.9", "protocol": 1, "minClient": "0.1.0"}, server=s)
+    warn = check_version({"version": "9.9.9", "protocol": 2, "minClient": "0.1.0"}, server=s)
     assert "버전이 달라요" in warn and f"{s}/join" in warn
 
 

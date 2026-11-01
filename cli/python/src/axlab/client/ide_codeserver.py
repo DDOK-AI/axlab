@@ -11,6 +11,7 @@
   그래도 뜬 뒤 IDE 트리에 TCP 수신 소켓이 있으면 끄고 멈춘다(ide_base, 실패 시 닫힘).
 - 설정·최근 폴더·확장은 사람 폴더 안(.axlab/code-server) — 다음 사람에게 앞사람 기록·확장이 보이지 않게.
 - 이 PC 에서 실제 code-server 로는 시험하지 못했다(가짜 서버로만) — 보고서 참고.
+- 과정 venv 는 VS Code 와 같은 `.vscode/settings.json`(`python.defaultInterpreterPath`)으로 — ide_vscode.set_interpreter, SeatIde 가 쓴다.
 """
 
 from __future__ import annotations

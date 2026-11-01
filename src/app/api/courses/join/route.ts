@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { clientIp, joinByPin } from '@/server/courses';
 import { errorResponse, json, readJson, rejectCrossOrigin } from '@/server/http';
 import { getViewerOrNull } from '@/server/viewer';
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   const body = await readJson(req);
   if (!body) return json({ error: 'Invalid body' }, 400);
   try {
-    return json(await joinByPin(v.userId, body.pin, body.password, body.nick, { ip: clientIp(req.headers) }));
+    return json(await joinByPin(v.userId, body.pin, body.password, body.nick, { ip: clientIp(req.headers), by: auditBy(v, req.headers) }));
   } catch (e) {
     return errorResponse(e);
   }

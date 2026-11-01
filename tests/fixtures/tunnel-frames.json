@@ -1,6 +1,6 @@
 {
   "comment": "AXLAB 실습 터널 골든 프레임 — src/server/tunnel/protocol.ts 와 cli/python/src/axlab/client/protocol.py 가 같은 결과를 내야 한다. control[].text 는 공백 없는 JSON(키 순서는 frame 과 같음), 바이너리는 hex.",
-  "protocol": 1,
+  "protocol": 2,
   "constants": {
     "maxFrameBytes": 1048576,
     "streamWindow": 262144,
@@ -230,6 +230,63 @@
       "text": "{\"t\":\"seat\",\"seat\":null}"
     },
     {
+      "name": "course",
+      "frame": {
+        "t": "course",
+        "env": {
+          "OPENROUTER_API_KEY": "learner-key-example",
+          "GREETING": "say \"hi\"\n$HOME 안녕",
+          "AXLAB_EVAL_URL": "http://10.0.0.5:3000/api/eval/v1"
+        },
+        "materials": {
+          "version": 3,
+          "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+          "size": 1048576
+        },
+        "practice": {
+          "preset": "data",
+          "packages": [
+            "ipykernel==7.4.0",
+            "pandas==3.0.6",
+            "numpy==2.4.6",
+            "matplotlib==3.11.2",
+            "seaborn==0.13.2"
+          ]
+        },
+        "eval": {
+          "url": "http://10.0.0.5:3000/api/eval/v1"
+        }
+      },
+      "text": "{\"t\":\"course\",\"env\":{\"OPENROUTER_API_KEY\":\"learner-key-example\",\"GREETING\":\"say \\\"hi\\\"\\n$HOME 안녕\",\"AXLAB_EVAL_URL\":\"http://10.0.0.5:3000/api/eval/v1\"},\"materials\":{\"version\":3,\"sha256\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"size\":1048576},\"practice\":{\"preset\":\"data\",\"packages\":[\"ipykernel==7.4.0\",\"pandas==3.0.6\",\"numpy==2.4.6\",\"matplotlib==3.11.2\",\"seaborn==0.13.2\"]},\"eval\":{\"url\":\"http://10.0.0.5:3000/api/eval/v1\"}}"
+    },
+    {
+      "name": "course-empty",
+      "frame": {
+        "t": "course",
+        "env": {},
+        "materials": null,
+        "practice": null,
+        "eval": null
+      },
+      "text": "{\"t\":\"course\",\"env\":{},\"materials\":null,\"practice\":null,\"eval\":null}"
+    },
+    {
+      "name": "course-env-unavailable",
+      "frame": {
+        "t": "course",
+        "env": null,
+        "materials": null,
+        "practice": {
+          "preset": "base",
+          "packages": [
+            "ipykernel==7.4.0"
+          ]
+        },
+        "eval": null
+      },
+      "text": "{\"t\":\"course\",\"env\":null,\"materials\":null,\"practice\":{\"preset\":\"base\",\"packages\":[\"ipykernel==7.4.0\"]},\"eval\":null}"
+    },
+    {
       "name": "max-id",
       "frame": {
         "t": "end",
@@ -274,6 +331,14 @@
     }
   ],
   "malformedText": [
+    "{\"t\":\"course\",\"materials\":null,\"practice\":null,\"eval\":null}",
+    "{\"t\":\"course\",\"env\":{\"A\":1},\"materials\":null,\"practice\":null,\"eval\":null}",
+    "{\"t\":\"course\",\"env\":[],\"materials\":null,\"practice\":null,\"eval\":null}",
+    "{\"t\":\"course\",\"env\":{},\"practice\":null,\"eval\":null}",
+    "{\"t\":\"course\",\"env\":{},\"materials\":{\"version\":1,\"sha256\":\"xyz\",\"size\":1},\"practice\":null,\"eval\":null}",
+    "{\"t\":\"course\",\"env\":{},\"materials\":{\"version\":1.5,\"sha256\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"size\":1},\"practice\":null,\"eval\":null}",
+    "{\"t\":\"course\",\"env\":{},\"materials\":null,\"practice\":{\"preset\":\"data\",\"packages\":[1]},\"eval\":null}",
+    "{\"t\":\"course\",\"env\":{},\"materials\":null,\"practice\":null,\"eval\":{\"url\":5}}",
     "not json",
     "[]",
     "null",
@@ -470,5 +535,40 @@
     "000000",
     "00000000",
     "0000000068656c6c6f"
-  ]
+  ],
+  "dotenv": {
+    "comment": "client 가 쓰는 관리 .env 한 줄(course_apply.dotenv_quote) — '·\\·CR·LF 가 없으면 작은따옴표(이스케이프 없음, python-dotenv 가 ${…} 를 바꾸지 않음), 있으면 큰따옴표(\\\\ \\\" \\n \\r 이스케이프 — 그 안의 ${…} 는 python-dotenv 가 바꿀 수 있다)",
+    "cases": [
+      {
+        "name": "PLAIN",
+        "value": "abc",
+        "line": "PLAIN='abc'"
+      },
+      {
+        "name": "DOLLAR",
+        "value": "say \"hi\" $HOME ${X} 안녕",
+        "line": "DOLLAR='say \"hi\" $HOME ${X} 안녕'"
+      },
+      {
+        "name": "APOS",
+        "value": "it's",
+        "line": "APOS=\"it's\""
+      },
+      {
+        "name": "BACKSLASH",
+        "value": "C:\\x\\",
+        "line": "BACKSLASH=\"C:\\\\x\\\\\""
+      },
+      {
+        "name": "MULTI",
+        "value": "say \"hi\"\n$HOME\r\n",
+        "line": "MULTI=\"say \\\"hi\\\"\\n$HOME\\r\\n\""
+      },
+      {
+        "name": "EMPTY",
+        "value": "",
+        "line": "EMPTY=''"
+      }
+    ]
+  }
 }

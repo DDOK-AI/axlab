@@ -3,13 +3,13 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Tab } from '@/lib/tabs';
 import {
-  CHANNELS, DEFAULT_CHANNEL, DMS, ENV_ROWS, INITIAL_ATTEMPTS, INITIAL_MSGS, INITIAL_RESULTS, OR_ISSUED, QUIZZES,
+  CHANNELS, DEFAULT_CHANNEL, DMS, INITIAL_ATTEMPTS, INITIAL_MSGS, INITIAL_RESULTS, QUIZZES,
   TUTOR_SESSIONS, makeMe, normAll
 } from './data';
 import type {
   AiState, Answers, AnswerValue, AskOptions, AskState, Assist, AssistForm, Channel, ChatInit, CsBasic, CsGroupId, CsPkg,
   CsSlide, CsTab, EntryState, EnvJob, EnvRow, FeatureId, Features, FileItem, FilesView, Ide, KeyId, KeyState,
-  MentionState, MessageBase, MessageMap, OrIssue, PendingFile, Person, PersonId, QuestionForm, Quiz,
+  MentionState, MessageBase, MessageMap, OrLearner, PendingFile, Person, PersonId, QuestionForm, Quiz,
   QuizGraded, QuizLearner, QuizListView, QuizMetaForm, QuizSub, SortState, Student, StudentForm, ThreadRef, TutorSession, XlState
 } from './types';
 import { createCtx } from './actions/ctx';
@@ -17,9 +17,12 @@ import { shellActions } from './actions/shell';
 import { quizActions, quizState } from './actions/quiz';
 import { filesActions } from './actions/files';
 import { chatActions, chatPeopleOf, toChannelState } from './actions/chat';
-import { settingsActions } from './actions/settings';
+import { envState, materialsPkg, settingsActions, type EnvItemDto, type MaterialsDto, type PracticeDto } from './actions/settings';
+import type { PracticePreset } from './practice';
 import { rosterActions } from './actions/roster';
 import { labActions, labState, type LabBackend, type LabStatus } from './actions/lab';
+import { auditActions, auditState, type LoadStatus } from './actions/audit';
+import type { AuditFilter, AuditItemDto, LabOpenDto } from '@/lib/audit';
 import type { LabMineEvent, MyLab, SeatDto, SeatUpdate } from '@/lib/seats';
 import type { LabObservedEvent } from '@/lib/socket-client';
 
@@ -69,6 +72,10 @@ export interface CreateCourseStoreOpts extends CourseProps {
   viewerName?: string;
   /** 표시 이름을 스스로 바꿀 수 있는지(강사·보조강사 본인 계정 — 서버가 정함, PATCH /api/me) */
   canEditName?: boolean;
+  /** 과정 감사 기록을 볼 수 있는지(그 과정 강사만 — 서버가 정함) */
+  canViewAudit?: boolean;
+  /** 과정 설정을 저장할 수 있는지(그 과정 강사만 — 서버가 정함). 보조강사는 환경 변수를 못 보고 실습 설정은 읽기만 */
+  canEditCourse?: boolean;
   /** 과정 id — 설정 저장 API 에 쓴다 */
   courseId?: string;
   course?: CourseInit;
@@ -88,6 +95,12 @@ export interface CreateCourseStoreOpts extends CourseProps {
   myLab?: MyLab | null;
   /** 강사 자리 대시보드 첫 값(강사·보조강사에게만) */
   seats?: SeatDto[];
+  /** 과정 환경 변수 이름·값 있음(강사에게만 — 값은 "값 보기"로 따로 받는다) */
+  env?: EnvItemDto[];
+  /** 실습 패키지 설정(강사·보조강사 — 보조강사는 읽기만) */
+  practice?: PracticeDto;
+  /** 지금 실습 자료 묶음(강사·보조강사 — GET /api/courses/<id>/materials 와 같은 모양, 없으면 null) */
+  materials?: MaterialsDto | null;
 }
 
 // 자료 목록의 파일 (서버 목록 + 이 화면에서 올린 파일이 맨 앞에 붙는다)
@@ -109,6 +122,10 @@ export interface CourseState {
   me: Person;
   /** 환경 설정에서 표시 이름을 바꿀 수 있는지(서버가 정함) */
   readonly canEditName: boolean;
+  /** 과정 설정 "감사 기록" 탭을 보일지(강사만 — 보조강사는 서버가 403) */
+  readonly canViewAudit: boolean;
+  /** 과정 설정을 저장할 수 있는지(강사만) */
+  readonly canEditCourse: boolean;
   /** 과정 id (읽기 전용) — 교안 PDF 주소 등 */
   readonly courseId: string;
 
@@ -213,7 +230,9 @@ export interface CourseState {
   envShow: Record<string, boolean>;
   keys: Record<KeyId, KeyState>;
   orLimit: string;
-  orIssued: Record<string, OrIssue>;
+  orLearners: OrLearner[];
+  /** 학습자 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL 도 넣기 */
+  openaiCompat: boolean;
   logWho: string;
   logQ: string;
   logOpen: string | null;
@@ -224,8 +243,10 @@ export interface CourseState {
   csSlide: CsSlide | null;
   csPkg: CsPkg | null;
   envJob: EnvJob | null;
-  csImage: string | null;
-  rtDraft: { env: string | null };
+  /** 저장된 실습 패키지(묶음·직접 추가). IDE 는 ide() */
+  practice: { preset: PracticePreset; extra: string[] };
+  /** 고치는 중인 값(null = 저장된 값 그대로). extra 는 textarea 글자 그대로 */
+  rtDraft: { preset: PracticePreset | null; extra: string | null };
   entry: EntryState;
   features: Features;
   csAssist: Assist[];
@@ -254,6 +275,15 @@ export interface CourseState {
   /** '보기' 모달 */
   /** url null = 자리가 끊겨 오프라인 표시(다시 붙으면 새 티켓) */
   seatView: { labId: string; url: string | null; origin: string | null } | null;
+
+  // ---- 감사 기록 ----
+  /** 과정 설정 "감사 기록"(강사) — 최신순, next = 다음 쪽 커서 */
+  audit: { items: AuditItemDto[]; next: string | null; status: LoadStatus };
+  auditFilter: AuditFilter;
+  /** 사람 필터 목록(사용자 id → 이름) — 한 번이라도 본 사람 */
+  auditActors: Record<string, string>;
+  /** 학습 화면 "내 실습 칸을 연 기록" */
+  labOpens: { open: boolean; status: LoadStatus; items: LabOpenDto[] };
 }
 
 // 폼 객체 상태 (renderVals setForm 대상)
@@ -364,7 +394,7 @@ export interface CourseActions {
 
   // ---- 과정 설정 ----
   addPdf(list: FileListLike): void;
-  startEnvJob(list: FileListLike): void;
+  uploadMaterials(list: FileListLike): Promise<void>;
   addAssist(): Promise<void>;
   addStudent(): Promise<void>;
   registerExcel(): Promise<void>;
@@ -377,7 +407,8 @@ export interface CourseActions {
   entrySave(): Promise<void>;
   removeSlide(): void;
   removePkg(): void;
-  setRuntimeEnv(v: string): Promise<void>;
+  setRuntimeIde(ide: Ide): Promise<void>;
+  setRuntimeDraft(patch: Partial<{ preset: PracticePreset; extra: string }>): void;
   saveRuntime(): Promise<void>;
   setAi(patch: Partial<AiState>): void;
   aiRunTest(): void;
@@ -395,12 +426,14 @@ export interface CourseActions {
   envSetRow(id: string, patch: Partial<EnvRow>): void;
   envAdd(): void;
   envRemove(id: string): void;
-  envToggleShow(id: string): void;
+  envToggleShow(id: string): Promise<void>;
   envRevert(): void;
-  envSave(): void;
-  orIssue(names: string[]): void;
-  orIssueAll(): void;
-  orRevoke(name: string): void;
+  envSave(): Promise<void>;
+  keysLoad(): Promise<void>;
+  setOpenaiCompat(on: boolean): Promise<void>;
+  orIssue(userIds: string[] | 'all'): Promise<void>;
+  orIssueAll(): Promise<void>;
+  orRevoke(userId: string): void;
   removeAssist(a: Assist): void;
   resetStudentPw(st: Student): void;
   setResetPw(pw: string): void;
@@ -431,6 +464,16 @@ export interface CourseActions {
   closeSeatView(): void;
   /** 자리 폐기(확인 뒤 DELETE /api/courses/<id>/seats/<labId>) — 교육생은 join 을 다시 실행해 페어링해야 한다 */
   revokeSeat(seat: SeatDto): void;
+
+  // ---- 감사 기록 ----
+  /** 감사 기록 읽기(more = 다음 쪽 붙이기) */
+  loadAudit(more?: boolean): Promise<void>;
+  /** 필터를 바꾸고 처음부터 다시 읽는다 */
+  setAuditFilter(p: Partial<AuditFilter>): void;
+  /** 지금 필터의 CSV 내려받기 주소 */
+  auditCsvUrl(): string;
+  /** 내 실습 칸을 연 기록 열기/닫기(열 때 새로 읽는다) */
+  toggleLabOpens(): Promise<void>;
 }
 
 export type CourseStore = CourseState & CourseActions;
@@ -475,6 +518,8 @@ export function createCourseStore(opts: CreateCourseStoreOpts): CourseStoreApi {
       courseId: opts.courseId || '',
       me: makeMe(opts.viewerName || '', isStaff),
       canEditName: !!opts.canEditName,
+      canViewAudit: !!opts.canViewAudit,
+      canEditCourse: !!opts.canEditCourse,
       navOpen: !!props.sidebarOpen,
       // 원본 기본값은 'learn'이고, 라우트의 탭으로 시작한다
       tab: opts.initialTab, mode: 'split', page: 1, instructorPage: 1, zoom: 1,
@@ -493,17 +538,17 @@ export function createCourseStore(opts: CreateCourseStoreOpts): CourseStoreApi {
       fabOpen: false,
       courseName: opts.course?.name ?? '', ideOverride: null, sharing: false,
       ai: { hasKey: false, last4: '', savedAt: '', editing: false, draft: '', testing: false, test: null, model: 'balanced', monthly: '3000', perUser: '30', alert: true, used: 0, savedSettings: { model: 'balanced', monthly: '3000', perUser: '30', alert: true } },
-      envRows: ENV_ROWS.map((r) => Object.assign({}, r)), envSaved: JSON.stringify(ENV_ROWS.map((r) => [r.k, r.v])), envShow: {},
+      ...envState(opts.env),
       keys: {
-        runpod: { hasKey: false, last4: '', savedAt: '', editing: false, draft: '', testing: false, test: null },
         openrouter: { hasKey: false, last4: '', savedAt: '', editing: false, draft: '', testing: false, test: null }
       },
-      orLimit: '5', orIssued: Object.assign({}, OR_ISSUED),
+      orLimit: '5', orLearners: [], openaiCompat: false,
       logWho: 'all', logQ: '', logOpen: null,
       csTab: 'basic', csLast: {}, csBasic: { name: opts.course?.name ?? '', start: opts.course?.start ?? '', end: opts.course?.end ?? '', ide: null },
-      // 교안은 서버 값, 실습 자료는 아직 없다 (설정 화면은 '올리기' 상태로 보인다)
-      csSlide: opts.slide ?? null, csPkg: null, envJob: null, csImage: null,
-      rtDraft: { env: null },
+      // 교안·실습 자료는 서버 값 (없으면 설정 화면은 '올리기' 상태로 보인다)
+      csSlide: opts.slide ?? null, csPkg: opts.materials ? materialsPkg(opts.materials) : null, envJob: null,
+      practice: opts.practice ? { preset: opts.practice.preset, extra: opts.practice.extra.slice() } : { preset: 'base', extra: [] },
+      rtDraft: { preset: null, extra: null },
       // PIN·입장 비밀번호는 강사가 정한다 (빈 값으로 시작)
       // 서버는 입장 비밀번호를 돌려주지 않는다 — pw 는 이 화면에서 저장한 직후에만 안다(pwSet = 저장돼 있음)
       entry: opts.course
@@ -515,7 +560,8 @@ export function createCourseStore(opts: CreateCourseStoreOpts): CourseStoreApi {
       stForm: { name: '', email: '', pwMode: 'manual', pw: '' },
       xl: { file: '', csv: '', rows: [], pwMode: 'same', pw: '' },
       toast: '',
-      ...labState(opts)
+      ...labState(opts),
+      ...auditState()
     };
     if (opts.quiz) Object.assign(state, quizState(opts.quiz));
 
@@ -528,6 +574,7 @@ export function createCourseStore(opts: CreateCourseStoreOpts): CourseStoreApi {
       ...settingsActions(ctx),
       ...rosterActions(ctx),
       ...labActions(ctx),
+      ...auditActions(ctx),
     };
 
     return Object.assign(state, actions);
