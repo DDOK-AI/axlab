@@ -107,6 +107,12 @@ def main(argv: list[str]) -> int:
     opts, cmd = argv[: argv.index("--")], argv[argv.index("--") + 1 :]
     cleanup = opts[opts.index("--cleanup") + 1] if "--cleanup" in opts and opts.index("--cleanup") + 1 < len(opts) else None
     subreaper = _become_subreaper()
+    # IDE 를 띄우기 전에 끄기 신호를 받아 둔다: 띄운 직후·아래 처리기를 걸기 전에 TERM 이 오면 기본 동작으로 경비만 죽고
+    # 막 뜬 IDE 는 고아로 남는다(client 가 착석이 빠르게 바뀌어 막 띄운 경비를 곧바로 끌 때 — 느린 PC 에서 IDE 가 둘 겹침)
+    stop_signals = [s for s in (signal.SIGTERM, signal.SIGINT, getattr(signal, "SIGBREAK", None), getattr(signal, "SIGHUP", None)) if s is not None]
+    stop_early = threading.Event()
+    for sig in stop_signals:
+        signal.signal(sig, lambda *_a: stop_early.set())
     try:
         child = subprocess.Popen(cmd, stdin=subprocess.DEVNULL)
     except OSError as e:
@@ -160,9 +166,10 @@ def main(argv: list[str]) -> int:
             pass
         shutdown()
 
-    for sig in (signal.SIGTERM, signal.SIGINT, getattr(signal, "SIGBREAK", None), getattr(signal, "SIGHUP", None)):
-        if sig is not None:
-            signal.signal(sig, shutdown)
+    for sig in stop_signals:
+        signal.signal(sig, shutdown)
+    if stop_early.is_set():
+        shutdown()
     threading.Thread(target=watch_stdin, daemon=True).start()
     threading.Thread(target=watch_tree, daemon=True).start()
     code = child.wait()
