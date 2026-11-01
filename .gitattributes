@@ -1,0 +1,5 @@
+# 줄 끝은 LF 로 고정 — Windows 에서 받아도(core.autocrlf) 스크립트·픽스처·골든 파일이 CRLF 로 바뀌지 않게
+* text=auto eol=lf
+*.ps1 text eol=lf
+# 글꼴 라이선스 원문은 받은 그대로(CRLF)
+public/fonts/OFL.txt -text

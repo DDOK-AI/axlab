@@ -1,0 +1,3 @@
+src/axlab_server/bundle/
+dist/
+__pycache__/

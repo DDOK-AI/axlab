@@ -1,0 +1,57 @@
+name: 버그 신고 (Bug report)
+description: 동작이 문서·기대와 다를 때. 보안 문제는 여기 올리지 말고 SECURITY.md 의 방법으로 알려 주세요.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **보안 취약점은 공개 이슈로 올리지 마세요** — [SECURITY.md](https://github.com/DDOK-AI/axlab/blob/main/SECURITY.md) 참고.
+        로그·스크린샷에 IP 주소·이메일·토큰·쿠키가 있으면 가려 주세요. English is fine.
+  - type: input
+    id: version
+    attributes:
+      label: AXLAB 버전
+      description: 서버 배너 또는 `GET /api/version` 의 version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: 어디에서
+      multiple: true
+      options:
+        - 강사 PC 서버(uvx 설치 패키지)
+        - 서버(Docker)
+        - 서버(소스 실행)
+        - 수강생 client(/join 한 줄)
+        - 브라우저 화면
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: 운영체제·브라우저
+      placeholder: "서버 macOS 15 arm64 / 수강생 Windows 11, Chrome 140"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 절차
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 동작과 실제 동작
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 로그(서버 터미널·client 터미널 `-v`)
+      render: text

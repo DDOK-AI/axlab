@@ -1,0 +1,24 @@
+# 공개(GitHub) 배포에서 빼는 경로 — gitignore 모양. scripts/export-public.mjs 가 읽는다.
+# 개발 저장소(GitLab)에는 그대로 두고, 공개 트리를 만들 때만 뺀다.
+
+# 에이전트·작업 기록(내부)
+.claude/
+.superpowers/
+docs/okf/turn-log/
+docs/okf/internal/
+docs/superpowers/
+scripts/okf_turn_hook.py
+
+# 원본 디자인 참고 자료(다른 제품 코드 발췌 — 공개 대상 아님)
+design/reference/
+
+# 사내 배포 구성(특정 호스트·프록시)
+deploy/internal/
+
+# 내부 메모·보고서
+docs/internal/
+
+# 프로토타입 원본·이식 메모(디자인 도구 산출물·내부 맥락)
+design/HANDOFF.md
+design/source/
+docs/porting*.md

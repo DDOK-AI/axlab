@@ -1,0 +1,103 @@
+// 자리(교육생 PC client) 화면 공용 — 서버(src/server/seats.ts)와 브라우저(스토어·화면)가 같은 모양을 쓴다.
+import { fmtLastSeen } from './time';
+
+/**
+ * 착석 고지: 앉은 자리의 실습 환경은 그 과정의 강사·보조강사도 열 수 있다(src/server/seat-access.ts canOpenLab 'staff') —
+ * 교육생 PC 에서 그 사람 OS 계정 권한으로 코드·터미널이 돈다. 페어 화면·/join 스크립트·Python client(cli.py REMOTE_ACCESS_NOTICE)가
+ * 같은 문장을 보여 준다(tests/fixtures/tunnel-frames.json formats.remoteAccessNotice 로 묶음).
+ */
+export const SEAT_REMOTE_ACCESS_NOTICE = '자리에 앉으면 이 과정의 강사·보조강사가 이 PC 의 실습 환경(코드·터미널)을 내 계정 권한으로 열어 볼 수 있어요.';
+
+/** client 가 보낸 자원 보고를 서버가 거른 값(알려진 숫자 필드만) */
+export interface SeatStats {
+  cpu?: number;
+  memPct?: number;
+  memUsedMb?: number;
+  memTotalMb?: number;
+  /** 작업 폴더(홈) 디스크 사용률·남은 MB — 교육생 PC 디스크가 차면 실습이 멈춘다 */
+  diskPct?: number;
+  diskFreeMb?: number;
+  gpu?: Array<{ util: number; memUsedMb?: number; memTotalMb?: number }>;
+  /** IDE 상태(client 의 짧은 상태 문자열) */
+  ide?: string;
+}
+
+/** 강사 자리 대시보드의 자리 하나(그 과정에 지금 앉은 자리) */
+export interface SeatDto {
+  labId: string;
+  name: string;
+  hostname: string;
+  os: string;
+  ide: string;
+  userId: string;
+  userName: string;
+  online: boolean;
+  /** 실습 출처(서버 기준 — 바뀌면 보기 모달이 새 티켓으로, null 이면 LAN 포트 닫힘) */
+  origin: string | null;
+  stats: SeatStats | null;
+  /** 마지막 신호(연결·자원 보고) epoch ms */
+  lastSignalAt: number | null;
+}
+
+/** seats:update — 바뀐 자리 하나(seat) 또는 과정에서 빠진 자리(removed) */
+export type SeatUpdate = { courseId: string; seat: SeatDto } | { courseId: string; removed: string };
+
+/** 자리 client 가 띄우는 IDE(client 가 등록·다시 join 할 때 알린다) */
+export type SeatIde = 'jupyter' | 'code-server' | 'vscode';
+
+/** 실습 칸·대시보드에 보일 IDE 이름 */
+export const seatIdeName = (ide: SeatIde | string): string => (ide === 'jupyter' ? 'Jupyter' : ide === 'code-server' ? 'code-server' : 'VS Code');
+
+/** 내 착석(학습 화면 실습 칸). origin 이 바뀌면(LAN 포트를 다시 잡음) 티켓을 다시 받는다 */
+export interface MyLab {
+  labId: string;
+  online: boolean;
+  origin: string | null;
+  /** 그 자리 client 가 쓰는 IDE(착석 끝 알림에는 없음) */
+  ide?: SeatIde;
+}
+
+/** lab:mine — 내 착석이 바뀜(seated=false 면 그 labId 착석이 끝남) */
+export interface LabMineEvent extends MyLab {
+  courseId: string;
+  seated: boolean;
+}
+
+// 실습 iframe sandbox: 실습 화면(교육생 노트북 출력 = 임의 스크립트)은 LMS 와 다른 출처에서만 열리고, LMS 창을 움직이지 못한다(allow-top-navigation 없음)
+export const LAB_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals';
+
+/** 실습 출처의 403 화면이 보낸 거절 알림인가 — 지금 띄운 실습 iframe 창(source)·출처(src 의 출처)에서 온 것만 */
+export function isLabDeniedMessage(e: { origin: string; source: unknown; data: unknown }, frameWindow: unknown, src: string | null): boolean {
+  if (!frameWindow || !src || e.source !== frameWindow) return false;
+  const d = e.data as { type?: unknown } | null;
+  if (!d || typeof d !== 'object' || d.type !== 'axlab:lab-denied') return false;
+  try {
+    return new URL(src).origin === e.origin;
+  } catch {
+    return false;
+  }
+}
+
+// 교육생 PC 한 줄 설치 명령(서버가 /join·/join.ps1 로 주소·버전을 박은 스크립트를 내려준다 — src/server/join-script.ts).
+// 문구는 여기 한 곳: 학습 화면 실습 칸 안내와 서버 시작 배너(server.ts)가 같이 쓴다.
+export function joinCommand(serverOrigin: string, windows = false): string {
+  return windows ? `irm ${serverOrigin}/join.ps1 | iex` : `curl -fsSL ${serverOrigin}/join | sh`;
+}
+
+// 자리 카드의 자원 한 줄: 'CPU 12% · 메모리 48% · GPU 30%'(없는 값은 뺀다)
+export function fmtSeatStats(s: SeatStats | null): string {
+  if (!s) return '자원 보고 없음';
+  const parts: string[] = [];
+  if (s.cpu !== undefined) parts.push(`CPU ${s.cpu}%`);
+  if (s.memPct !== undefined) parts.push(`메모리 ${s.memPct}%`);
+  const free = s.diskFreeMb !== undefined ? `${(s.diskFreeMb / 1024).toFixed(1)}GB 남음` : '';
+  if (s.diskPct !== undefined) parts.push(`디스크 ${s.diskPct}%${free ? ` (${free})` : ''}`);
+  else if (free) parts.push(`디스크 ${free}`);
+  if (s.gpu?.length) parts.push('GPU ' + s.gpu.map((g) => g.util + '%').join(' / '));
+  return parts.length ? parts.join(' · ') : '자원 보고 없음';
+}
+
+// 마지막 신호: KST '오늘 HH:mm' · '어제 HH:mm' · 'MM.DD HH:mm'
+export function fmtLastSignal(at: number | null, now: number): string {
+  return at ? fmtLastSeen(at, now) : '—';
+}

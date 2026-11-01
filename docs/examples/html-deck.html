@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXLAB HTML 교안 예시</title>
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+  section { display: none; box-sizing: border-box; height: 100%; padding: 6vh 7vw; }
+  section.on { display: flex; flex-direction: column; justify-content: center; gap: 2vh; }
+  h1 { margin: 0; font-size: 6vw; }
+  p { margin: 0; font-size: 2.6vw; color: #454B57; }
+  .n { position: fixed; right: 2vw; bottom: 2vh; font-size: 1.6vw; color: #8A90A0; }
+</style>
+</head>
+<body>
+<section><h1>HTML 교안</h1><p>←/→ 또는 앱의 쪽 이동 막대로 넘겨 보세요.</p></section>
+<section><h1>쪽 맞추기</h1><p>교안이 axlab:state 를 보내면 앱이 쪽 수를 알고, 강사 따라가기·공유가 동작해요.</p></section>
+<section><h1>샌드박스</h1><p>이 교안은 앱과 다른(불투명) 출처에서 돌아요 — 앱 쿠키·API 에 닿지 못해요.</p></section>
+<div class="n" id="n"></div>
+<script>
+  // AXLAB 쪽 맞추기 규약(docs/html-decks.md) — 이 부분만 다른 교안에 옮겨 쓰면 된다.
+  var slides = document.querySelectorAll('section');
+  var page = 1;
+  function show(p) {
+    page = Math.max(1, Math.min(slides.length, p));
+    slides.forEach(function (s, i) { s.classList.toggle('on', i === page - 1); });
+    document.getElementById('n').textContent = page + ' / ' + slides.length;
+    // 교안 → 앱: 지금 쪽과 전체 쪽 수
+    parent.postMessage({ type: 'axlab:state', page: page, total: slides.length }, '*');
+  }
+  window.addEventListener('message', function (e) {
+    if (e.source !== parent || !e.data) return;
+    // 앱 → 교안: 이 쪽으로
+    if (e.data.type === 'axlab:goto' && Number.isInteger(e.data.page)) show(e.data.page);
+    // 앱 → 교안: 교안이 쪽 수를 알리지 않을 때 앱에서 누른 ←/→ (이 예시는 state 를 보내므로 쓰이지 않는다)
+    if (e.data.type === 'axlab:key') show(page + (e.data.key === 'ArrowLeft' ? -1 : 1));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === ' ') show(page + 1);
+    if (e.key === 'ArrowLeft') show(page - 1);
+  });
+  show(1);
+</script>
+</body>
+</html>

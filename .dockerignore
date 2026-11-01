@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+dist
+cli/python-server/src/axlab_server/bundle
+cli/python/.venv
+design
+.superpowers
+.claude
+docs/okf/turn-log
+*.log
+.env*
+!.env.example
+._*
+.DS_Store
+data

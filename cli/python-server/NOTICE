@@ -1,0 +1,24 @@
+AXLAB
+Copyright 2026 주식회사 똑똑한청년들 (DDOK Inc.)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes software developed by third parties, distributed under
+their own licenses. Their names, versions, licenses, and the full license and
+notice texts are listed in THIRD_PARTY_NOTICES.md, which is shipped with the
+source tree, the server bundle, and the Python packages (axlab, axlab-server).
+
+Notable components that ship with AXLAB:
+  - pdf.js (pdfjs-dist), Copyright Mozilla Foundation and contributors,
+    Apache License 2.0; with its standard fonts (Foxit fonts under the
+    Foxit/PDFium BSD-style license, Liberation fonts under the SIL Open Font
+    License 1.1).
+  - IBM Plex Sans KR and IBM Plex Mono, Copyright IBM Corp., SIL Open Font
+    License 1.1 (public/fonts/OFL.txt).
+  - Next.js, React, Better Auth, Drizzle ORM, better-sqlite3 (which embeds
+    SQLite, public domain), socket.io, and others listed in
+    THIRD_PARTY_NOTICES.md.
+  - Python packages installed by the `axlab[client]` / `axlab[server]` extras
+    (JupyterLab and its dependencies, aiohttp, websockets, psutil, Node.js via
+    nodejs-wheel-binaries) are installed from PyPI under their own licenses;
+    they are listed in THIRD_PARTY_NOTICES.md for convenience.

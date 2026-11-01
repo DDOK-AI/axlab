@@ -1,0 +1,105 @@
+# CI: 빠른 검사(ubuntu) + 플랫폼 행렬(빌드 → 설치 시험). 아무것도 게시하지 않는다(PyPI·npm 게시 단계 없음).
+# 액션은 커밋 SHA 로 고정(공급망 — 공개 14일 지난 릴리스). 버전 주석은 사람이 읽으려고.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  UV_VERSION: '0.11.0' # 수강생 스크립트의 고정 uv(src/server/join-script.ts UV_VERSION)와 같게
+
+jobs:
+  checks:
+    name: checks (node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24] # package.json engines 22.x || 24.x — TS 스위트는 두 버전에서
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0 (package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - name: tsc
+        run: pnpm exec tsc --noEmit -p .
+      - name: lint
+        run: pnpm lint
+      - name: test
+        run: pnpm test
+      - name: third-party notices
+        if: matrix.node == 22
+        run: node scripts/third-party-notices.mjs --check
+      - name: public export leak check
+        if: matrix.node == 22
+        run: node scripts/export-public.mjs "$RUNNER_TEMP/public-export"
+
+  platform:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm64, os: macos-14 }
+          - { name: macos-x64, os: macos-13 }
+          - { name: linux-x64, os: ubuntu-24.04 }
+          - { name: linux-arm64, os: ubuntu-24.04-arm }
+          - { name: windows-x64, os: windows-2022 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: pnpm install --frozen-lockfile
+
+      - name: client tests (Python 3.11)
+        working-directory: cli/python
+        env:
+          UV_PROJECT_ENVIRONMENT: .venv-py311
+        run: uv run --frozen --extra client --python 3.11 pytest -q -rs
+      - name: client tests (Python 3.14)
+        working-directory: cli/python
+        env:
+          UV_PROJECT_ENVIRONMENT: .venv-py314
+        run: uv run --frozen --extra client --python 3.14 pytest -q -rs
+
+      - name: build server bundle + wheels (boot test with pinned Node)
+        run: node scripts/build-server-bundle.mjs
+
+      - name: install test (instructor one-liner → server → student one-liner)
+        run: node scripts/ci/install-e2e.mjs --wheels dist/wheels
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-${{ matrix.name }}
+          path: dist/wheels/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,78 @@
+/* 자동 생성: scripts/extract-design.mjs ← design/source/Courses.dc.html. 직접 고치지 말 것 */
+/* 글꼴: 아티팩트에 올린 IBM Plex 파일 (외부 CDN 사용 안 함) */
+.s-courses{margin:0;font-family:'IBM Plex Sans KR','Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;color:#16181D;background:#F6F7F9;-webkit-font-smoothing:antialiased}
+.s-courses, .s-courses *{box-sizing:border-box}
+.s-courses a{color:#2F5BEA}.s-courses a:hover{color:#1E3FB0}
+.s-courses button{font:inherit;color:inherit;cursor:pointer}
+.s-courses button:focus-visible,.s-courses a:focus-visible{outline:2px solid #2F5BEA;outline-offset:2px}
+.s-courses .muted{color:#5A606C}
+.s-courses .logo{width:30px;height:30px;flex:none;border-radius:8px;background:#16181D;display:grid;place-items:center}
+.s-courses .av{width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;font-weight:600;font-size:13px;background:#16181D;color:#fff}
+.s-courses .topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid #E6E8EC}
+.s-courses .topbar-in{max-width:1600px;margin:0 auto;padding:0 clamp(20px,3vw,48px);height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.s-courses .user-btn{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 10px 0 6px;border:1px solid transparent;border-radius:10px;background:transparent}
+.s-courses .user-btn:hover,.s-courses .user-btn[aria-expanded=true]{background:#F6F7F9;border-color:#E6E8EC}
+.s-courses .user-name{font-size:14px;font-weight:600}
+.s-courses .menu{position:absolute;right:0;top:calc(100% + 6px);width:240px;background:#fff;border:1px solid #E6E8EC;border-radius:12px;box-shadow:0 12px 32px rgba(22,24,29,.12);padding:6px;z-index:30}
+.s-courses .menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:transparent;font-size:14px;color:#16181D;text-align:left;text-decoration:none}
+.s-courses .menu-item:hover,.s-courses a.menu-item:hover{background:#F6F7F9;color:#16181D}
+.s-courses .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:11px 16px;border-radius:10px;background:#16181D;color:#fff;font-size:14px;box-shadow:0 8px 24px rgba(22,24,29,.2);z-index:60}
+@media (max-width:560px){.s-courses .user-name{display:none}.s-courses .topbar-in{padding:0 16px}}
+.s-courses .seg{display:inline-flex;flex-wrap:nowrap;max-width:100%;overflow-x:auto;padding:3px;background:#EEF0F3;border-radius:9px;gap:2px}
+.s-courses .seg-btn{min-height:36px;padding:0 14px;border:0;border-radius:6px;background:transparent;color:#5A606C;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.s-courses .seg-btn:hover{color:#16181D}
+.s-courses .seg-btn.is-active{background:#fff;color:#16181D;font-weight:600;box-shadow:0 1px 2px rgba(22,24,29,.12)}
+.s-courses .seg-count{font-size:12px;color:#5A606C;font-weight:500}
+.s-courses .page{min-height:100vh;display:flex;flex-direction:column;background:#F6F7F9}
+.s-courses .main{width:100%;max-width:1600px;margin:0 auto;padding:28px clamp(20px,3vw,48px) 20px;display:flex;flex-direction:column;gap:20px;flex:1}
+.s-courses .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.s-courses .pagi{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.s-courses .pg-num{min-width:36px;height:36px;padding:0 6px;border:0;border-radius:8px;background:transparent;font-size:14px;color:#454B57}
+.s-courses .pg-num:hover{background:#EEF0F3}
+.s-courses .pg-num.is-cur{background:#16181D;color:#fff;font-weight:600}
+.s-courses .pg-arrow{width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#454B57;display:grid;place-items:center}
+.s-courses .pg-arrow:hover{background:#EEF0F3}
+.s-courses .pg-arrow:disabled{color:#BEC2CA;background:transparent;cursor:default}
+/* 데스크톱: 화면 높이에 맞춰 3×2 카드를 채우고 전체 스크롤을 막는다 */
+@media (min-width:1024px) and (min-height:600px){
+  .s-courses .page{height:100vh;overflow:hidden}
+  .s-courses .topbar{position:static}
+  .s-courses .main{min-height:0}
+  .s-courses .cgrid{flex:1;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+  .s-courses .ccard{min-height:0 !important;overflow:hidden}
+}
+@media (min-width:1024px) and (max-height:780px){
+  .s-courses .ccard{padding:16px !important;gap:10px !important}
+  .s-courses .ccard .next{display:none}
+}
+.s-courses .ccard{display:flex;flex-direction:column;gap:14px;min-height:280px;padding:22px;background:#fff;border:1px solid #E6E8EC;border-radius:14px;color:#16181D;text-decoration:none;transition:border-color .12s,box-shadow .12s,transform .12s}
+.s-courses a.ccard:hover{color:#16181D;border-color:#C9CDD4;box-shadow:0 6px 20px rgba(22,24,29,.08);transform:translateY(-1px)}
+.s-courses .ccard.is-muted{background:#FAFAFB}
+.s-courses .pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:#F1F2F5;color:#454B57;font-size:12px;font-weight:500;white-space:nowrap}
+.s-courses .pill-blue{background:#EEF2FE;color:#1E3FB0}
+.s-courses .pill-ok{background:#EAF5EE;color:#1A6B3C}
+.s-courses .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#A12D17}
+.s-courses .badge::before{content:'';width:7px;height:7px;border-radius:50%;background:#D93F21}
+.s-courses .bar{height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.s-courses .next{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:8px;background:#F6F7F9;font-size:13px}
+.s-courses .enter{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.s-courses .btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #DCDFE5;background:#fff;color:#16181D;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.s-courses .btn:hover{background:#F6F7F9}
+.s-courses .btn-primary{background:#16181D;border-color:#16181D;color:#fff}
+.s-courses .btn-primary:hover{background:#2C2F36}
+.s-courses .btn-primary:disabled{background:#D5D8DE;border-color:#D5D8DE;color:#fff;cursor:default}
+.s-courses .icon-x{width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#454B57;display:grid;place-items:center}
+.s-courses .icon-x:hover{background:#F1F2F5}
+.s-courses .scrim{position:fixed;inset:0;background:rgba(22,24,29,.36);display:grid;place-items:center;padding:16px;z-index:50}
+.s-courses .modal{width:100%;max-width:480px;max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:14px;box-shadow:0 24px 64px rgba(22,24,29,.24);display:flex;flex-direction:column}
+.s-courses .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 12px 8px 20px}
+.s-courses .modal-body{padding:8px 20px 4px;display:flex;flex-direction:column;gap:14px}
+.s-courses .modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:16px 20px 20px}
+.s-courses .fld{display:flex;flex-direction:column;gap:6px}
+.s-courses .field-label{font-size:13px;font-weight:500;color:#5A606C}
+.s-courses .field{width:100%;min-height:44px;padding:0 12px;border:1px solid #DCDFE5;border-radius:8px;background:#fff;font:inherit;font-size:14px;color:#16181D}
+.s-courses .field:focus-visible{outline:2px solid #2F5BEA;outline-offset:1px}
+.s-courses .field.is-bad{border-color:#D93F21;box-shadow:0 0 0 1px #D93F21}
+.s-courses .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.s-courses .ccard.is-new{border-color:#2F5BEA;box-shadow:0 0 0 2px rgba(47,91,234,.18)}
+.s-courses .empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 20px;border:1.5px dashed #C9CDD4;border-radius:14px;background:#fff;text-align:center}

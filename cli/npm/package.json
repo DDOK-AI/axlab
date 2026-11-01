@@ -1,0 +1,25 @@
+{
+  "name": "@axlab/cli",
+  "version": "0.2.0",
+  "private": true,
+  "description": "AXLAB — 실시간 강의·실습 학습 지원 플랫폼 CLI",
+  "author": "DDOK Inc. <contact@ddok.ai>",
+  "license": "Apache-2.0",
+  "keywords": [
+    "axlab",
+    "lms",
+    "education",
+    "jupyter"
+  ],
+  "bin": {
+    "axlab": "bin/axlab.js"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

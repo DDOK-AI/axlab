@@ -1,0 +1,58 @@
+# AXLAB 운영 설정 파일 (axlab.yaml)
+#
+# 위치: AXLAB_DATA_DIR/axlab.yaml (다른 곳에 두려면 AXLAB_CONFIG=<경로>)
+# 처음 실행할 때 이 파일이 없으면 모든 항목이 주석 처리된 채로 만들어집니다(권한 0600).
+# 쓰려는 항목의 맨 앞 '#' 을 지우고 값을 넣은 뒤 서버를 다시 시작하세요. 바꾼 값은 다시 시작해야 반영됩니다.
+#
+# 같은 설정을 환경 변수로도 줄 수 있습니다. 둘 다 있으면 환경 변수가 이깁니다
+# (예: AXLAB_PUBLIC_URL 이 있으면 server.public_url 은 쓰지 않습니다).
+# 형식이 틀리면 서버가 시작하지 않고 어느 항목이 왜 틀렸는지 알려 줍니다.
+# 외부 로그인 clientSecret 같은 비밀을 넣는다면 이 파일을 다른 사람이 읽지 못하게 두세요(chmod 600).
+
+# ── 운영자 정보 ─────────────────────────────────────────────────────────────
+# 로그인 화면 아래에 보입니다. 개인정보 처리방침의 "개인정보 보호책임자"도 여기 적습니다.
+# operator:
+#   name: "OO교육센터"                    # 운영 주체(회사·기관·개인) 이름 — operator 를 쓰면 필수
+#   contact_email: "help@example.com"     # 문의 이메일 — operator 를 쓰면 필수
+#   contact_phone: "02-000-0000"          # 문의 전화(선택)
+#   privacy_officer:                      # 개인정보 보호책임자(선택 — 쓰면 name·email 둘 다)
+#     name: "홍길동"
+#     email: "privacy@example.com"
+
+# ── 약관·개인정보·나이 ──────────────────────────────────────────────────────
+# terms_url·privacy_url 을 두면 스스로 계정을 만드는 화면(첫 설정, 강사 가입, 외부 로그인으로 처음 들어올 때)에
+# 동의 체크 칸이 생기고, 동의하지 않으면 서버가 계정을 만들지 않습니다. 동의 시각과 그때의 주소·버전을 계정에 남깁니다.
+# min_age 를 두면 "만 N세 이상입니다" 확인 칸이 생깁니다(기본: 없음) — 위의 스스로 계정을 만드는 화면에만 적용됩니다.
+# 강사가 명단으로 만든 수강생 계정·PIN 입장에는 체크 칸이 없습니다 — 그 동의(만 14세 미만이면 법정대리인 동의 포함)는 운영자가 받습니다.
+# legal:
+#   terms_url: "https://example.com/terms"       # 이용약관 주소(http/https)
+#   privacy_url: "https://example.com/privacy"   # 개인정보 처리방침 주소(http/https)
+#   version: "2026-11-01"                         # 약관·방침 판(선택 — 동의 기록에 함께 남김)
+#   min_age: 14                                   # 최소 나이(1~120 정수, 선택)
+#   retention_note: "탈퇴 요청 시 지체 없이 파기합니다"   # 보관 기간 안내 한 줄(선택 — 로그인 화면 아래)
+
+# ── 로그인 화면 공지 ────────────────────────────────────────────────────────
+# 로그인 카드 아래에 그대로 보이는 짧은 글(선택, 1000자까지).
+# notice: "이 서버는 OO 과정 실습용입니다. 수업이 끝나면 자료를 지웁니다."
+
+# ── 서버 ────────────────────────────────────────────────────────────────────
+# 환경 변수와 같은 설정입니다(괄호 안이 환경 변수 이름 — 환경 변수가 있으면 그쪽이 이깁니다).
+# 바인드 주소·포트·데이터 폴더·비밀 키는 이 파일에 두지 않습니다(HOST·PORT·AXLAB_DATA_DIR·AXLAB_SECRET, `axlab server --port`).
+# server:
+#   public_url: "https://lms.example.com"   # 공개 주소 (AXLAB_PUBLIC_URL)
+#   trust_proxy: true                         # 리버스 프록시 뒤면 true (AXLAB_TRUST_PROXY)
+#   lab_domain: "lab.example.com"             # 공개 운영의 실습 도메인 (AXLAB_LAB_DOMAIN)
+#   lab_port_range: "3100-3199"               # LAN 실습 포트 범위 (AXLAB_LAB_PORT_RANGE)
+#   max_upload_mb: 200                        # 업로드 상한 MB (AXLAB_MAX_UPLOAD_MB)
+
+# ── 로그인 ──────────────────────────────────────────────────────────────────
+# auth:
+#   allow_signup: false                       # true 일 때만 추가 강사 이메일 가입(/signup) — 첫 강사는 늘 /setup (AXLAB_ALLOW_SIGNUP)
+#   oidc_providers:                           # 외부 로그인 공급자 (AXLAB_OIDC_PROVIDERS — 칸 이름은 docs/oss-external-login.md 와 같음)
+#     - id: "keycloak"
+#       name: "사내 계정"
+#       type: "oidc"
+#       discoveryUrl: "https://sso.example.com/realms/edu/.well-known/openid-configuration"
+#       clientId: "axlab"
+#       clientSecret: "<비밀>"
+#       scopes: ["openid", "profile", "email"]

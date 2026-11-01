@@ -1,0 +1,1 @@
+ALTER TABLE `courses` ADD `slide_kind` text;

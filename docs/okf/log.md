@@ -1,0 +1,41 @@
+# Log
+
+## 2026-11-01
+- **Update**: security-controls·auth-and-access·architecture — v1.0.0 출시 전 손질(`hyg-code`): 착석 고지(강사·보조강사가 실습 환경을 열 수 있음 — 페어 화면·/join·client), 자리 대시보드 '자리 폐기'(`revokeSeatAsStaff`), 학습자·과정별 업로드 저장 공간 한도(`files-quota.ts`), 첫 설정 POST 의 localhost 생략은 loopback Origin 필수, 데이터 폴더 0700 강제·짧은 `AXLAB_SECRET` 경고, tornado·certifi·esbuild 취약점 수정(uv 패키지 단위 예외), axlab-server macOS 태그 13_0
+- **Update**: overview·known-limits·operations·decisions·engineering-practices·index·auth-and-access·security-controls + README·README.en·CONTRIBUTING·SECURITY·CHANGELOG·docs/supply-chain-security — v1.0.0 공개 준비(hyg-docs): 공개 내보내기 `pnpm export:public`(`.publicignore`·`axlab-internal` 구간·유출 검사·`.publicleak-allow`), 내부 기록은 `internal/`(플랫폼 임시 운영·공급망 이력)과 `deploy/internal/` 로, macOS 13+ 하한, 외부 로그인 중개는 OSS 범위 밖, `AXLAB_ALLOW_SIGNUP` 설명 정정, v1 제약 목록 갱신
+- **Update**: operations·decisions·README·design-notes — 첫 설정: 서버 PC 의 localhost(소켓 127.x·::1, 원래 요청에 전달 헤더 없음 — server.ts 가 `x-axlab-local` 로 표시, `AXLAB_TRUST_PROXY` 꺼짐 — `peer.ts isLoopbackRequest`)에서 열면 설정 코드 칸 없이, 공개 서버·다른 PC·프록시 경유는 코드 유지
+- **Update**: operations·auth-and-access·security-controls·engineering-practices·architecture·decisions·known-limits — legal-config: Apache-2.0 라이선스·NOTICE·서드파티 고지 생성기(`scripts/third-party-notices.mjs`, lock 신선도 검사), SPDX 머리글 정책, 운영 설정 파일 `axlab.yaml`(검증·환경 변수 우선·처음 실행 예시), 가입 동의(약관·처리방침·최소 나이, 서버 강제·`users.consent_*`), 로그인 바닥글·`/licenses`, 개인정보 항목 목록·처리방침 템플릿(`docs/privacy-*.md`)
+- **Update**: architecture — 의존성 갱신(`deps-update`): Next 16.4·React 19.3·TypeScript 6.0(7.0 보류 — typescript-eslint 미지원)·ESLint 10·pdfjs-dist 6·@types/node 22, pnpm `minimumReleaseAge` 14일 재활성화(better-auth 1.7.14 묶음만 버전 단위 예외), uv `exclude-newer` 14일. 서버 번들은 Turbopack 외부 패키지 별칭(`.next/node_modules/<이름>-<해시>`)을 작은 패키지로 바꿔 담는다
+- **Update**: security-controls·operations·architecture·README·client README·CHANGELOG·계획 — 최종 리뷰 I4·I5·Minor 1·3·9: permessage-deflate 끔을 결정으로 기록(계획 수정), 평문 LAN 위험(강사 세션·실습 쿠키·자리 토큰·/join)을 문서·배너 한 줄로, `AXLAB_IDE` 로 IDE 고르기(고정 설치 그대로), 옛 문구(0.1.0·`uvx … join` 안내·"아직 없는 것") 정리
+- **Update**: architecture — 최종 리뷰 Minor 8: 400줄 넘는 파일 나눔(devices → seat-access·device-limiter, tunnel/connection → streams; lab-proxy 는 I2 커밋), 동작 그대로
+- **Update**: engineering-practices — 최종 리뷰 Minor 2·10·VIRTUAL: `MIN_CLIENT_VERSION` 0.2.0, 작업 폴더 이름·페어 주소 모양을 골든 픽스처로 양쪽 시험, 가상 인터페이스에 wg·ppp·ipsec·gpd·ZeroTier·`Local Area Connection*`·cni·flannel·podman·lxc
+- **Update**: architecture — 최종 리뷰 Minor 4: 대시보드에 디스크(사용률·남은 GB) 표시, 끝난 자리의 자원 기록 지움
+- **Update**: architecture — 최종 리뷰 Minor 5: 자리 IDE 는 client 가 알린 것(등록·다시 join 의 pair-code `{ide}`), 실습 칸·대시보드 이름도 그것으로
+- **Update**: architecture — 최종 리뷰 Minor 7: 미페어 자리가 지워지면 client 가 백오프 뒤 몇 번이든 다시 등록(4001 revoked 는 멈춤)
+- **Update**: architecture — 최종 리뷰 Minor 6: `/lab/<id>`(끝 / 없음) 302 는 실습 프록시가(쿠키 Path 밖이라 client 까지 못 감), client 의 죽은 slashless 경로 삭제
+- **Update**: security-controls·architecture·operations — 최종 리뷰 I2: LAN 포트 장부(DB `lab_ports`, 놓은 포트 12시간 다른 자리에 안 줌·같은 자리는 예전 포트·재시작해도 남음·범위가 차면 오류), lab-proxy 를 lab-mode·lan-ports·lab-observers 로 나눔
+- **Update**: security-controls·architecture — 최종 리뷰 I3: 텍스트 프레임 128KB·미착석 8KB(해석 전 검사, 1009), stats 8KB·앉은 자리만·자리마다 5초, client 도 같은 상수로 막음(골든 픽스처), 해석 비용 측정
+- **Update**: security-controls — 최종 리뷰 I1: client 응답의 `Clear-Site-Data`·`Service-Worker-Allowed`·`NEL`·`Report-To`·`Reporting-Endpoints`·`Alt-Svc` 버림
+- **Update**: operations·security-controls·known-limits·README — Task 9 리뷰 1차: 교육장 주소는 기본 경로 주소 먼저·가상/터널 인터페이스 뒤(`lan-address.ts`, 배너에 후보 전부·인터페이스 이름), `--python ">=3.11,<3.15"`(위 한계), 옛 uv 면 고정 버전 설치, 번들에 빌드 PC 경로 없음·typescript·빈 소스맵·기본 SVG 제외, 서버 지원 플랫폼과 그 밖의 오류, `AXLAB_CLIENT_SPEC` 은 교육생 PC 환경 변수
+- **Update**: operations·security-controls·known-limits·decisions·engineering-practices·README·client README·CHANGELOG — 한 줄 설치(Task 9): 강사 `uvx --python ">=3.11,<3.15" "axlab[server]==0.2.0"`(axlab-server OS별 wheel + nodejs-wheel-binaries 24.19.0, `~/axlab-data`, 배너에 수강생 한 줄), 수강생 `/join`·`/join.ps1`(Host 허용 모양만·고정 목록 `--constraints`·uv 고정 버전), 번들 빌드·기동 시험, 버전 0.2.0, `axlab open`·axlab.run 기본값 제거, auth 요청 복제 런타임 무관
+- **Update**: security-controls·operations — Task 8 리뷰 1차: 세션 쿠키 이름은 정확한 대소문자만(`__HOST-`·`BETTER-AUTH.` 변형은 남이 심은 것 — 로그아웃 없이 모든 자리에서 지움), 지우는 줄은 모든 이름의 Path=/ 먼저, 거절 알림은 자기 실습 칸만 닫을 수 있음, Docker 배너는 컨테이너 IP(호스트 LAN IP·AXLAB_PUBLIC_URL), nginx 권고는 미시험·https 에서 강사 응답에 12KB 정리 줄 가능
+- **Update**: operations·architecture·known-limits·CHANGELOG·client README·deploy/compose.yml — 설치자용 실습 화면 출처(LAN 포트 기본·`AXLAB_LAB_DOMAIN` 자기 도메인, Caddy/Traefik 예, Docker 는 포트 범위 같은 번호·트레이드오프), 교육생 사용법·IDE 고르기·네트워크·문제 해결·공용 PC 한계, axlab.run 은 플랫폼(OSS 설정에 lab.axlab.run 없음)
+- **Update**: architecture·security-controls — 실습 칸 다듬기: 실습 출처 403 화면이 LMS 에 거절 알림(postMessage) → 새 티켓 한 번·이어지면 다시 열기, 같은 주소면 iframe 다시 안 그림, 보기 모달 출처가 없어지면 기다리던 티켓 버림
+- **Update**: security-controls — client 다듬기: 긴 TMPDIR 이면 비밀 폴더를 /tmp 아래로(sun_path), Windows 허용 변수 추가, `--pass-env NAME`(교육생이 고르는 인프라 변수), 경비가 SIGKILL 된 client 의 비밀 폴더 지움·subreaper 좀비 거둠, 사람별 Jupyter 커널 목록, "TCP 없음" → IDE HTTP 서버만(커널 ZMQ 127.0.0.1·HMAC)
+- **Update**: security-controls — 쿠키 던지기 방어 다듬기: https 는 `__Host-` 세션 이름이 겹칠 때만 로그아웃(다른 이름은 지우기만), 깊은 경로(8마디 넘게)도 지움, 지우는 Set-Cookie 12KB 예산·431 은 큰 쿠키부터, writeHead 배열 꼴이 앱 Set-Cookie 를 지우지 않게
+- **Update**: architecture·security-controls — 학습 화면 실습 칸(내 착석 → 티켓 iframe, sandbox·allow-top-navigation 없음, 착석 없으면 `uvx "axlab[client]" join <주소>` 안내)·강사 자리 대시보드(`seats` 탭, `GET /api/courses/<id>/seats`·소켓 `seats:watch`/`seats:update` 델타·자리마다 1초 묶기, 권한 `canViewSeats` 하나), `lab:mine`, `lab:observed-end`(다 보면 띠 거둠), client IDE 시작 전 503 은 3초 새로 고침
+- **Update**: architecture·security-controls·known-limits·README — client 리뷰 1차: 세 IDE 모두 POSIX 에서 Unix 소켓(TCP 없음)·뜬 뒤 수신 소켓 확인(실패 시 닫힘), serve-web 토큰 파일·--default-folder, code-server 빈 --config, 환경 변수 허용 목록·사람별 IPYTHONDIR·HISTFILE·VS Code 데이터, 경비가 갑자기 죽은 IDE 의 커널 정리, labOrigin null 이면 지움, /lab/<id> → / 302, 공용 PC 같은 OS 계정은 경계 아님 명시
+- **Update**: architecture·security-controls·known-limits — client IDE 어댑터(Jupyter 토큰 필수·page_config 토큰 비움, VS Code serve-web 토큰 쿠키 주입, code-server Unix 소켓), 사람별 작업 폴더·착석 전환(직렬·취소·503), IDE 경비(client 가 죽어도 고아 없음), 토큰 브라우저 비노출(머리글·Set-Cookie·바디), 실습 출처 아닌 Origin 403
+- **Update**: architecture·security-controls — client 리뷰 1차: 터널 프록시 안 씀·백오프 지수 상한·정규식 전체 일치·재등록 실패 재시도·스트림 상한 503·Accept 지어내지 않기·끊기면 on_config(None)·4000 5번 연속이면 멈춤, tunnel.py → tunnel+mux 분리
+- **Update**: architecture·security-controls — 교육생 PC client(Python `axlab client join|status|leave`): 터널(Bearer 만·리다이렉트 안 따라감·백오프 1→30초·4001/401 멈춤·미페어 만료 한 번 재등록·창/연결 16MB), 로컬 IDE 중계(127.0.0.1·keep-alive·캐시 머리글 통과), IDE 어댑터 자리(IdeProvider), 자원 보고
+- **Update**: overview·decisions·operations — axlab.run 은 플랫폼(관리형) 이름, OSS 배포처 아님(사용자 결정 2026-11-01)
+- **Update**: security-controls·operations·architecture — 실습 리뷰 1차: 권한 잃으면 열린 실습 WS 닫기(1008·20초 재확인), LAN 포트는 앉은 자리만, 티켓 발급 1분 30회·쓴 티켓 사람별 200, https LMS 쿠키 __Host-, 쿠키 던지기 방어(겹친 인증 쿠키·16KB 정리 화면·64KB 머리글), 입장 리다이렉트 정규화 경로
+- **Update**: architecture·security-controls·operations — 실습 출처 프록시(자리마다 출처: 공개 하위 도메인·LAN 포트), 티켓·실습 쿠키, 요청마다 권한 재확인, 응답 보안 머리글, lab:observed, /api/version, AXLAB_LAB_DOMAIN·AXLAB_LAB_PORT_RANGE
+- **Update**: security-controls·auth-and-access — ?next= 정규화 뒤 재검사, 클릭재킹 머리글, 미페어 자리 1시간·IP 당 60·총수 넘치면 오래된 것 지움, 페어 실패는 사용자 기준, 비밀번호 초기화 시 착석 종료
+- **Update**: architecture·security-controls·auth-and-access — 자리 등록·페어링·착석(devices), 로그인 ?next=, 로그아웃·과정 제외 시 착석 종료
+- **Update**: security-controls — 터널 Set-Cookie 이름 없는 쿠키 차단·Path 를 실습 경로로 묶기·개수/크기 한도, IP 전달 헤더 추가 제거
+- **Update**: security-controls — 터널 헤더 거르기(서버 쿠키·인증 차단, Set-Cookie host-only)·메모리 한도·교체 경합
+- **Update**: architecture·security-controls — 실습 터널 프로토콜·허브(/tunnel, 스트림 다중화·흐름 제어·위조 방어)
+- **Update**: security-controls — 상태 변경 HTTP 라우트 Origin 검사(origin-guard, 소켓과 규칙 공유)
+- **Creation**: engineering-practices — 모듈화·지식·버전·코드 관리 규약, CHANGELOG 도입
+- **Initialization**: OSS 1단계 지식 번들 생성 — overview, architecture, auth-and-access, security-controls, domain-rules, operations, decisions, known-limits
