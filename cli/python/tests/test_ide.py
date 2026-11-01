@@ -310,6 +310,26 @@ async def test_close_during_start_leaves_nothing(tmp_path):
     assert tagged(tag) == []
 
 
+async def test_close_right_after_start_finishes_stops_that_ide(tmp_path):
+    # IDE 가 다 뜬 바로 그 순간(running 으로 넘기기 전)에 일꾼이 취소돼도(close·Ctrl+C) 그 IDE 가 고아로 남지 않는다
+    tag = uuid.uuid4().hex
+    holder: dict = {}
+
+    class CancelOnReady(FakeIde):
+        async def start(self, workdir, base_path, lab_origin):
+            target = await super().start(workdir, base_path, lab_origin)
+            holder["sid"]._worker.cancel()  # 시작 작업은 성공으로 끝나고, 일꾼은 그 결과를 받기 전에 취소된다
+            return target
+
+    sid = SeatIde(lambda: CancelOnReady(tag), "lab1", root=tmp_path / "ws", settle=0.01, check_interval=0.1)
+    holder["sid"] = sid
+    await sid.on_config({"labOrigin": ORIGIN})
+    await sid.on_seat(seat("A"))
+    await until(lambda: sid._worker is not None and sid._worker.done())
+    await sid.close()
+    assert sid.running is None and tagged(tag) == []
+
+
 async def test_crashed_ide_is_restarted(tmp_path):
     tag = uuid.uuid4().hex
     sid = make_seat_ide(tmp_path, tag)

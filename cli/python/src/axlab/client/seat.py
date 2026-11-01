@@ -501,6 +501,10 @@ class SeatIde:
             # 일꾼이 멈춘다(close) — 띄우던 IDE 를 끝까지 끄고 나간다
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
+            if not task.cancelled() and task.exception() is None:
+                # 다 뜬 직후(running 으로 넘기기 전)에 취소가 왔다 — 이 IDE 는 아무도 끄지 않으니 여기서 끝까지 끈다(close 가 _stopping 을 기다린다)
+                self._stopping = asyncio.ensure_future(adapter.stop())
+                await asyncio.shield(self._stopping)
             raise
         finally:
             self._starting = None
