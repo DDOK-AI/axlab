@@ -19,28 +19,28 @@ from axlab import server as srv
 from axlab.client.register import IncompatibleServer, check_version
 
 ROOT = Path(__file__).resolve().parents[3]
-PYPROJECT = tomllib.loads((ROOT / "cli" / "python" / "pyproject.toml").read_text())
-SERVER_PYPROJECT = tomllib.loads((ROOT / "cli" / "python-server" / "pyproject.toml").read_text())
+PYPROJECT = tomllib.loads((ROOT / "cli" / "python" / "pyproject.toml").read_text(encoding="utf-8"))
+SERVER_PYPROJECT = tomllib.loads((ROOT / "cli" / "python-server" / "pyproject.toml").read_text(encoding="utf-8"))
 
 
 # ── 한 레포 한 버전 ────────────────────────────────────────────────────────────
 
 
 def test_all_packages_share_one_version():
-    v = json.loads((ROOT / "package.json").read_text())["version"]
+    v = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
     assert axlab.__version__ == v
     assert PYPROJECT["project"]["version"] == v
     assert SERVER_PYPROJECT["project"]["version"] == v
-    assert json.loads((ROOT / "cli" / "npm" / "package.json").read_text())["version"] == v
-    server_init = (ROOT / "cli" / "python-server" / "src" / "axlab_server" / "__init__.py").read_text()
+    assert json.loads((ROOT / "cli" / "npm" / "package.json").read_text(encoding="utf-8"))["version"] == v
+    server_init = (ROOT / "cli" / "python-server" / "src" / "axlab_server" / "__init__.py").read_text(encoding="utf-8")
     assert f'__version__ = "{v}"' in server_init
     # 강사 한 줄(README·운영 문서)이 지금 버전을 가리킨다
     for doc in (ROOT / "README.md", ROOT / "docs" / "okf" / "operations.md"):
-        text = doc.read_text()
+        text = doc.read_text(encoding="utf-8")
         assert f'"axlab[server]=={v}"' in text, doc
         assert not re.search(r'axlab\[server\]==(?!' + re.escape(v) + r'")', text), doc
     # CHANGELOG 에 이 버전 항목 — 아직 게시하지 않은 버전이면 [Unreleased] 에 모아 두고 릴리스 때 번호를 붙인다
-    changelog = (ROOT / "CHANGELOG.md").read_text()
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert f"## [{v}]" in changelog or "## [Unreleased]" in changelog
     assert changelog.count("## [Unreleased]") <= 1
     for block in re.split(r"\n## ", changelog):
@@ -57,7 +57,7 @@ def test_server_extra_pins_exact_versions():
     assert SERVER_PYPROJECT["project"].get("dependencies", []) == []
     assert PYPROJECT["project"].get("dependencies", []) == []
     # 서버 package.json engines 와 같은 Node 주 버전
-    engines = json.loads((ROOT / "package.json").read_text())["engines"]["node"]
+    engines = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["engines"]["node"]
     major = node[0].split("==")[1].split(".")[0]
     assert f"{major}.x" in engines
 
@@ -75,7 +75,7 @@ def test_client_constraints_match_lock():
         check=True,
     ).stdout
     want = [l.strip() for l in out.splitlines() if l.strip()]
-    got = json.loads((ROOT / "src" / "server" / "client-constraints.json").read_text())["lines"]
+    got = json.loads((ROOT / "src" / "server" / "client-constraints.json").read_text(encoding="utf-8"))["lines"]
     assert got == want
     assert any(l.startswith("jupyterlab==") for l in got)
 
@@ -93,7 +93,7 @@ def test_no_managed_platform_domain_in_oss_packages():
         *(ROOT / "cli" / "python-server" / "src").glob("*.py"),
     ]
     for f in files:
-        assert "axlab.run" not in f.read_text(), f
+        assert "axlab.run" not in f.read_text(encoding="utf-8"), f
 
 
 # ── 버전 불일치 안내: 강사 화면의 한 줄을 다시 ─────────────────────────────────
@@ -101,9 +101,9 @@ def test_no_managed_platform_domain_in_oss_packages():
 
 def test_server_wheel_platform_tags_match_build_script_and_node_runtime():
     # nodejs-wheel-binaries(서버 extra 의 Node 런타임)는 macOS 13 이상 wheel 만 낸다 — axlab-server 태그도 13 으로 맞춘다.
-    hook = (ROOT / "cli" / "python-server" / "hatch_build.py").read_text()
+    hook = (ROOT / "cli" / "python-server" / "hatch_build.py").read_text(encoding="utf-8")
     allowed = set(re.findall(r'"((?:macosx|manylinux|win)_[a-z0-9_]+)"', hook))
-    script = (ROOT / "scripts" / "build-server-bundle.mjs").read_text()
+    script = (ROOT / "scripts" / "build-server-bundle.mjs").read_text(encoding="utf-8")
     block = script.split("const PLATFORM_TAGS = {", 1)[1].split("};", 1)[0]
     tags = set(re.findall(r"'((?:macosx|manylinux|win)_[a-z0-9_]+)'", block))
     assert tags == allowed
@@ -241,7 +241,7 @@ def test_open_command_removed():
 
 
 def _client_python() -> str:
-    m = re.search(r"export const CLIENT_PYTHON = '([^']+)'", (ROOT / "src" / "server" / "join-script.ts").read_text())
+    m = re.search(r"export const CLIENT_PYTHON = '([^']+)'", (ROOT / "src" / "server" / "join-script.ts").read_text(encoding="utf-8"))
     assert m
     return m[1]
 
@@ -252,7 +252,7 @@ def test_python_range_is_bounded_and_same_everywhere():
     assert re.fullmatch(r">=3\.11,<3\.\d+", rng)
     want = f'--python "{rng}"'
     for f in (ROOT / "README.md", ROOT / "docs" / "okf" / "operations.md", ROOT / "cli" / "npm" / "bin" / "axlab.js", ROOT / "cli" / "python-server" / "README.md"):
-        text = f.read_text()
+        text = f.read_text(encoding="utf-8")
         assert want in text, f
         assert not re.search(r'--python "(?!' + re.escape(rng) + r'")', text), f
     hints = top._HINTS + top._NEED_SERVER

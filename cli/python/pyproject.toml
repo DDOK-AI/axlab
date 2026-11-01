@@ -85,4 +85,4 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
 # sdist 에는 패키지 소스·메타데이터만(테스트·잠금 파일 제외)
-exclude = ["tests/", "uv.lock", ".venv/", ".gitignore"]
+exclude = ["tests/", "uv.lock", ".venv*/", ".gitignore"]

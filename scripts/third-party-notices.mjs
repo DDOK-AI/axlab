@@ -415,14 +415,16 @@ export function checkNotices({ python = true } = {}) {
   const text = readFileSync(file, 'utf8');
   const manifest = readManifest(text);
   if (!manifest) return [`${OUT} 에 목록(axlab-third-party-manifest)이 없어요`];
-  const diff = (label, want, got) => {
+  // osOnly: 목록에 있지만 이 OS 에 설치되지 않는 OS·CPU 전용 계열(`*` 가 든 키 — 예 macOS 전용 fsevents 는 Linux·Windows 에 없다)은 남음으로 치지 않는다.
+  // 목록은 macOS 에서 만든다(개발 PC). 이 PC 에 깔렸는데 목록에 없는 것(빠짐)은 어느 OS 에서나 실패.
+  const diff = (label, want, got, osOnly = false) => {
     const w = new Set(want);
     const g = new Set(got);
     const added = [...w].filter((k) => !g.has(k));
-    const removed = [...g].filter((k) => !w.has(k));
+    const removed = [...g].filter((k) => !w.has(k) && !(osOnly && k.includes('*')));
     if (added.length || removed.length) problems.push(`${label}: 빠짐 [${added.join(', ')}] · 남음 [${removed.join(', ')}]`);
   };
-  diff('npm', collectNpm().map((p) => p.key), manifest.npm);
+  diff('npm', collectNpm().map((p) => p.key), manifest.npm, true);
   if (python) {
     diff('Python', pythonRequirements().map((l) => {
       const [n, v] = l.split(';')[0].trim().split('==');

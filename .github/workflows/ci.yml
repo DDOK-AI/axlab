@@ -83,12 +83,12 @@ jobs:
       - name: client tests (Python 3.11)
         working-directory: cli/python
         env:
-          UV_PROJECT_ENVIRONMENT: .venv-py311
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/venv-py311
         run: uv run --frozen --extra client --python 3.11 pytest -q -rs
       - name: client tests (Python 3.14)
         working-directory: cli/python
         env:
-          UV_PROJECT_ENVIRONMENT: .venv-py314
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/venv-py314
         run: uv run --frozen --extra client --python 3.14 pytest -q -rs
 
       - name: build server bundle + wheels (boot test with pinned Node)

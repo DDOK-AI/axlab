@@ -187,7 +187,7 @@ def test_jupyter_remote_access_only_with_mandatory_token(tmp_path):
     token = target.secrets[0]
     assert len(token) >= 32 and target.headers == {"Authorization": f"token {token}"}
     conf = secret / "config" / "jupyter_server_config.py"
-    text = conf.read_text()
+    text = conf.read_text(encoding="utf-8")
     assert f"c.IdentityProvider.token = {token!r}" in text
     assert "page_config_hook" in text  # HTML 의 page_config 토큰을 비운다
     if os.name == "posix":
@@ -354,7 +354,7 @@ async def test_materials_seam_runs_in_person_folder_before_start(tmp_path):
 
     async def materials(s, workdir):
         seen.append((s["userId"], workdir))
-        (workdir / "README.txt").write_text("자료")
+        (workdir / "README.txt").write_text("자료", encoding="utf-8")
 
     sid = make_seat_ide(tmp_path, tag, materials=materials)
     try:

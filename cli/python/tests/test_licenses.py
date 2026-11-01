@@ -17,7 +17,7 @@ FILES = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 
 @pytest.mark.parametrize("pkg", ["cli/python", "cli/python-server"])
 def test_license_metadata_and_files(pkg):
-    project = tomllib.loads((ROOT / pkg / "pyproject.toml").read_text())["project"]
+    project = tomllib.loads((ROOT / pkg / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert project["license"] == "Apache-2.0"
     assert project["license-files"] == FILES
     for f in FILES:
@@ -26,7 +26,7 @@ def test_license_metadata_and_files(pkg):
 
 
 def _manifest() -> dict:
-    text = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
+    text = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
     m = re.search(r"<!-- axlab-third-party-manifest\n(.*?)\n-->", text, re.S)
     assert m, "THIRD_PARTY_NOTICES.md 에 목록이 없어요"
     return json.loads(m.group(1))

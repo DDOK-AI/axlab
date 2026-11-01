@@ -45,7 +45,7 @@ async def test_join_registers_saves_token_0600_and_prints_pair_url(server, axlab
     code, conn = await join_until_connected(server, name="3번 자리")
     assert code == 0
     path = axlab_home / "client.json"
-    saved = json.loads(path.read_text())
+    saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved["server"] == server.url and saved["name"] == "3번 자리"
     assert conn.device.token == saved["token"]
     if os.name == "posix":
