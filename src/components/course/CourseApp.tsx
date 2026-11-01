@@ -14,8 +14,6 @@ import Toast from './shell/Toast';
 import ShellModals from './shell/ShellModals';
 import LearnView from './learn/LearnView';
 import FilesView from './files/FilesView';
-import TutorView from './tutor/TutorView';
-import TutorFab from './tutor/TutorFab';
 import QuizView from './quiz/QuizView';
 import QuizModals from './quiz/QuizModals';
 import ChatView from './chat/ChatView';
@@ -126,13 +124,11 @@ function CourseShell({ courseId }: { courseId: string }) {
             {tabEff === 'quiz' && <QuizView />}
             {tabEff === 'files' && <FilesView />}
             {tabEff === 'chat' && <ChatView />}
-            {tabEff === 'tutor' && <TutorView />}
             {isStaff && tabEff === 'seats' && <SeatsView />}
             {isStaff && tabEff === 'settings' && <SettingsView />}
           </div>
         </main>
 
-        <TutorFab />
         <ChatModals />
         <QuizModals />
         <SettingsModals />

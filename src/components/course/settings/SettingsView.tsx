@@ -9,8 +9,6 @@ import FeaturesSection from './FeaturesSection';
 import ContentSection from './ContentSection';
 import EnvSection from './EnvSection';
 import KeysSection from './KeysSection';
-import AiSection from './AiSection';
-import LogsSection from './LogsSection';
 import AssistSection from './AssistSection';
 import StudentsSection from './StudentsSection';
 import AuditSection from './AuditSection';
@@ -20,7 +18,6 @@ const CS_GROUPS: { id: CsGroupId; label: string; tabs: CsTab[] }[] = [
   { id: 'general', label: '기본 설정', tabs: ['basic', 'entry', 'features'] },
   { id: 'tools', label: '학습 도구', tabs: ['content', 'env'] },
   { id: 'keys', label: '관리 키', tabs: ['keys'] },
-  { id: 'tutor', label: 'AI 튜터', tabs: ['ai', 'logs'] },
   { id: 'people', label: '구성원', tabs: ['assist', 'students'] },
   { id: 'audit', label: '감사 기록', tabs: ['audit'] }
 ];
@@ -64,8 +61,6 @@ export default function SettingsView() {
         {inG('content') && <ContentSection />}
         {inG('env') && canEditCourse && <EnvSection />}
         {inG('keys') && <KeysSection />}
-        {inG('ai') && <AiSection />}
-        {inG('logs') && <LogsSection />}
         {inG('assist') && <AssistSection />}
         {inG('students') && <StudentsSection />}
         {inG('audit') && <AuditSection />}

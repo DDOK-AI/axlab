@@ -10,7 +10,7 @@ import type { SeatDto, SeatStats } from '@/lib/seats';
 function make(): CourseStoreApi {
   return createCourseStore({
     viewerRole: 'staff', initialTab: 'seats', courseId: 'c1',
-    course: { name: '과정', start: '2026-11-02', end: '2026-11-20', features: { slides: true, practice: true, quiz: true, files: true, chat: true, tutor: true }, entry: { pin: '', enabled: true, account: true, pwSet: false } },
+    course: { name: '과정', start: '2026-11-02', end: '2026-11-20', features: { slides: true, practice: true, quiz: true, files: true, chat: true }, entry: { pin: '', enabled: true, account: true, pwSet: false } },
     labBackend: 'client',
   });
 }

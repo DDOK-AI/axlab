@@ -64,7 +64,6 @@ describe('buildCourseFrame', () => {
       env: { MODEL: 'gpt-x', DB_URL: ENV_SECRET, OPENROUTER_API_KEY: KEY_S1 },
       materials: null,
       practice: { preset: 'web', packages: ['ipykernel==7.4.0', 'requests==2.34.2', 'beautifulsoup4==4.15.0', 'rich==14.0.0'] },
-      eval: null,
     });
     expect(JSON.stringify(f)).not.toContain(KEY_S2);
     // 키 없는 사람·회수된 키 → 과정 env 만
@@ -88,7 +87,7 @@ describe('buildCourseFrame', () => {
   test('실습 기능이 꺼져 있으면 practice·materials 는 null(env 는 그대로)', () => {
     setEnv('c1', { MODEL: 'gpt-x' });
     getDb().insert(schema.courseMaterials).values({ courseId: 'c1', version: 1, storagePath: 'files/c1/m.tar.gz', sha256: SHA, size: 1, fileCount: 1, uploadedBy: 't1', createdAt: 1 }).run();
-    getDb().update(schema.courses).set({ features: { slides: true, practice: false, quiz: true, files: true, chat: true, tutor: true } }).where(eq(schema.courses.id, 'c1')).run();
+    getDb().update(schema.courses).set({ features: { slides: true, practice: false, quiz: true, files: true, chat: true } }).where(eq(schema.courses.id, 'c1')).run();
     const f = F.buildCourseFrame('c1', 's1');
     expect(f.practice).toBeNull();
     expect(f.materials).toBeNull();
@@ -104,30 +103,8 @@ describe('buildCourseFrame', () => {
     expect(F.buildCourseFrame('c1', 's1').practice).toEqual({ preset: 'none', packages: [] });
   });
 
-  test('env 공급자(평가 주소·토큰) — 사람마다, eval 은 주소만, 떼면 사라짐, 던져도 프레임은 나간다', () => {
-    const off = F.registerCourseEnvSupplier((courseId, userId) => (courseId === 'c1' ? { AXLAB_EVAL_URL: 'http://h/api/eval/v1', AXLAB_EVAL_TOKEN: `tok-${userId}` } : null));
-    const offBad = F.registerCourseEnvSupplier(() => {
-      throw new TypeError('boom tok-secret-in-message');
-    });
-    const err = vi.spyOn(log, 'error').mockImplementation(() => {});
-    try {
-      const f = F.buildCourseFrame('c1', 's1');
-      expect(f.env).toEqual({ AXLAB_EVAL_URL: 'http://h/api/eval/v1', AXLAB_EVAL_TOKEN: 'tok-s1' });
-      expect(f.eval).toEqual({ url: 'http://h/api/eval/v1' });
-      expect(F.buildCourseFrame('c2', 's1')).toMatchObject({ env: {}, eval: null });
-      // 공급자 오류는 종류 이름만 — 문구(토큰이 섞일 수 있음)는 남기지 않는다
-      expect(JSON.stringify(err.mock.calls)).toContain('TypeError');
-      expect(JSON.stringify(err.mock.calls)).not.toContain('tok-secret-in-message');
-    } finally {
-      off();
-      offBad();
-      err.mockRestore();
-    }
-    expect(F.buildCourseFrame('c1', 's1')).toMatchObject({ env: {}, eval: null });
-  });
-
   test('env 합계가 64KB 를 넘으면 자르지 않고 env: null("지금 줄 수 없음") + 오류 로그(값 없이 크기만)', () => {
-    // 저장 검사(64KB)는 과정 env 만 센다 — 학습자 키·공급자가 더해지면 넘을 수 있다(여기선 DB 에 바로 넣어 재현)
+    // 저장 검사(64KB)는 과정 env 만 센다 — 학습자 키가 더해지면 넘을 수 있다(여기선 DB 에 바로 넣어 재현)
     const big: Record<string, string> = {};
     for (let i = 0; i < 17; i++) big[`V${i}`] = 'x'.repeat(4000) + ENV_SECRET;
     setEnv('c1', big);

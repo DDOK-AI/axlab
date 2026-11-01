@@ -10,7 +10,7 @@ timestamp: 2026-11-01
 
 - 과정은 강사 계정만 만든다. 만들 때 기본 채널 3개: `공지사항`(staff 전용), `질문-답변`, `자유`.
 - PIN 은 6자리 숫자, 서버 전체에서 유일. 입장 비밀번호(4자리, 해시 저장)가 없으면 PIN 을 저장할 수 없다(400). 입장 비밀번호는 다시 내려주지 않는다.
-- 과정 기능 on/off(교안·실습·평가·자료·소통·AI 튜터)는 1단계에서 화면만 반영 — 서버 강제는 후속 보강.
+- 과정 기능 on/off(교안·실습·평가·자료·소통 — AI 튜터는 v1 범위 밖이라 없고, 옛 기능 JSON 의 `tutor` 키는 읽을 때 버린다)는 1단계에서 화면만 반영 — 서버 강제는 후속 보강.
 - 실습 설정(`src/server/practice.ts`): IDE(jupyter|vscode — 바꾸는 길은 과정 PATCH `ide` 하나, 바뀌면 감사 `course.practice_saved` meta `{ide}` + `notifyCourseChanged`; `savePractice` 는 ide 를 받지 않음)·패키지 묶음(`base` 커널만 · `data` · `ml` · `web` · `none` 설치 안 함, 기본 `base`)·직접 추가 줄. 묶음 고정 버전은 `src/lib/course/practice.ts`(plan Global Constraints). 최종 설치 목록 `resolvePackages` = `ipykernel==7.4.0` + 묶음 + 직접 추가(같은 패키지 이름이면 직접 추가가 묶음 것을 대신 — ipykernel 은 빼고, 직접 추가의 ipykernel 은 400; `none` 은 빈 목록). 저장은 강사만(보조강사는 읽기만 — `getPracticeFor`), 감사 `course.practice_saved`(바뀐 칸 이름).
 - 과정 환경 변수(`src/server/course-env.ts`): 저장 = 목록 전체로 바꾸기(없는 이름은 지움), `{ name, keep: true }` 는 저장된 값 그대로(가려진 채 저장해도 지워지지 않게). 환경 변수·실습 설정을 저장하면 `notifyCourseChanged`(`course-frame.ts` — 착석 자리에 course 프레임, Task 7 이 채움).
 - OpenRouter 키(`src/server/learner-keys.ts`·`openrouter.ts`): 관리 키는 과정마다 하나, OpenRouter `GET /keys` 로 확인한 뒤에만 암호화 저장(`course_keys`, 화면엔 마지막 4자리). 학습자 키는 `axlab-<과정 id 해시 8>-<사람 id 해시 8>` 이름(이름 비공개)·1인 한도로 발급(`learner_keys` 암호문), 회수는 PATCH disabled → 실패 시 DELETE → 둘 다 안 되면 502 로 그대로 둠. 저장·발급·회수는 강사만, 목록(사용량 30초 캐시)은 강사·보조강사. 응답·로그·감사에 키 없음. `courses.openai_compat` 을 켜면 학습자 .env 에 `OPENAI_API_KEY`·`OPENAI_BASE_URL` 도 들어가고, 이미 저장된 `OPENAI_*` 환경 변수가 있으면 켜기를 거부(이름 안내). 테스트는 `AXLAB_OPENROUTER_API` 로 가짜 서버. 감사: `keys.admin_save`·`keys.admin_delete`·`keys.learner_issue`·`keys.learner_revoke`. RunPod 관리 키 칸은 OSS 에서 없앰.

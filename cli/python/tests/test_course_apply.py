@@ -116,12 +116,12 @@ def test_write_env_replaces_whole_file_and_empty_env_clears(tmp_path):
 @posix_only
 def test_write_env_replaces_symlink_instead_of_following(tmp_path):
     outside = tmp_path / "outside.txt"
-    outside.write_text("keep")
+    outside.write_text("keep", encoding="utf-8")
     wd = tmp_path / "wd"
     wd.mkdir()
     (wd / ".env").symlink_to(outside)
     write_env(wd, {"K": "v"})
-    assert outside.read_text() == "keep" and not (wd / ".env").is_symlink()
+    assert outside.read_text(encoding="utf-8") == "keep" and not (wd / ".env").is_symlink()
 
 
 @pytest.mark.parametrize(
@@ -160,8 +160,7 @@ def test_read_env_ignores_learner_made_env(tmp_path):
 def test_usable_env_drops_interpreter_and_bad_names_keeps_server_injected():
     env = {
         "OPENROUTER_API_KEY": "sk-or-v1-x",
-        "AXLAB_EVAL_TOKEN": "tok",
-        "AXLAB_EVAL_URL": "http://x",
+        "AXLAB_TOKEN": "tok",
         "MY_VAR": "1",
         "PATH": "/evil",
         "path": "/evil",
@@ -175,7 +174,7 @@ def test_usable_env_drops_interpreter_and_bad_names_keeps_server_injected():
         "A-B": "x",
         "NUL": "a\0b",
     }
-    assert usable_env(env) == {"OPENROUTER_API_KEY": "sk-or-v1-x", "AXLAB_EVAL_TOKEN": "tok", "AXLAB_EVAL_URL": "http://x", "MY_VAR": "1"}
+    assert usable_env(env) == {"OPENROUTER_API_KEY": "sk-or-v1-x", "AXLAB_TOKEN": "tok", "MY_VAR": "1"}
 
 
 def test_child_env_course_vars_cannot_override_adapter_values():
@@ -361,7 +360,7 @@ def test_extract_skips_paths_through_learner_links_or_files(tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()
     (wd / "data").symlink_to(outside)  # 교육생이 만든 링크 — 그 너머로 쓰지 않는다
-    (wd / "notes").write_text("파일")  # 폴더 자리에 교육생 파일
+    (wd / "notes").write_text("파일", encoding="utf-8")  # 폴더 자리에 교육생 파일
     (wd / "dangling.txt").symlink_to(tmp_path / "nowhere")
     arc = tmp_path / "m.tar.gz"
     arc.write_bytes(targz([("data/x.csv", b"x"), ("notes/a.md", b"a"), ("dangling.txt", b"d"), ("fresh.txt", b"f")]))
@@ -385,7 +384,7 @@ def test_extract_handles_long_and_non_ascii_names(tmp_path):
 
 
 def frame(env, materials=None):
-    return {"t": "course", "env": env, "materials": materials, "practice": None, "eval": None}
+    return {"t": "course", "env": env, "materials": materials, "practice": None}
 
 
 async def env_keys(target) -> list[str]:
@@ -512,10 +511,10 @@ async def test_tunnel_course_frame_writes_env_and_materials_and_log_has_no_secre
     logmod.register_secret(dev.token)
     blob = targz([("lab/start.ipynb", b"{}")])
     server.materials = blob
-    env = {"OPENROUTER_API_KEY": "sk-or-v1-" + "a" * 40, "AXLAB_EVAL_TOKEN": "evaltok-" + uuid.uuid4().hex, "COURSE_SECRET": "short-but-secret-9"}
+    env = {"OPENROUTER_API_KEY": "sk-or-v1-" + "a" * 40, "AXLAB_TOKEN": "seattok-" + uuid.uuid4().hex, "COURSE_SECRET": "short-but-secret-9"}
     server.cfg = {"labOrigin": ORIGIN, "ide": None}
     server.seat = seat("A")
-    server.course = {"env": env, "materials": info_of(blob, 3), "practice": None, "eval": {"url": "http://x/api/eval/v1"}}
+    server.course = {"env": env, "materials": info_of(blob, 3), "practice": None}
     sid = SeatIde(lambda: FakeIde(uuid.uuid4().hex), dev.id, root=tmp_path / "ws", course=CourseSync(server.url, lambda: dev.token), course_wait=10, settle=0.01, check_interval=0.1)
     client = TunnelClient(make_cfg(server, dev), sid, backoff_min=0.01, backoff_max=0.05, jitter=0, sampler=no_stats, stats_interval=60)
     try:
@@ -690,12 +689,12 @@ def test_case_colliding_names_never_overwrite(tmp_path):
 def test_learner_directory_where_archive_has_file_is_skipped(tmp_path):
     wd = tmp_path / "wd"
     (wd / "x").mkdir(parents=True)
-    (wd / "x" / "mine.txt").write_text("교육생")
+    (wd / "x" / "mine.txt").write_text("교육생", encoding="utf-8")
     arc = tmp_path / "m.tar.gz"
     arc.write_bytes(targz([("x", b"file"), ("y.txt", b"y")]))
     r = extract_new_files(arc, wd)
     assert (r.extracted, r.skipped, r.failed) == (1, 1, [])
-    assert (wd / "x").is_dir() and (wd / "x" / "mine.txt").read_text() == "교육생"
+    assert (wd / "x").is_dir() and (wd / "x" / "mine.txt").read_text(encoding="utf-8") == "교육생"
 
 
 def test_half_written_file_removed_on_write_failure(tmp_path, monkeypatch):

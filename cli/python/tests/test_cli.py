@@ -283,7 +283,7 @@ def test_vscode_app_without_shell_command_is_detected(monkeypatch, tmp_path):
     # macOS 앱 번들·Windows 기본 설치 위치: `code` 셸 명령을 켜지 않았어도 찾는다
     app_code = tmp_path / "Visual Studio Code.app" / "Contents" / "Resources" / "app" / "bin" / "code"
     app_code.parent.mkdir(parents=True)
-    app_code.write_text("#!/bin/sh\n")
+    app_code.write_text("#!/bin/sh\n", encoding="utf-8")
     app_code.chmod(0o755)
     monkeypatch.setattr(cli.ide_vscode, "which", lambda name: None)
     monkeypatch.setattr(cli.ide_vscode, "_default_locations", lambda: [str(tmp_path / "missing" / "code"), str(app_code)])

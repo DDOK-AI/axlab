@@ -6,7 +6,7 @@ import type {
   Answers, AnswerValue, Assist, Channel, FeatureDef, FileItem, KeyId, PresetOption,
   MdBlock, MdSeg, MentionOpt, MentionState, Message, MessageBase, MessageMap, PermKey, Person,
   PersonId, QMedia, Question, Quiz, QuizGraded, QuizInfo, QuizInput, QuizLearner, QuizStatRow, QuizStats, QuizSub, RawMessage, Reactions, Reply,
-  Reveal, Slide, Student, TutorLog, TutorSession
+  Reveal, Slide, Student
 } from './types';
 
 // 교안 쪽 (서버가 PDF를 변환해 내려준다 — 지금은 비어 있다)
@@ -105,8 +105,7 @@ export const FEATURES: FeatureDef[] = [
   { id: 'practice', short: '실', label: '실습', desc: '학습 화면에 실습 환경(Jupyter·VS Code)을 열어요' },
   { id: 'quiz', short: '평', label: '평가', desc: '퀴즈를 만들고 응시해요' },
   { id: 'files', short: '자', label: '자료', desc: '파일을 올리고 내려받는 자료 메뉴' },
-  { id: 'chat', short: '소', label: '소통', desc: '채널과 DM으로 대화해요' },
-  { id: 'tutor', short: 'AI', label: 'AI 튜터', desc: 'AI 챗' }
+  { id: 'chat', short: '소', label: '소통', desc: '채널과 DM으로 대화해요' }
 ];
 export const PERM_LABEL: Record<PermKey, string> = { quiz: '퀴즈 관리', files: '교안·자료 업로드', students: '교육생 관리', notice: '공지 작성' };
 export const CS_ASSIST: Assist[] = [];
@@ -132,19 +131,10 @@ export function genPin(used: string[]): string {
   return p;
 }
 
-// ----- AI 튜터 -----
+// ----- 환경 변수·학습자 키 -----
 // .env 안내 (학습자 실습 환경 프로젝트 폴더에 .env로 만들어진다)
 export const ENV_SAMPLE = '# 학습자 실습 환경의 프로젝트 폴더에 .env 파일로 만들어져요\n# 이름=값 형식으로 한 줄에 하나씩 적어요\n';
 // 학습자별 OpenRouter 키 발급 현황 (서버에서 받는다)
-// 강사용: 학습자 AI 튜터 대화 기록 (서버에서 받는다)
-export const TUTOR_LOGS: TutorLog[] = [];
-export const TUTOR_SESSIONS: TutorSession[] = [];
-export const TUTOR_SUGGEST: string[] = [];
-// AI 튜터 서버가 붙기 전 자리표시 답변 (원본의 기본 답변 문구)
-export function tutorReply(q: string): string {
-  void q;
-  return '[AI 튜터 답변 영역 — 실제 서비스에서는 모델 응답이 표시돼요]';
-}
 
 export const ZOOMS = [0.75, 1, 1.25, 1.5, 2];
 export const EMOJIS = ['👍', '❤️', '😂', '🎉', '👀', '🙏', '🔥', '✅', '👏', '🙌', '💯', '🤔', '😮', '😢', '😅', '😊', '😍', '🥳', '😎', '🙂', '😭', '🤯', '😴', '🫡', '💪', '👌', '✌️', '🤝', '👋', '☝️', '💡', '📌', '📎', '📝', '⏰', '🚀', '⭐', '❓', '❗', '⚠️', '🐛', '☕'];
@@ -302,8 +292,6 @@ export function stamp(): string { return kstStamp(Date.now()); }
 export const KEY_CARDS: Record<KeyId, { label: string; removeText: string }> = {
   openrouter: { label: 'OpenRouter 관리 키', removeText: '이미 발급한 학습자 키는 그대로 쓸 수 있어요. 하지만 관리 키를 다시 저장하기 전에는 새로 발급하거나 회수할 수 없어요.' }
 };
-// AI 튜터 API 키 형식 (renderVals aiV.runTest)
-export const AI_KEY_RE = /^sk-[A-Za-z0-9_-]{16,}$/;
 
 // @ 멘션 후보 (renderVals mentionOpts — 원본 식 그대로, 사람 목록은 selectPeople로 만든다)
 export function mentionOptions(mention: MentionState | null | undefined, myId: PersonId, people: Record<PersonId, Person>): MentionOpt[] {

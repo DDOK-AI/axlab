@@ -235,8 +235,7 @@
         "t": "course",
         "env": {
           "OPENROUTER_API_KEY": "learner-key-example",
-          "GREETING": "say \"hi\"\n$HOME 안녕",
-          "AXLAB_EVAL_URL": "http://10.0.0.5:3000/api/eval/v1"
+          "GREETING": "say \"hi\"\n$HOME 안녕"
         },
         "materials": {
           "version": 3,
@@ -252,12 +251,9 @@
             "matplotlib==3.11.2",
             "seaborn==0.13.2"
           ]
-        },
-        "eval": {
-          "url": "http://10.0.0.5:3000/api/eval/v1"
         }
       },
-      "text": "{\"t\":\"course\",\"env\":{\"OPENROUTER_API_KEY\":\"learner-key-example\",\"GREETING\":\"say \\\"hi\\\"\\n$HOME 안녕\",\"AXLAB_EVAL_URL\":\"http://10.0.0.5:3000/api/eval/v1\"},\"materials\":{\"version\":3,\"sha256\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"size\":1048576},\"practice\":{\"preset\":\"data\",\"packages\":[\"ipykernel==7.4.0\",\"pandas==3.0.6\",\"numpy==2.4.6\",\"matplotlib==3.11.2\",\"seaborn==0.13.2\"]},\"eval\":{\"url\":\"http://10.0.0.5:3000/api/eval/v1\"}}"
+      "text": "{\"t\":\"course\",\"env\":{\"OPENROUTER_API_KEY\":\"learner-key-example\",\"GREETING\":\"say \\\"hi\\\"\\n$HOME 안녕\"},\"materials\":{\"version\":3,\"sha256\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"size\":1048576},\"practice\":{\"preset\":\"data\",\"packages\":[\"ipykernel==7.4.0\",\"pandas==3.0.6\",\"numpy==2.4.6\",\"matplotlib==3.11.2\",\"seaborn==0.13.2\"]}}"
     },
     {
       "name": "course-empty",
@@ -265,10 +261,9 @@
         "t": "course",
         "env": {},
         "materials": null,
-        "practice": null,
-        "eval": null
+        "practice": null
       },
-      "text": "{\"t\":\"course\",\"env\":{},\"materials\":null,\"practice\":null,\"eval\":null}"
+      "text": "{\"t\":\"course\",\"env\":{},\"materials\":null,\"practice\":null}"
     },
     {
       "name": "course-env-unavailable",
@@ -281,10 +276,9 @@
           "packages": [
             "ipykernel==7.4.0"
           ]
-        },
-        "eval": null
+        }
       },
-      "text": "{\"t\":\"course\",\"env\":null,\"materials\":null,\"practice\":{\"preset\":\"base\",\"packages\":[\"ipykernel==7.4.0\"]},\"eval\":null}"
+      "text": "{\"t\":\"course\",\"env\":null,\"materials\":null,\"practice\":{\"preset\":\"base\",\"packages\":[\"ipykernel==7.4.0\"]}}"
     },
     {
       "name": "max-id",
@@ -331,14 +325,13 @@
     }
   ],
   "malformedText": [
-    "{\"t\":\"course\",\"materials\":null,\"practice\":null,\"eval\":null}",
-    "{\"t\":\"course\",\"env\":{\"A\":1},\"materials\":null,\"practice\":null,\"eval\":null}",
-    "{\"t\":\"course\",\"env\":[],\"materials\":null,\"practice\":null,\"eval\":null}",
-    "{\"t\":\"course\",\"env\":{},\"practice\":null,\"eval\":null}",
-    "{\"t\":\"course\",\"env\":{},\"materials\":{\"version\":1,\"sha256\":\"xyz\",\"size\":1},\"practice\":null,\"eval\":null}",
-    "{\"t\":\"course\",\"env\":{},\"materials\":{\"version\":1.5,\"sha256\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"size\":1},\"practice\":null,\"eval\":null}",
-    "{\"t\":\"course\",\"env\":{},\"materials\":null,\"practice\":{\"preset\":\"data\",\"packages\":[1]},\"eval\":null}",
-    "{\"t\":\"course\",\"env\":{},\"materials\":null,\"practice\":null,\"eval\":{\"url\":5}}",
+    "{\"t\":\"course\",\"materials\":null,\"practice\":null}",
+    "{\"t\":\"course\",\"env\":{\"A\":1},\"materials\":null,\"practice\":null}",
+    "{\"t\":\"course\",\"env\":[],\"materials\":null,\"practice\":null}",
+    "{\"t\":\"course\",\"env\":{},\"practice\":null}",
+    "{\"t\":\"course\",\"env\":{},\"materials\":{\"version\":1,\"sha256\":\"xyz\",\"size\":1},\"practice\":null}",
+    "{\"t\":\"course\",\"env\":{},\"materials\":{\"version\":1.5,\"sha256\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"size\":1},\"practice\":null}",
+    "{\"t\":\"course\",\"env\":{},\"materials\":null,\"practice\":{\"preset\":\"data\",\"packages\":[1]}}",
     "not json",
     "[]",
     "null",

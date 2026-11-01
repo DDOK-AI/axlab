@@ -4,13 +4,13 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Tab } from '@/lib/tabs';
 import {
   CHANNELS, DEFAULT_CHANNEL, DMS, INITIAL_ATTEMPTS, INITIAL_MSGS, INITIAL_RESULTS, QUIZZES,
-  TUTOR_SESSIONS, makeMe, normAll
+  makeMe, normAll
 } from './data';
 import type {
-  AiState, Answers, AnswerValue, AskOptions, AskState, Assist, AssistForm, Channel, ChatInit, CsBasic, CsGroupId, CsPkg,
+  Answers, AnswerValue, AskOptions, AskState, Assist, AssistForm, Channel, ChatInit, CsBasic, CsGroupId, CsPkg,
   CsSlide, CsTab, EntryState, EnvJob, EnvRow, FeatureId, Features, FileItem, FilesView, Ide, KeyId, KeyState,
   MentionState, MessageBase, MessageMap, OrLearner, PendingFile, Person, PersonId, QuestionForm, Quiz,
-  QuizGraded, QuizLearner, QuizListView, QuizMetaForm, QuizSub, SortState, Student, StudentForm, ThreadRef, TutorSession, XlState
+  QuizGraded, QuizLearner, QuizListView, QuizMetaForm, QuizSub, SortState, Student, StudentForm, ThreadRef, XlState
 } from './types';
 import { createCtx } from './actions/ctx';
 import { shellActions } from './actions/shell';
@@ -212,19 +212,10 @@ export interface CourseState {
   /** 기록을 받아 둔 채널 */
   chatLoaded: Record<string, boolean>;
 
-  // ---- AI 튜터 ----
-  tutorSessions: TutorSession[];
-  tutorActive: string;
-  tutorDraft: string;
-  tutorTyping: boolean;
-  /** 원본 constructor에는 없고 나중에 생김 */
-  fabOpen: boolean;
-
   // ---- 과정 설정 ----
   courseName: string;
   ideOverride: Ide | null;
   sharing: boolean;
-  ai: AiState;
   envRows: EnvRow[];
   envSaved: string;
   envShow: Record<string, boolean>;
@@ -233,9 +224,6 @@ export interface CourseState {
   orLearners: OrLearner[];
   /** 학습자 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL 도 넣기 */
   openaiCompat: boolean;
-  logWho: string;
-  logQ: string;
-  logOpen: string | null;
   csTab: CsTab;
   /** 그룹별 마지막 하위 탭 (원본 constructor에는 없고, 쓰기만 하고 읽지 않음) */
   csLast: Partial<Record<CsGroupId, CsTab>>;
@@ -387,11 +375,6 @@ export interface CourseActions {
   composerKey(e: KeyEventLike): void;
   attachFile(f: File | null | undefined): Promise<void>;
 
-  // ---- AI 튜터 ----
-  newTutor(): void;
-  sendTutor(text?: string): void;
-  openFab(): void;
-
   // ---- 과정 설정 ----
   addPdf(list: FileListLike): void;
   uploadMaterials(list: FileListLike): Promise<void>;
@@ -410,13 +393,6 @@ export interface CourseActions {
   setRuntimeIde(ide: Ide): Promise<void>;
   setRuntimeDraft(patch: Partial<{ preset: PracticePreset; extra: string }>): void;
   saveRuntime(): Promise<void>;
-  setAi(patch: Partial<AiState>): void;
-  aiRunTest(): void;
-  aiSaveKey(): void;
-  aiStartEdit(): void;
-  aiCancelEdit(): void;
-  aiRemoveKey(): void;
-  aiSaveSettings(): void;
   setKey(id: KeyId, patch: Partial<KeyState>): void;
   keyRunTest(id: KeyId): void;
   keySaveKey(id: KeyId): void;
@@ -482,12 +458,12 @@ export type CourseStoreApi = StoreApi<CourseStore>;
 // ---- 렌더 계산에서 여러 곳이 쓰는 파생값 (renderVals 앞부분) ----
 export function selectTabOn(s: CourseStore): Record<Tab, boolean> {
   const F = s.features;
-  return { learn: F.slides || F.practice, quiz: F.quiz, files: F.files, chat: F.chat, tutor: F.tutor, seats: s.props.viewerRole === 'staff', settings: s.props.viewerRole === 'staff' };
+  return { learn: F.slides || F.practice, quiz: F.quiz, files: F.files, chat: F.chat, seats: s.props.viewerRole === 'staff', settings: s.props.viewerRole === 'staff' };
 }
 // 꺼진 탭이면 켜진 첫 탭을 보여 준다
 export function selectTabEff(s: CourseStore): Tab {
   const tabOn = selectTabOn(s);
-  return tabOn[s.tab] ? s.tab : ((['learn', 'quiz', 'files', 'chat', 'tutor', 'seats', 'settings'] as Tab[]).find((t) => tabOn[t]) || 'settings');
+  return tabOn[s.tab] ? s.tab : ((['learn', 'quiz', 'files', 'chat', 'seats', 'settings'] as Tab[]).find((t) => tabOn[t]) || 'settings');
 }
 export function selectModeEff(s: CourseStore): LearnMode {
   const F = s.features;
@@ -534,16 +510,12 @@ export function createCourseStore(opts: CreateCourseStoreOpts): CourseStoreApi {
       channel: firstChannel, visited: { [firstChannel]: true }, draft: '', messages: opts.chat ? {} : normAll(INITIAL_MSGS), threadOf: null, replyDraft: '', pickerFor: null,
       emojiOpen: false, mention: null,
       chatSelfId: opts.chat ? opts.chat.selfId : '', chatPeople: chatPeople, chatCanPostStaff: opts.chat ? opts.chat.canPostStaff : isStaff, chatLoaded: {},
-      tutorSessions: TUTOR_SESSIONS.slice(), tutorActive: '', tutorDraft: '', tutorTyping: false,
-      fabOpen: false,
       courseName: opts.course?.name ?? '', ideOverride: null, sharing: false,
-      ai: { hasKey: false, last4: '', savedAt: '', editing: false, draft: '', testing: false, test: null, model: 'balanced', monthly: '3000', perUser: '30', alert: true, used: 0, savedSettings: { model: 'balanced', monthly: '3000', perUser: '30', alert: true } },
       ...envState(opts.env),
       keys: {
         openrouter: { hasKey: false, last4: '', savedAt: '', editing: false, draft: '', testing: false, test: null }
       },
       orLimit: '5', orLearners: [], openaiCompat: false,
-      logWho: 'all', logQ: '', logOpen: null,
       csTab: 'basic', csLast: {}, csBasic: { name: opts.course?.name ?? '', start: opts.course?.start ?? '', end: opts.course?.end ?? '', ide: null },
       // 교안·실습 자료는 서버 값 (없으면 설정 화면은 '올리기' 상태로 보인다)
       csSlide: opts.slide ?? null, csPkg: opts.materials ? materialsPkg(opts.materials) : null, envJob: null,
@@ -554,7 +526,7 @@ export function createCourseStore(opts: CreateCourseStoreOpts): CourseStoreApi {
       entry: opts.course
         ? { pin: opts.course.entry.pin, pinDraft: opts.course.entry.pin, pw: '', pwDraft: '', enabled: opts.course.entry.enabled, account: opts.course.entry.account, pwSet: opts.course.entry.pwSet }
         : { pin: '', pinDraft: '', pw: '', pwDraft: '', enabled: true, account: true },
-      features: opts.course ? Object.assign({}, opts.course.features) : { slides: true, practice: true, quiz: true, files: true, chat: true, tutor: true },
+      features: opts.course ? Object.assign({}, opts.course.features) : { slides: true, practice: true, quiz: true, files: true, chat: true },
       csAssist: opts.members ? opts.members.assists.slice() : [], csStudents: opts.members ? opts.members.students.slice() : [], stQuery: '', csModal: null, pwReset: { st: null, pw: '' },
       asForm: { name: '', email: '', pw: '', perms: { quiz: true, files: true, students: false, notice: true } },
       stForm: { name: '', email: '', pwMode: 'manual', pw: '' },

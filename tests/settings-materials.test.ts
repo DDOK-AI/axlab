@@ -9,7 +9,7 @@ import { createCourseStore, type CourseStoreApi, type CreateCourseStoreOpts } fr
 const make = (o: Partial<CreateCourseStoreOpts> = {}) =>
   createCourseStore({
     viewerRole: 'staff', initialTab: 'settings', courseId: 'c1', canEditCourse: true,
-    course: { name: '과정', start: '2026-11-02', end: '2026-11-20', features: { slides: true, practice: true, quiz: true, files: true, chat: true, tutor: true }, entry: { pin: '', enabled: true, account: true, pwSet: false } },
+    course: { name: '과정', start: '2026-11-02', end: '2026-11-20', features: { slides: true, practice: true, quiz: true, files: true, chat: true }, entry: { pin: '', enabled: true, account: true, pwSet: false } },
     ...o,
   });
 const DTO = { version: 2, sha256: 'ab'.repeat(32), size: 2048, fileCount: 3, createdAt: Date.UTC(2026, 10, 2, 1, 5), by: '나' };

@@ -77,7 +77,7 @@ class FakeServer:
         self.url = ""
         self.redirect_tunnel_to: Optional[str] = None
         # 착석 직후 보내는 course 프레임(real hub 처럼). None 이면 안 보낸다
-        self.course: Optional[dict] = {"env": {}, "materials": None, "practice": None, "eval": None}
+        self.course: Optional[dict] = {"env": {}, "materials": None, "practice": None}
         # GET /api/seat/materials — (bytes, sha256 머리글) 또는 None(404)
         self.materials: Optional[bytes] = None
         self.materials_status = 200

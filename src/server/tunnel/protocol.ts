@@ -25,7 +25,7 @@
 //   로그에는 크기만 남긴다. client 는 마지막 course 를 따른다. 모르는 server→client 프레임 종류는 무시한다(규약 2 client 부터).
 //   env 의 두 뜻: {} = "변수 없음" — client 는 빈 관리 .env 를 쓴다(이전 값을 지운다).
 //                 null = "env 를 지금 줄 수 없음"(합계 64KB 초과·프레임이 제어 프레임 상한을 넘음) — client 는 있는 .env 를 그대로 둔다.
-//   materials·practice·eval 의 null 은 "없음/꺼짐"(실습 기능이 꺼지면 practice·materials 는 null).
+//   materials·practice 의 null 은 "없음/꺼짐"(실습 기능이 꺼지면 practice·materials 는 null).
 // 연결 유지: server 는 WebSocket ping 을 PING_INTERVAL_MS 마다 보낸다(답 없으면 끊음). {t:'ping'} 은 client 쪽 생존 신호용(답 없음).
 // 제어(텍스트) 프레임 한도: MAX_CONTROL_BYTES(가장 큰 정상 프레임 = 머리글이 든 res/req), stats 는 MAX_STATS_BYTES·자리마다 STATS_MIN_INTERVAL_MS 에
 //   하나(사이 것은 버림)·앉은 자리만. 앉지 않은 자리는 열린 스트림이 없으면 텍스트 프레임 MAX_STATS_BYTES 까지(해석 비용을 묶는다).
@@ -60,10 +60,8 @@ export type Seat = { userId: string; courseId: string; userSlug: string; courseS
 export type CourseMaterials = { version: number; sha256: string; size: number };
 /** 실습 패키지 — packages 는 서버가 묶음 + 직접 추가를 푼 최종 목록 */
 export type CoursePractice = { preset: string; packages: string[] };
-/** 평가 제출 주소(토큰은 env 의 AXLAB_EVAL_TOKEN 으로만) */
-export type CourseEval = { url: string };
 /** env: {} = 변수 없음(빈 .env), null = 지금 줄 수 없음(.env 를 건드리지 않음) — 위 머리말 */
-export type CourseFrame = { t: 'course'; env: Record<string, string> | null; materials: CourseMaterials | null; practice: CoursePractice | null; eval: CourseEval | null };
+export type CourseFrame = { t: 'course'; env: Record<string, string> | null; materials: CourseMaterials | null; practice: CoursePractice | null };
 
 export type ControlFrame =
   | { t: 'req'; id: number; method: string; path: string; headers: FrameHeaders }
@@ -241,12 +239,7 @@ function courseOf(o: Record<string, unknown>): CourseFrame {
     if (!isObj(p) || !Array.isArray(p.packages) || !p.packages.every((x) => typeof x === 'string')) fail('bad practice');
     practice = { preset: str(p, 'preset', 32), packages: [...(p.packages as string[])] };
   }
-  let evalInfo: CourseEval | null = null;
-  if (o.eval !== null) {
-    if (!isObj(o.eval)) fail('bad eval');
-    evalInfo = { url: str(o.eval, 'url', MAX_PATH) };
-  }
-  return { t: 'course', env, materials, practice, eval: evalInfo };
+  return { t: 'course', env, materials, practice };
 }
 
 function methodOf(o: Record<string, unknown>): string {

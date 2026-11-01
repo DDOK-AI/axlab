@@ -9,7 +9,7 @@ import { createCourseStore, type CourseStoreApi } from '@/lib/course/store';
 const make = (canViewAudit: boolean): CourseStoreApi =>
   createCourseStore({
     viewerRole: 'staff', initialTab: 'settings', courseId: 'c1', canViewAudit,
-    course: { name: '과정', start: '2026-11-02', end: '2026-11-20', features: { slides: true, practice: true, quiz: true, files: true, chat: true, tutor: true }, entry: { pin: '', enabled: true, account: true, pwSet: false } },
+    course: { name: '과정', start: '2026-11-02', end: '2026-11-20', features: { slides: true, practice: true, quiz: true, files: true, chat: true }, entry: { pin: '', enabled: true, account: true, pwSet: false } },
   });
 const render = (store: CourseStoreApi) => (store.getInitialState = store.getState, renderToString(createElement(CourseStoreProvider as (p: { store: CourseStoreApi }) => ReactNode, { store }, createElement(SettingsView))));
 

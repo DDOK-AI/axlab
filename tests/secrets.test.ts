@@ -29,7 +29,7 @@ describe('seal/open', () => {
   test('AAD(과정·종류·이름)가 다르면 null — 다른 칸으로 옮겨 붙이지 못한다', () => {
     const s = seal('c1', 'env', 'A', 'value');
     expect(open('c2', 'env', 'A', s)).toBeNull();
-    expect(open('c1', 'ai', 'A', s)).toBeNull();
+    expect(open('c1', 'learner', 'A', s)).toBeNull();
     expect(open('c1', 'env', 'B', s)).toBeNull();
   });
 

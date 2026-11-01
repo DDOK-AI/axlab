@@ -1,7 +1,7 @@
 // 과정 설정(기능·기본 정보·입장·실습 환경·실습 자료)과 키·환경 변수·학습자 키(프로토타입 화면).
 import { kstHm, kstMonthDay, kstStamp } from '@/lib/time';
 import { api, sendFilesWithProgress } from '@/lib/api';
-import { AI_KEY_RE, FEATURES, KEY_CARDS, fmtSize, stamp } from '../data';
+import { FEATURES, KEY_CARDS, fmtSize } from '../data';
 import { ENV_KEEP_MARK, envSnapshot } from '../env';
 import { PRACTICE_EXTRA_MAX, requirementProblem, validateRequirement, type PracticePreset } from '../practice';
 import type { CsPkg, EnvRow, FeatureId, Ide, OrLearner } from '../types';
@@ -104,10 +104,10 @@ function issueToast(r: IssueDto, limit: number): string {
   return r.failed.length ? ok + ' · ' + r.failed.length + '명은 발급하지 못했어요 (' + r.failed[0].error + ')' : ok;
 }
 
-export type SettingsActions = Pick<CourseActions, 'uploadMaterials' | 'setFeature' | 'saveBasic' | 'entryToggle' | 'entryToggleAccount' | 'entryCopyPin' | 'entryRegenPin' | 'entrySave' | 'removePkg' | 'setRuntimeIde' | 'setRuntimeDraft' | 'saveRuntime' | 'setAi' | 'aiRunTest' | 'aiSaveKey' | 'aiStartEdit' | 'aiCancelEdit' | 'aiRemoveKey' | 'aiSaveSettings' | 'setKey' | 'keyRunTest' | 'keySaveKey' | 'keyStartEdit' | 'keyCancelEdit' | 'keyRemove' | 'envSetRow' | 'envAdd' | 'envRemove' | 'envToggleShow' | 'envRevert' | 'envSave' | 'keysLoad' | 'setOpenaiCompat' | 'orIssue' | 'orIssueAll' | 'orRevoke'>;
+export type SettingsActions = Pick<CourseActions, 'uploadMaterials' | 'setFeature' | 'saveBasic' | 'entryToggle' | 'entryToggleAccount' | 'entryCopyPin' | 'entryRegenPin' | 'entrySave' | 'removePkg' | 'setRuntimeIde' | 'setRuntimeDraft' | 'saveRuntime' | 'setKey' | 'keyRunTest' | 'keySaveKey' | 'keyStartEdit' | 'keyCancelEdit' | 'keyRemove' | 'envSetRow' | 'envAdd' | 'envRemove' | 'envToggleShow' | 'envRevert' | 'envSave' | 'keysLoad' | 'setOpenaiCompat' | 'orIssue' | 'orIssueAll' | 'orRevoke'>;
 
 export function settingsActions(ctx: StoreCtx): SettingsActions {
-  const { set, get, tm, courseUrl, focusLater } = ctx;
+  const { set, get, courseUrl, focusLater } = ctx;
   // 과정 설정 저장 (PATCH /api/courses/<id>) — 성공하면 응답의 과정, 실패하면 토스트 후 null
   const courseCall = apiAction(ctx, (r) =>
     // 서버 문구는 src/server/courses.ts ENTRY_PASSWORD_REQUIRED
@@ -241,25 +241,6 @@ export function settingsActions(ctx: StoreCtx): SettingsActions {
       set({ practice: { preset: p.preset, extra: p.extra.slice() }, rtDraft: { preset: null, extra: null } });
       get().showToast('실습 패키지를 저장했어요');
     }),
-
-    // AI 튜터 API 키 (renderVals aiV)
-    setAi: (p) => set({ ai: Object.assign({}, get().ai, p) }),
-    aiRunTest: () => {
-      get().setAi({ testing: true, test: null });
-      clearTimeout(tm.aiT);
-      tm.aiT = setTimeout(() => {
-        const d = get().ai.draft;
-        set({ ai: Object.assign({}, get().ai, { testing: false, test: AI_KEY_RE.test(d) ? 'ok' : 'fail' }) });
-      }, 1200);
-    },
-    aiSaveKey: () => {
-      get().setAi({ hasKey: true, last4: get().ai.draft.slice(-4), savedAt: stamp(), editing: false, draft: '', test: null });
-      get().showToast('API 키를 저장했어요');
-    },
-    aiStartEdit: () => { get().setAi({ editing: true, draft: '', test: null }); focusLater('ai-key', 30); },
-    aiCancelEdit: () => get().setAi({ editing: false, draft: '', test: null }),
-    aiRemoveKey: () => get().askThen({ title: 'API 키를 삭제할까요?', text: '삭제하면 새 키를 저장할 때까지 이 과정의 AI 튜터를 쓸 수 없어요.', run: () => { set({ ai: Object.assign({}, get().ai, { hasKey: false, last4: '', editing: false, draft: '', test: null }) }); get().showToast('API 키를 삭제했어요'); } }),
-    aiSaveSettings: () => { const a = get().ai; get().setAi({ savedSettings: { model: a.model, monthly: a.monthly, perUser: a.perUser, alert: a.alert } }); get().showToast('AI 튜터 사용 설정을 저장했어요'); },
 
     // 관리 키 — 서버(/api/courses/<id>/keys)가 OpenRouter 에 확인하고 암호화해 저장한다. 화면에는 마지막 4자리만
     setKey: (id, p) => set({ keys: Object.assign({}, get().keys, { [id]: Object.assign({}, get().keys[id], p) }) }),

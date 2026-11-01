@@ -55,7 +55,7 @@ export default function NewCourseModal({ nc, courses, setNc, close, submit }: Pr
             </select>
           </div>
           {hasErr && <span role="alert" style={{ fontSize: 13, color: '#A12D17' }}>{err}</span>}
-          <p className="muted" style={{ margin: 0, fontSize: 12, lineHeight: 1.6 }}>만들면 내가 담당 강사가 돼요. 교안·실습 자료·입장 방식·AI 튜터는 과정에 들어가 과정 설정에서 정해요.</p>
+          <p className="muted" style={{ margin: 0, fontSize: 12, lineHeight: 1.6 }}>만들면 내가 담당 강사가 돼요. 교안·실습 자료·입장 방식은 과정에 들어가 과정 설정에서 정해요.</p>
         </div>
         <div className="modal-foot">
           <button type="button" className="btn" onClick={close}>취소</button>

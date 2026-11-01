@@ -27,8 +27,7 @@ export const AUDIT_ACTIONS = [
   'roster.add',
   'roster.remove',
   'roster.assistant_perms',
-  // AI·키·환경
-  'ai.settings',
+  // 키·환경
   'keys.admin_save',
   'keys.admin_delete',
   'keys.learner_issue',
@@ -47,15 +46,10 @@ export const AUDIT_ACTIONS = [
   'lab.staff_open',
   'seat.sit',
   'seat.discard',
-  // 평가
-  'eval.publish',
-  'eval.grade',
-  'eval.leaderboard_publish',
   // 채팅
   'chat.delete',
 ] as const;
 // 예약 이름(기능이 아직 없음 — 그 기능을 만들 때 연결): roster.assistant_perms(보조강사 권한 바꾸기), chat.delete(채팅 관리자 삭제).
-// eval.* · ai.settings · keys.* · materials.* 는 v1 과정 기능 뒤 Task 들이 연결한다.
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -79,7 +73,6 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   'roster.add': '명단 추가',
   'roster.remove': '명단에서 빼기',
   'roster.assistant_perms': '보조강사 권한 변경',
-  'ai.settings': 'AI 튜터 설정',
   'keys.admin_save': '관리 키 저장',
   'keys.admin_delete': '관리 키 삭제',
   'keys.learner_issue': '학습자 키 발급',
@@ -95,9 +88,6 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   'lab.staff_open': '실습 칸 열기',
   'seat.sit': '자리 앉기',
   'seat.discard': '자리 폐기',
-  'eval.publish': '평가 공개',
-  'eval.grade': '채점 실행',
-  'eval.leaderboard_publish': '리더보드 공개',
   'chat.delete': '채팅 메시지 삭제',
 };
 

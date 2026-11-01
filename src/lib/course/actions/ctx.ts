@@ -12,8 +12,6 @@ export interface Timers {
   // 응시 답 임시 저장 대기(답을 바꾼 뒤 1초)
   draftT: ReturnType<typeof setTimeout> | undefined;
   toastT: ReturnType<typeof setTimeout> | undefined;
-  tutorT: ReturnType<typeof setTimeout> | undefined;
-  aiT: ReturnType<typeof setTimeout> | undefined;
   kT: Partial<Record<KeyId, ReturnType<typeof setTimeout>>>;
   dragCleanup: (() => void) | null;
 }
@@ -45,7 +43,7 @@ export function createCtx(
     get,
     opts,
     props,
-    tm: { tick: null, draftT: undefined, toastT: undefined, tutorT: undefined, aiT: undefined, kT: {}, dragCleanup: null },
+    tm: { tick: null, draftT: undefined, toastT: undefined, kT: {}, dragCleanup: null },
     sock: { client: null },
     courseUrl,
     filesUrl: (rest = '') => courseUrl + '/files' + rest,

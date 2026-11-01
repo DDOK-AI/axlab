@@ -526,8 +526,8 @@ async def test_course_frame_and_unknown_server_frames_do_not_drop_tunnel(server,
     client, _ = client_for(server, ide)
     async with running(client):
         conn = await server.next_conn()
-        await conn.send({"t": "course", "env": {"K": "v"}, "materials": None, "practice": {"preset": "base", "packages": ["ipykernel==7.4.0"]}, "eval": None})
-        await conn.send({"t": "course", "env": None, "materials": None, "practice": None, "eval": None})
+        await conn.send({"t": "course", "env": {"K": "v"}, "materials": None, "practice": {"preset": "base", "packages": ["ipykernel==7.4.0"]}})
+        await conn.send({"t": "course", "env": None, "materials": None, "practice": None})
         for _ in range(3):
             await conn.send({"t": "from-the-future", "x": 1})
         await conn.ws.send_str('{"t":"another-new-kind"}')

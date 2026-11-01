@@ -19,7 +19,7 @@ server.ts (tsx)
  │   ├─ 쿠키 던지기 방어(cookie-guard): 세션 쿠키 이름 겹침 → 로그아웃 상태+지우기(https 는 __Host- 만 세션), Cookie 16KB 초과 → 정리 화면
  │   └─ Next 요청 처리기 (페이지·API 라우트)
  ├─ socket.io (/socket.io, 같은 포트) — Origin 검사 → 쿠키 세션 인증 → 방(course:/ch:/user:)
- ├─ 실습 터널 (/tunnel, 같은 포트, ws·permessage-deflate 끔 — 아래 "압축") — device 토큰 인증(devices.verifyToken) → TunnelHub(자리별 연결 1개, 연결 직후 cfg{labOrigin=그 자리 출처}·지금 착석 seat·앉았으면 course{env·materials·practice·eval} — 규약 2, src/server/course-frame.ts 조립)
+ ├─ 실습 터널 (/tunnel, 같은 포트, ws·permessage-deflate 끔 — 아래 "압축") — device 토큰 인증(devices.verifyToken) → TunnelHub(자리별 연결 1개, 연결 직후 cfg{labOrigin=그 자리 출처}·지금 착석 seat·앉았으면 course{env·materials·practice} — 규약 2, src/server/course-frame.ts 조립)
  ├─ 실습 출처 프록시 (lab-proxy.ts) — 자리마다 다른 출처에서 /lab/<labId>/ 를 허브로
  │   ├─ 공개(AXLAB_LAB_DOMAIN): Host `<labId>.<도메인>` 요청을 socket.io·Next·/tunnel 보다 먼저 가름(routeLabHostsFirst)
  │   ├─ LAN: 자리가 붙어 있고 앉아 있으면(허브 onPresence·onSeat) AXLAB_LAB_PORT_RANGE 에서 포트 하나를 같은 HOST 에 열고,
@@ -65,7 +65,7 @@ src/instrumentation.ts → 퀴즈 강제 제출 sweep (30초, 프로세스당 1�
 | `src/server/peer.ts` | 접속 IP 결정(x-axlab-peer / 프록시 헤더) |
 | `src/server/tunnel/protocol.ts` | 터널 프레임(JSON 제어 + `[4B id][payload]` 바이너리 바디), 상수(`PROTOCOL_VERSION`·창 256KB·프레임 1MB·제어 프레임 128KB·stats 8KB/5초·ping 20s) |
 | `src/server/tunnel/hub.ts` | 자리 연결 레지스트리(globalThis 싱글턴 `getTunnelHub`)·공개 API(request(…, basePath, decorate)/openWs(…, owner)/isOnline/sendSeat/disconnect/refreshConfig/refreshCourse/closeBrowserStreams/browserViewers/onStats/onPresence/onSeat), 업그레이드 인증 |
-| `src/server/course-frame.ts` | course 프레임 조립 `buildCourseFrame(courseId, userId)`(과정 env + 그 사람의 학습자 키 + 등록된 env 공급자, env 합계 64KB 넘으면 env: null(= 지금 줄 수 없음, client 는 .env 유지 — {} 는 빈 .env)·오류 로그, 실습 꺼짐이면 practice·materials null)·`notifyCourseChanged(courseId)`(설정 저장 경로가 부름 → 허브 `refreshCourse`, 그 과정에 앉은 자리마다 그 사람 몫)·`registerCourseEnvSupplier`(평가 주소·토큰용). 로그엔 크기만 |
+| `src/server/course-frame.ts` | course 프레임 조립 `buildCourseFrame(courseId, userId)`(과정 env + 그 사람의 학습자 키, env 합계 64KB 넘으면 env: null(= 지금 줄 수 없음, client 는 .env 유지 — {} 는 빈 .env)·오류 로그, 실습 꺼짐이면 practice·materials null)·`notifyCourseChanged(courseId)`(설정 저장 경로가 부름 → 허브 `refreshCourse`, 그 과정에 앉은 자리마다 그 사람 몫). 로그엔 크기만 |
 | `src/server/tunnel/connection.ts` | 연결 하나의 스트림 상태 기계: 다중화, 스트림 창+credit·대기열, `bufferedAmount` 백프레셔, 한도(제어 프레임 크기·stats) |
 | `src/server/tunnel/streams.ts` | 연결 계약(`ConnHost`·`Limits`)과 스트림 모양(HTTP·WS) |
 | `src/server/tunnel/headers.ts` | 터널 헤더 거르기(서버 인증·쿠키 차단, Set-Cookie host-only), 브라우저 쪽 오류 응답 |

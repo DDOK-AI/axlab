@@ -185,13 +185,7 @@ def _course_of(o: dict) -> Frame:
         if not isinstance(p, dict) or not isinstance(p.get("packages"), list) or not all(isinstance(x, str) for x in p["packages"]):
             _fail("bad practice")
         practice = {"preset": _str(p, "preset", 32), "packages": list(p["packages"])}
-    e = o.get("eval", _MISSING)
-    ev = None
-    if e is not None:
-        if not isinstance(e, dict):
-            _fail("bad eval")
-        ev = {"url": _str(e, "url", MAX_PATH)}
-    return {"t": "course", "env": None if env is None else dict(env), "materials": materials, "practice": practice, "eval": ev}
+    return {"t": "course", "env": None if env is None else dict(env), "materials": materials, "practice": practice}
 
 
 def _method_of(o: dict) -> str:

@@ -39,8 +39,18 @@ export class CourseError extends Error {
   }
 }
 
-const FEATURE_IDS: FeatureId[] = ['slides', 'practice', 'quiz', 'files', 'chat', 'tutor'];
-const ALL_ON: Features = { slides: true, practice: true, quiz: true, files: true, chat: true, tutor: true };
+const FEATURE_IDS: FeatureId[] = ['slides', 'practice', 'quiz', 'files', 'chat'];
+const ALL_ON: Features = { slides: true, practice: true, quiz: true, files: true, chat: true };
+
+// 저장된 기능 JSON → 아는 기능만(없으면 켜짐). 옛 과정의 `tutor` 같은 지금 없는 키는 버린다(읽기·응답·다시 저장 모두).
+export function normalizeFeatures(raw: unknown): Features {
+  const out: Features = { ...ALL_ON };
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const r = raw as Record<string, unknown>;
+    for (const id of FEATURE_IDS) if (typeof r[id] === 'boolean') out[id] = r[id] as boolean;
+  }
+  return out;
+}
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PIN_RE = /^\d{6}$/;
 const ENTRY_PW_RE = /^\d{4}$/;
@@ -59,7 +69,7 @@ function toCourse(r: Row): Course {
     pinEnabled: r.pinEnabled,
     accountEnabled: r.accountEnabled,
     hasEntryPassword: !!r.entryPasswordHash,
-    features: { ...ALL_ON, ...(r.features ?? {}) },
+    features: normalizeFeatures(r.features),
     ide: r.ide === 'vscode' ? 'vscode' : 'jupyter',
   };
 }
@@ -286,7 +296,7 @@ function changedFields(cur: Row, set: Partial<typeof courses.$inferInsert>): str
     if (k in set && set[k as keyof typeof set] !== cur[k]) out.push(name);
   }
   if (set.features) {
-    const before: Features = { ...ALL_ON, ...(cur.features ?? {}) };
+    const before: Features = normalizeFeatures(cur.features);
     for (const id of FEATURE_IDS) if (set.features[id] !== before[id]) out.push('features.' + id);
   }
   return out;
@@ -344,7 +354,7 @@ function applyCoursePatch(courseId: string, patch: CoursePatch, pwHash: string |
 
   if (patch.features !== undefined) {
     if (!isObj(patch.features)) throw new CourseError(400, 'Invalid features');
-    const next: Features = { ...ALL_ON, ...(cur.features ?? {}) };
+    const next: Features = normalizeFeatures(cur.features);
     for (const [k, v] of Object.entries(patch.features)) {
       if (!FEATURE_IDS.includes(k as FeatureId)) throw new CourseError(400, 'Unknown feature');
       next[k as FeatureId] = bool(v);

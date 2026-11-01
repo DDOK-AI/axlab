@@ -39,6 +39,9 @@ FAKE_UV = r'''
 import json, os, sys, time
 from pathlib import Path
 here = Path(__file__).resolve().parent
+def out(text):  # 진짜 uv 처럼 언제나 utf-8 바이트로(Windows 파이프의 기본 cp1252 에 기대지 않는다)
+    sys.stdout.buffer.write((text + "\n").encode("utf-8", "surrogateescape"))
+    sys.stdout.buffer.flush()
 cfg = json.loads((here / "fake-uv.json").read_text(encoding="utf-8"))
 args = sys.argv[1:]
 with open(here / "calls.jsonl", "a", encoding="utf-8") as f:
@@ -56,9 +59,9 @@ if cmd == "venv":
     py.parent.mkdir(parents=True, exist_ok=True)
     py.write_text("fake", encoding="utf-8")
     (venv / "pyvenv.cfg").write_text("version_info = %d.%d.0\n" % sys.version_info[:2], encoding="utf-8")
-    print("Creating virtual environment at: " + str(venv))
+    out("Creating virtual environment at: " + str(venv))
 elif cmd == "pip":
-    print(cfg.get("output", "Installed"))
+    out(cfg.get("output", "Installed"))
     if cfg.get("fail"):
         sys.exit(1)
     venv = Path(args[args.index("--python") + 1]).parent.parent
@@ -386,7 +389,7 @@ class NoSync:
 
 def frame(packages, env=None, preset="base"):
     practice = None if packages is None else {"preset": preset, "packages": packages}
-    return {"t": "course", "env": env if env is not None else {}, "materials": None, "practice": practice, "eval": None}
+    return {"t": "course", "env": env if env is not None else {}, "materials": None, "practice": practice}
 
 
 def make_seat_ide(tmp_path, uv, ide_name="jupyter", course=None, course_retry=(0.05,)):
@@ -517,7 +520,7 @@ async def test_stats_frame_carries_practice_and_materials(server, tmp_path, fake
     fake_uv.configure(gate=str(gate))
     server.cfg = {"labOrigin": ORIGIN, "ide": None}
     server.seat = seat("A")
-    server.course = {"env": {}, "materials": None, "practice": {"preset": "base", "packages": BASE}, "eval": None}
+    server.course = {"env": {}, "materials": None, "practice": {"preset": "base", "packages": BASE}}
 
     class MatSync:
         async def apply(self, s, workdir, f):

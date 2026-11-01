@@ -23,7 +23,7 @@ const flush = async () => {
   for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
-const FEATURES = { slides: true, practice: true, quiz: true, files: true, chat: true, tutor: true };
+const FEATURES = { slides: true, practice: true, quiz: true, files: true, chat: true };
 function make(o: { role?: 'staff' | 'student'; labBackend?: 'url' | 'client'; myLab?: { labId: string; online: boolean; origin: string | null } | null; seats?: SeatDto[] } = {}) {
   return createCourseStore({
     viewerRole: o.role ?? 'student', initialTab: 'learn', courseId: 'c1',

@@ -332,29 +332,8 @@ export interface MdBlock {
   segs: MdSeg[];
 }
 
-// ----- AI 튜터 -----
-export interface TutorMsg {
-  role: 'user' | 'ai';
-  time: string;
-  text: string;
-}
-export interface TutorSession {
-  id: string;
-  title: string;
-  time: string;
-  group: string;
-  msgs: TutorMsg[];
-}
-export interface TutorLog {
-  id: string;
-  who: string;
-  title: string;
-  at: string;
-  msgs: TutorMsg[];
-}
-
 // ----- 과정 설정 -----
-export type FeatureId = 'slides' | 'practice' | 'quiz' | 'files' | 'chat' | 'tutor';
+export type FeatureId = 'slides' | 'practice' | 'quiz' | 'files' | 'chat';
 export type Features = Record<FeatureId, boolean>;
 export interface FeatureDef {
   id: FeatureId;
@@ -456,18 +435,8 @@ export interface KeyState {
   test: KeyTest;
 }
 export type KeyId = 'openrouter';
-export interface AiSettings {
-  model: string;
-  monthly: string;
-  perUser: string;
-  alert: boolean;
-}
-export interface AiState extends KeyState, AiSettings {
-  used: number;
-  savedSettings: AiSettings;
-}
-export type CsTab = 'basic' | 'entry' | 'features' | 'content' | 'env' | 'keys' | 'ai' | 'logs' | 'assist' | 'students' | 'audit';
-export type CsGroupId = 'general' | 'tools' | 'keys' | 'tutor' | 'people' | 'audit';
+export type CsTab = 'basic' | 'entry' | 'features' | 'content' | 'env' | 'keys' | 'assist' | 'students' | 'audit';
+export type CsGroupId = 'general' | 'tools' | 'keys' | 'people' | 'audit';
 export interface EntryState {
   pin: string;
   pinDraft: string;

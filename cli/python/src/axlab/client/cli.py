@@ -18,6 +18,8 @@ from typing import Callable, Optional
 
 import aiohttp
 
+from axlab.console import safe_console
+
 from . import config as cfgmod
 from .config import ClientConfig, ConfigError, normalize_server
 from . import ide_codeserver, ide_jupyter, ide_vscode
@@ -120,6 +122,7 @@ def _open(url: str, enabled: bool) -> None:
 
 def setup_logging(verbose: bool = False, *, log_file: bool = False) -> None:
     """화면(stderr) 로그 + (join) 회전 파일 ~/axlab/.logs/client.log — 둘 다 비밀값 가림(log.py)"""
+    safe_console()
     logging.basicConfig(level=logging.DEBUG if verbose else logging.INFO, format="%(message)s", stream=sys.stderr)
     logmod.redact_handlers()
     if log_file:

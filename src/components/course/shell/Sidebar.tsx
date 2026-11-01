@@ -31,9 +31,9 @@ export default function Sidebar() {
   const patch = useCourse((s) => s.patch);
 
   // renderVals: 내비게이션
-  const tabOn: Record<Tab, boolean> = { learn: F.slides || F.practice, quiz: F.quiz, files: F.files, chat: F.chat, tutor: F.tutor, seats: isStaff, settings: isStaff };
+  const tabOn: Record<Tab, boolean> = { learn: F.slides || F.practice, quiz: F.quiz, files: F.files, chat: F.chat, seats: isStaff, settings: isStaff };
   const nav = {} as Record<Tab, NavItem>;
-  (['learn', 'quiz', 'files', 'chat', 'tutor', 'seats', 'settings'] as Tab[]).forEach((t) => {
+  (['learn', 'quiz', 'files', 'chat', 'seats', 'settings'] as Tab[]).forEach((t) => {
     nav[t] = {
       cls: (tabEff === t ? 'nav-item is-active' : 'nav-item') + (tabOn[t] ? '' : ' is-off'),
       go: () => goTab(t),
@@ -98,10 +98,6 @@ export default function Sidebar() {
               {hasUnread && <span className="count" aria-hidden="true">{unreadTotal}</span>}
             </>
           )}
-        </button>
-        <button type="button" className={nav.tutor.cls} onClick={nav.tutor.go} aria-current={nav.tutor.current} aria-label="AI 튜터" title="AI 튜터">
-          <span className="nav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"></path><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path></svg></span>
-          {navOpen && <span>AI 튜터</span>}
         </button>
         {isStaff && (
           <>

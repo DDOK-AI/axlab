@@ -13,7 +13,7 @@ export const RESERVED_ENV: readonly string[] = [
   'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'SYSTEMROOT', 'TEMP', 'TMP', 'TMPDIR',
   'OPENROUTER_API_KEY',
 ];
-/** 이 접두사로 시작하는 이름도 예약: AXLAB 이 넣는 것(AXLAB_ — 평가 제출 주소·토큰 등), 설치기·인터프리터·로더·IDE 설정
+/** 이 접두사로 시작하는 이름도 예약: AXLAB 이 넣을 자리(AXLAB_ — 지금은 비어 있음), 설치기·인터프리터·로더·IDE 설정
  * (UV_·PIP_ — 패키지 주소를 바꿈, PYTHON — PYTHONPATH·PYTHONSTARTUP 등 시작 코드, LD_·DYLD_ — 라이브러리 주입, JUPYTER_·CONDA_) */
 export const RESERVED_ENV_PREFIXES: readonly string[] = ['AXLAB_', 'UV_', 'PIP_', 'PYTHON', 'LD_', 'DYLD_', 'JUPYTER_', 'CONDA_'];
 

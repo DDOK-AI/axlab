@@ -300,7 +300,7 @@ test('PATCH: 기본 정보·기능·편집기 저장, 기능을 모두 끄거나
   expect(course).toMatchObject({ name: '새 이름', startDate: '2026-11-03', endDate: '2026-11-30', ide: 'vscode' });
   expect(course.features.quiz).toBe(false);
   expect(course.features.slides).toBe(true);
-  const allOff = { slides: false, practice: false, quiz: false, files: false, chat: false, tutor: false };
+  const allOff = { slides: false, practice: false, quiz: false, files: false, chat: false };
   expect((await oneRoute.PATCH(req(`/api/courses/${c.id}`, 'PATCH', { features: allOff }), ctx(c.id))).status).toBe(400);
   expect((await oneRoute.PATCH(req(`/api/courses/${c.id}`, 'PATCH', { entry: { pinEnabled: false, accountEnabled: false } }), ctx(c.id))).status).toBe(400);
 });

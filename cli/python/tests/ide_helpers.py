@@ -89,6 +89,6 @@ async def until(pred, timeout: float = 15.0, step: float = 0.05):
 def shim(dir_: Path, name: str, mode: str) -> Path:
     """PATH 에 둘 가짜 실행 파일(`code`·`code-server`) — fake_ide.py <mode> 로 넘긴다(POSIX)"""
     path = dir_ / name
-    path.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE}" {mode} "$@"\n')
+    path.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE}" {mode} "$@"\n', encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
     return path

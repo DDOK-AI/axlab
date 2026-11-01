@@ -210,7 +210,7 @@ async def test_seat_switch_changes_folder_and_hides_previous_person(tmp_path):
         ta = await until(sid.target)
         _, a = await get_json(ta, "/lab/lab1/files")
         assert a["cwd"].endswith(seat("A")["userSlug"])
-        (tmp_path / "ws" / seat("A")["courseSlug"] / seat("A")["userSlug"] / "a-secret.txt").write_text("A")
+        (tmp_path / "ws" / seat("A")["courseSlug"] / seat("A")["userSlug"] / "a-secret.txt").write_text("A", encoding="utf-8")
         _, a = await get_json(ta, "/lab/lab1/files")
         assert "a-secret.txt" in a["files"]
         a_pid = (await get_json(ta, "/lab/lab1/pid"))[1]["pid"]
@@ -362,7 +362,7 @@ async def test_course_applied_in_person_folder_before_ide_start(tmp_path):
     try:
         await sid.on_config({"labOrigin": ORIGIN})
         await sid.on_seat(seat("A"))
-        await sid.on_course({"t": "course", "env": {"COURSE_VAR": "abc123"}, "materials": None, "practice": None, "eval": None})
+        await sid.on_course({"t": "course", "env": {"COURSE_VAR": "abc123"}, "materials": None, "practice": None})
         t = await until(sid.target)
         assert seen and seen[0][0] == "A" and seen[0][1].name == seat("A")["userSlug"]
         assert "README.txt" in (await get_json(t, "/lab/lab1/files"))[1]["files"]
@@ -408,7 +408,7 @@ async def test_rapid_seat_flips_never_run_two_ides(tmp_path):
 def test_log_tail_redacts_tokens(tmp_path):
     ide = FakeIde("x")
     ide.secret_dir = tmp_path
-    (tmp_path / "ide.log").write_text("Jupyter at http://127.0.0.1:1/lab/x/lab?token=abcdef123&x=1\nserve-web ?tkn=zzz\n")
+    (tmp_path / "ide.log").write_text("Jupyter at http://127.0.0.1:1/lab/x/lab?token=abcdef123&x=1\nserve-web ?tkn=zzz\n", encoding="utf-8")
     tail = ide.log_tail()
     assert "abcdef123" not in tail and "zzz" not in tail and "token=***" in tail
 
@@ -559,7 +559,7 @@ async def test_guard_removes_secret_dir_when_client_is_killed(tmp_path):
     # client 가 SIGKILL 로 죽으면 client 의 정리 코드(rmtree)는 돌지 않는다 → 경비가 비밀 폴더(토큰)를 지운다
     tag = uuid.uuid4().hex
     secret = ide_base.private_dir("axlab-test-guard-")
-    (secret / "token").write_text("t")
+    (secret / "token").write_text("t", encoding="utf-8")
     script = (
         "import sys, time\n"
         "from pathlib import Path\n"
@@ -610,5 +610,5 @@ def test_reap_zombies_reaps_adopted_children_but_not_the_ide(tmp_path):
         "reap_zombies(me, exclude={keep})\n"
         "print(psutil.pid_exists(orphan) and psutil.Process(orphan).status() == psutil.STATUS_ZOMBIE, psutil.Process(keep).status() == psutil.STATUS_ZOMBIE)\n"
     )
-    out = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=30)
+    out = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     assert out.stdout.split() == ["False", "True"], out.stderr

@@ -220,7 +220,7 @@ async def test_next_person_cannot_see_previous_ipython_history(server, tmp_path,
 def _kernel(root, name):
     d = root / "kernels" / name
     d.mkdir(parents=True)
-    (d / "kernel.json").write_text(json.dumps({"argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"], "display_name": name, "language": "python"}))
+    (d / "kernel.json").write_text(json.dumps({"argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"], "display_name": name, "language": "python"}), encoding="utf-8")
 
 
 async def test_real_jupyter_hides_host_user_kernels(tmp_path, monkeypatch):

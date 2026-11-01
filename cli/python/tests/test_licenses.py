@@ -43,6 +43,7 @@ def test_third_party_notices_match_lock():
         cwd=ROOT / "cli" / "python",
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=True,
     ).stdout
     want = set()

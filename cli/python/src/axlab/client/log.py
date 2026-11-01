@@ -1,7 +1,7 @@
 """client 로그 — 화면(stderr)과 회전 파일 `~/axlab/.logs/client.log`(AXLAB_WORKSPACE 를 따름), 비밀값 가림.
 
 - 가림은 출력 직전 한 곳(RedactingFormatter): 값 모양(`sk-…`·`sk-or-…`·`glpat-…`·`Bearer …`·`token=…`·64자 hex)과
-  알려 둔 비밀값(register_secret — device 토큰, course 프레임의 env 값: 학습자 키·AXLAB_EVAL_TOKEN·.env 값)을 `[가림]` 으로.
+  알려 둔 비밀값(register_secret — device 토큰, course 프레임의 env 값: 학습자 키·.env 값)을 `[가림]` 으로.
   메시지·인자·예외 추적까지 합친 최종 문자열을 가린다(로그를 부르는 쪽이 실수로 값을 넣어도 남지 않게).
 - 알려 둔 값이 너무 짧으면(SECRET_MIN_LEN=4 미만 — 예: "1"·"on") 가리지 않는다: 로그의 아무 글자나 지우게 되고, 그런 값은
   비밀일 수 없다. 개수는 MAX_SECRETS 까지(오래된 것부터 잊는다 — 앉는 사람이 바뀌어도 늘기만 하지 않게).

@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import type { FeatureId, Features } from '@/lib/course/types';
-import { CourseError } from './courses';
+import { CourseError, normalizeFeatures } from './courses';
 import { getDb } from './db';
 import { courseMembers, courses, type MemberRole } from './db/schema';
 
@@ -12,7 +12,7 @@ export const FEATURE_OFF = 'Feature is turned off';
 export function courseFeatures(courseId: string): Features | null {
   const r = getDb().select({ features: courses.features }).from(courses).where(eq(courses.id, courseId)).get();
   if (!r) return null;
-  return { slides: true, practice: true, quiz: true, files: true, chat: true, tutor: true, ...(r.features ?? {}) };
+  return normalizeFeatures(r.features);
 }
 
 // 소속을 이미 확인한 쪽이 역할을 넘기면 소속을 다시 읽지 않는다(role: 소속이 아니면 null).
