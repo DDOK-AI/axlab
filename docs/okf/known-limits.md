@@ -37,12 +37,12 @@ timestamp: 2026-11-01
 - 실습 화면 출처: LAN 포트 방식은 Docker 에서 포트 범위를 같은 번호로 내보내야 해 무겁다(`operations.md` "실습 화면 출처") — Docker·공개 운영은 `AXLAB_LAB_DOMAIN` 권장. 다른 등록 도메인의 실습 출처는 지원하지 않음.
 - client 는 프록시를 쓰지 않는다 — 프록시로만 밖에 나가는 망에서 바깥 서버에 붙을 수 없음(커널의 `pip` 용 프록시·인증서는 `--pass-env` 로 넘김).
 - client: 과정 자료·.env "없는 파일만" 풀기, 과정 설정 `ide` 는 아직 없음(서버에 자료 패키지·환경 변수 API 가 없음).
-- client IDE: code-server 는 가짜로만 시험(`--socket`·`/healthz`·Origin 검사 가정). VS Code 1.144 serve-web·JupyterLab 4.6 은 실제로 시험. Windows client 는 아직 실기 시험 전(TCP + 포트 주인 확인, 경비·트리 끄기는 psutil, 새 프로세스 그룹, job object 없음).
+- client IDE: code-server 는 가짜로만 시험(`--socket`·`/healthz`·Origin 검사 가정). VS Code 1.144 serve-web·JupyterLab 4.6 은 실제로 시험. Windows client 는 CI(Windows Server 2022)에서 pytest·실제 Jupyter·설치 시험(PowerShell 5.1 한 줄)을 통과하지만 실제 교육생 PC(Windows 10/11 데스크톱) 실기 시험은 아직(TCP + 포트 주인 확인, 경비·트리 끄기는 psutil, 새 프로세스 그룹, job object 없음). POSIX 신호·권한 시험 일부는 Windows 에서 건너뛴다(해당 기능이 없음).
 - 교육장 주소는 기본 경로 주소 먼저·가상/터널 인터페이스는 뒤(이름 규칙) — 오프라인 교육장 + 이름 규칙에 없는 가상 어댑터면 틀린 주소가 먼저일 수 있다(배너의 다른 후보를 강사가 골라 알림).
 
 ## 설치·플랫폼
 - 서버 지원 플랫폼: Windows 10+ x64, macOS 13+ arm64·x64, Linux glibc x64·arm64. macOS 하한 13 은 Node 런타임 `nodejs-wheel-binaries` 24.19.0 의 wheel(`macosx_13_0`)이 정한다. 그 밖(musl Linux·Windows arm64·32비트)은 `uvx` 가 "axlab-server==<버전> has no wheels with a matching platform tag" 로 멈춤 → 소스 실행·Docker.
-- 실측 범위(이 문서 갱신 시점): 한 줄 설치 전 과정(번들 빌드·기동 시험·강사 줄·수강생 줄·페어링·실습 칸 Jupyter)은 macOS arm64 에서만 실제로 시험했다. Windows·Linux·macOS x64 는 각 플랫폼에서 빌드·기동 시험을 거쳐 릴리스 노트(`CHANGELOG.md`)에 적는다. Linux wheel 태그의 glibc 하한(2.28)은 better-sqlite3·Node 공식 바이너리 기준 **추정**이다.
+- 실측 범위(이 문서 갱신 시점): **CI 가 다섯 플랫폼 모두에서** 확인한다(`.github/workflows/ci.yml` — macOS arm64(`macos-14`)·x64(`macos-15-intel`), Linux glibc x64·arm64(Ubuntu 24.04), Windows x64(Server 2022)): client pytest(Python 3.11·3.14, 실제 Jupyter 포함), 번들 빌드·고정 Node 기동 시험·wheel, 설치 시험(강사 한 줄 → 서버 → 수강생 한 줄 — uv 없는 PC 모양으로 uv 설치·client 설치·자리 등록·터널 연결, `operations.md` "설치 패키지 빌드"). CI 가 하지 않는 것: 브라우저 로그인·착석(페어링 완료)·실습 칸에서 IDE 를 실제로 쓰는 것(이 전 과정은 macOS arm64 에서만 사람이 시험), 실제 VS Code(러너에 없음), Windows 10·macOS 13 같은 하한 OS(러너는 최신 쪽), 다른 망의 PC 끼리. Linux wheel 태그의 glibc 하한(2.28)은 better-sqlite3·Node 공식 바이너리 기준 **추정**이다(러너 glibc 2.39).
 - Node 런타임: PyPI `nodejs-wheel-binaries` 의 22.x 는 22.20.0(2025-09)에서 멈춰 보안 수정이 없다 → 설치 패키지는 24.x(LTS). 소스 실행·Docker 는 22(engines `22.x || 24.x`).
 - Docker 이미지는 미리 만든 공개 이미지가 없고(직접 빌드), 크기가 크다(약 1.1GB — tsx 런타임·devDeps 포함). 경량화는 다음 단계.
 - `npx` 단일 실행 패키지는 없다(npm `@axlab/cli` 는 v1 비게시).

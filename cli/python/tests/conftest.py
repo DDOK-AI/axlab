@@ -167,7 +167,6 @@ class FakeIde:
         app.router.add_get("/lab/x/hdrs", self.h_hdrs)
         app.router.add_get("/lab/x/fat", self.h_fat)
         app.router.add_post("/lab/x/echo", self.h_echo)
-        app.router.add_post("/lab/x/stall", self.h_stall)
         app.router.add_get("/lab/x/redirect", self.h_redirect)
         app.router.add_get("/lab/x/gz", self.h_gz)
         app.router.add_get("/lab/x/ws", self.h_ws)
@@ -210,11 +209,6 @@ class FakeIde:
         self.seen_auth.append(req.headers.get("Authorization"))
         body = await req.read()
         return web.Response(body=body, headers={"X-Len": str(len(body))})
-
-    async def h_stall(self, req: web.Request) -> web.Response:
-        # 바디를 읽지 않고 멈춘다 — 받은 바이트가 IDE 로 빠지지 않을 때의 창 검사(test_relay)
-        await asyncio.Event().wait()
-        return web.Response()
 
     async def h_redirect(self, req: web.Request) -> web.Response:
         return web.Response(status=302, headers={"Location": "/lab/x/hello"})

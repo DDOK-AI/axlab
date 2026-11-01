@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-11-01
+- **Update**: operations·known-limits·CHANGELOG — 플랫폼 CI(`ci-matrix`): GitHub Actions `ci.yml`(checks Node 22·24 + platform 행렬 macOS arm64·x64·Linux x64·arm64·Windows x64 — pytest 3.11·3.14·번들 빌드·설치 시험 `scripts/ci/install-e2e.mjs`), 다섯 플랫폼 CI 확인으로 실측 범위 갱신, CI 가 찾은 이식성 버그(Windows 다른 드라이브 cwd `/setup` 500·기동 시험 배너·포트 범위·sdist 가상 환경·OS 전용 고지·시험 인코딩) 수정
 - **Update**: security-controls·auth-and-access·architecture — v1.0.0 출시 전 손질(`hyg-code`): 착석 고지(강사·보조강사가 실습 환경을 열 수 있음 — 페어 화면·/join·client), 자리 대시보드 '자리 폐기'(`revokeSeatAsStaff`), 학습자·과정별 업로드 저장 공간 한도(`files-quota.ts`), 첫 설정 POST 의 localhost 생략은 loopback Origin 필수, 데이터 폴더 0700 강제·짧은 `AXLAB_SECRET` 경고, tornado·certifi·esbuild 취약점 수정(uv 패키지 단위 예외), axlab-server macOS 태그 13_0
 - **Update**: overview·known-limits·operations·decisions·engineering-practices·index·auth-and-access·security-controls + README·README.en·CONTRIBUTING·SECURITY·CHANGELOG·docs/supply-chain-security — v1.0.0 공개 준비(hyg-docs): 공개 내보내기 `pnpm export:public`(`.publicignore`·`axlab-internal` 구간·유출 검사·`.publicleak-allow`), 내부 기록은 `internal/`(플랫폼 임시 운영·공급망 이력)과 `deploy/internal/` 로, macOS 13+ 하한, 외부 로그인 중개는 OSS 범위 밖, `AXLAB_ALLOW_SIGNUP` 설명 정정, v1 제약 목록 갱신
 - **Update**: operations·decisions·README·design-notes — 첫 설정: 서버 PC 의 localhost(소켓 127.x·::1, 원래 요청에 전달 헤더 없음 — server.ts 가 `x-axlab-local` 로 표시, `AXLAB_TRUST_PROXY` 꺼짐 — `peer.ts isLoopbackRequest`)에서 열면 설정 코드 칸 없이, 공개 서버·다른 PC·프록시 경유는 코드 유지

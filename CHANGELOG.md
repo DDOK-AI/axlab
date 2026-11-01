@@ -7,6 +7,9 @@
 > 아직 게시하지 않은 0.2.0 개발분을 포함한다. 첫 공개 릴리스 때 `[1.0.0]` 이 된다.
 
 ### Added
+- CI(GitHub Actions `ci.yml`): 빠른 검사(Node 22·24 — tsc·lint·vitest·서드파티 고지·공개 내보내기 유출 검사) + 플랫폼 행렬(macOS arm64·x64, Linux x64·arm64, Windows x64 — client pytest 3.11·3.14, 번들·wheel 빌드, 설치 시험, wheel 아티팩트). 게시 단계 없음
+- 설치 시험 `scripts/ci/install-e2e.mjs`: 강사 한 줄(로컬 wheel) → 서버 → 수강생 한 줄(uv 없는 PC 모양)로 자리 등록·터널 연결까지
+- client: 터널이 연결되면 "강사 서버와 실습 연결이 됐어요." 한 줄
 - 자리 대시보드에서 강사·보조강사가 교육생 자리를 폐기할 수 있어요(`DELETE /api/courses/<id>/seats/<labId>`) — 자리 토큰이 무효가 되고 터널이 끊겨, 교육생은 연결 명령을 다시 실행해 앉아야 해요.
 - 업로드 저장 공간 한도: 학습자는 과정마다 사람당 합계 `AXLAB_UPLOAD_QUOTA_MB`(기본 500), 과정 전체 합계 `AXLAB_COURSE_QUOTA_MB`(기본 5120). 넘으면 413 과 '저장 공간 한도를 넘었어요'.
 - 착석 고지: 페어 화면·`/join` 스크립트·Python client 가 "자리에 앉으면 이 과정의 강사·보조강사가 이 PC 의 실습 환경(코드·터미널)을 내 계정 권한으로 열어 볼 수 있어요"를 보여 줘요.
@@ -67,6 +70,12 @@
 - 개인정보 처리방침 템플릿: 처리 근거·필수/선택, 쿠키 설치·거부 방법, 열람청구 부서, 파기 절차·방법, 강사의 실습 환경 원격 열람 고지
 
 ### Fixed
+- Windows: 작업 폴더와 서버 번들이 다른 드라이브면 `/setup` 등이 500(Next 가 드라이브 붙은 경로를 이어 붙임) — 번들 폴더로 cwd 를 옮김(상대 경로 환경 변수는 먼저 절대 경로로)
+- 서버 번들 빌드의 기동 시험이 배너 문구 변경 뒤로 늘 시간 초과로 실패하던 것, 빈 포트를 6만대로 고르면 기본 실습 포트 범위가 65535 를 넘어 서버가 시작을 거절하던 것
+- client: 막 뜨는 IDE 자식 프로세스의 소켓을 잠깐 못 읽으면(AccessDenied) 바로 포기하던 것 — 짧게 다시 확인
+- `axlab` sdist 에 `.venv` 아닌 이름의 가상 환경이 들어가 빌드가 실패하던 것(`.venv*/` 제외)
+- 서드파티 고지 확인이 macOS 전용 패키지(fsevents)가 없는 Linux·Windows 에서 실패하던 것
+- 저장소 줄 끝 LF 고정(`.gitattributes`)
 - 첫 설정 `POST /api/setup` 의 localhost 설정 코드 생략은 loopback Origin 이 있을 때만 — Origin 없는 요청은 설정 코드가 필요해요.
 - 의존성 취약점: tornado 6.6(GHSA-pcg2-g6cj-q92c·GHSA-pw9p-v7r6-gx4p·GHSA-r4j5-9xpp-3985), certifi 2026.10.18(PYSEC-2026-4320), esbuild 0.25.12(GHSA-67mh-4wv8-2f99, drizzle-kit 경유).
 - Better Auth 라우트의 요청 복제(`withAuthClientIp`)가 다른 런타임의 Request 에서도 동작(Node 25 의 `#state` 500)

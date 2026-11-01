@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 import psutil
 import pytest
 
+from axlab.client import localproxy
 from axlab.client import protocol as p
 from axlab.client.config import ClientConfig
 from axlab.client.localproxy import StaticIde
@@ -229,14 +230,20 @@ async def test_upload_body_streams_to_ide_and_credits_back(server, ide):
         assert ide.seen_auth[-1] == "token ide-secret"
 
 
-async def test_server_exceeding_window_closes_tunnel_1002_and_reconnects(server, ide):
+async def test_server_exceeding_window_closes_tunnel_1002_and_reconnects(server, ide, monkeypatch):
+    # IDE 가 바디를 받아 가지 않는 상황을 앱 단에서 만든다(바디 생성기가 첫 조각에서 멈춤). 소켓으로 흉내 내면
+    # 운영체제 루프백 버퍼(Linux 는 수 MB, Windows 도 수백 KB)가 삼켜 OS 마다 결과가 달라진다.
+    async def stuck_body(self, link, s):
+        await asyncio.Event().wait()
+        yield b""
+
+    monkeypatch.setattr(localproxy.LocalProxy, "_body", stuck_body)
     client, _ = client_for(server, ide)
     async with running(client):
         conn = await server.next_conn()
-        await conn.send({"t": "req", "id": 1, "method": "POST", "path": "/lab/x/stall", "headers": {"content-length": "999999999"}})
-        # IDE 가 바디를 읽지 않는 동안 credit 없이 계속 보낸다. 운영체제 소켓 버퍼가 얼마나 삼키는지는 OS 마다 달라서
-        # (Windows 루프백은 수백 KB 를 받아 둔다) 창+조각 의 여러 배까지 — client 가 1002 로 닫으면 멈춘다
-        for _ in range(64):
+        await conn.send({"t": "req", "id": 1, "method": "POST", "path": "/lab/x/echo", "headers": {"content-length": "999999999"}})
+        # credit 없이 창(256KB)+조각 을 넘게 보낸다 — client 가 1002 로 닫으면 멈춘다
+        for _ in range(16):
             if conn.closed.is_set():
                 break
             try:
