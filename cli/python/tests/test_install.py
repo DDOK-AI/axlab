@@ -203,7 +203,10 @@ def test_launcher_runs_bundle_entry_with_node_and_env(tmp_path, monkeypatch, cap
     )
     monkeypatch.setattr(srv, "bundle_dir", lambda: bundle)
     data = tmp_path / "data"
-    code = srv.run(port=3999, data_dir=data, exec_=False, base_env={"PATH": os.environ.get("PATH", "")})
+    base_env = {"PATH": os.environ.get("PATH", "")}
+    if os.name == "nt":
+        base_env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]  # Windows 의 Node 는 SystemRoot 없이 난수 초기화(CSPRNG)에서 멈춘다
+    code = srv.run(port=3999, data_dir=data, exec_=False, base_env=base_env)
     assert code == 0
     out = json.loads(capfd.readouterr().out.strip().splitlines()[-1])
     assert out["env"] == "production" and out["data"] == str(data.resolve()) and out["port"] == "3999" and out["argv"] == []

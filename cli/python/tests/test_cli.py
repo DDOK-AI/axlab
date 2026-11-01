@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import stat
+import sys
 
 import pytest
 
@@ -222,6 +223,8 @@ async def test_join_with_missing_ide_explains_in_korean(server, axlab_home, caps
     code = await cli.join(server.url, ide=flag, open_browser=False)
     assert code == cli.EXIT_ERROR
     out = capsys.readouterr().out
+    if flag == "code-server" and sys.platform == "win32":
+        expect = cli.ide_codeserver.UNSUPPORTED_OS  # Windows 는 찾기 전에 지원하지 않는다고 알린다(choose_ide)
     assert expect in out and "vs code" in out.lower().replace("vscode", "vs code")
     assert server.registrations == 0  # 자리를 등록하기 전에 멈춘다
 

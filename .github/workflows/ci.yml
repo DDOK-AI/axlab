@@ -61,7 +61,7 @@ jobs:
       matrix:
         include:
           - { name: macos-arm64, os: macos-14 }
-          - { name: macos-x64, os: macos-13 }
+          - { name: macos-x64, os: macos-15-intel } # macos-13 은 GitHub 이 이미지를 내려 러너가 배정되지 않는다(대기만)
           - { name: linux-x64, os: ubuntu-24.04 }
           - { name: linux-arm64, os: ubuntu-24.04-arm }
           - { name: windows-x64, os: windows-2022 }

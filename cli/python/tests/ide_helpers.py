@@ -53,7 +53,16 @@ def tagged(tag: str) -> list[psutil.Process]:
                 out.append(p)
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
-    return out
+    # Windows 가상 환경의 python.exe 는 기본 인터프리터를 자식으로 띄우는 런처라 같은 명령줄이 둘(부모·자식) — IDE 하나로 센다
+    pids = {p.pid for p in out}
+    kept = []
+    for p in out:
+        try:
+            if p.ppid() not in pids:
+                kept.append(p)
+        except psutil.NoSuchProcess:
+            pass
+    return kept
 
 
 def alive(pid: Optional[int]) -> bool:

@@ -52,7 +52,8 @@ export function createCtx(
     filesUrl: (rest = '') => courseUrl + '/files' + rest,
     slidesUrl: () => courseUrl + '/slides',
     focusLater: (id, ms_) => {
-      setTimeout(() => { const el = document.getElementById(id); if (el) el.focus(); }, ms_);
+      // 화면이 사라진 뒤(시험 환경·SSR)에 타이머가 돌면 document 가 없다
+      setTimeout(() => { if (typeof document === 'undefined') return; const el = document.getElementById(id); if (el) el.focus(); }, ms_);
     },
   };
 }

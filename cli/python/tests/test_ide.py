@@ -519,7 +519,8 @@ def test_child_env_windows_system_vars(monkeypatch):
     for k in names:
         monkeypatch.setenv(k, "v")
     env = child_env(windows=True)
-    assert set(names) <= set(env)
+    # Windows 의 os.environ 은 이름을 대문자로 돌려준다(환경 변수 이름은 대소문자 무관) — 이름은 대소문자 없이 비교
+    assert {n.upper() for n in names} <= {k.upper() for k in env}
     assert not set(names) & set(child_env(windows=False))
 
 

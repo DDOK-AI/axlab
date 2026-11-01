@@ -233,10 +233,17 @@ async def test_server_exceeding_window_closes_tunnel_1002_and_reconnects(server,
     client, _ = client_for(server, ide)
     async with running(client):
         conn = await server.next_conn()
-        await conn.send({"t": "req", "id": 1, "method": "POST", "path": "/lab/x/echo", "headers": {"content-length": "999999999"}})
-        # IDE 가 바디를 기다리는 동안 창(256KB)+조각 을 넘게 보낸다 — credit 받기 전에 다 보내야 위반
-        for _ in range(6):
-            await conn.send_data(1, b"x" * p.CHUNK_BYTES)
+        await conn.send({"t": "req", "id": 1, "method": "POST", "path": "/lab/x/stall", "headers": {"content-length": "999999999"}})
+        # IDE 가 바디를 읽지 않는 동안 credit 없이 계속 보낸다. 운영체제 소켓 버퍼가 얼마나 삼키는지는 OS 마다 달라서
+        # (Windows 루프백은 수백 KB 를 받아 둔다) 창+조각 의 여러 배까지 — client 가 1002 로 닫으면 멈춘다
+        for _ in range(64):
+            if conn.closed.is_set():
+                break
+            try:
+                await conn.send_data(1, b"x" * p.CHUNK_BYTES)
+            except Exception:  # 이미 닫힘
+                break
+            await asyncio.sleep(0.02)  # 가짜 server 가 client 의 닫기 프레임을 읽고 답할 틈(안 주면 닫기 인사가 close_timeout 까지 늘어진다)
         await asyncio.wait_for(conn.closed.wait(), 5)
         assert conn.ws.close_code == p.CLOSE.protocolError
         await server.next_conn()
