@@ -179,6 +179,7 @@ async def test_slow_browser_backpressures_ide(server, ide):
         conn = await server.next_conn()
         await conn.send({"t": "req", "id": 1, "method": "GET", "path": "/lab/x/huge", "headers": {}})
         await conn.send({"t": "end", "id": 1})
+        await conn.recv_until(lambda f: isinstance(f, tuple))  # IDE 가 보내기 시작한 뒤에 잰다
         await asyncio.sleep(0.5)
         progress = ide.stream_progress
         await asyncio.sleep(0.3)
@@ -196,8 +197,9 @@ async def test_connection_inflight_cap(server, ide, monkeypatch):
         for sid in (1, 3, 5, 7):
             await conn.send({"t": "req", "id": sid, "method": "GET", "path": "/lab/x/big", "headers": {}})
             await conn.send({"t": "end", "id": sid})
+        first = await conn.recv_until(lambda f: isinstance(f, tuple))  # 느린 기기에서도 첫 데이터가 온 뒤에 잰다
         await asyncio.sleep(0.6)
-        frames = conn.pending()
+        frames = [first, *conn.pending()]
         total = sum(len(f[1]) for f in frames if isinstance(f, tuple))
         assert 0 < total <= 300 * 1024
         assert client.connects == 1
