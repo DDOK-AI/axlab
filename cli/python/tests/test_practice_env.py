@@ -602,7 +602,7 @@ async def test_reinstall_and_failed_reinstall_keep_usable_venv_kernel(tmp_path, 
         await until(lambda: sid.course_report().get("practice") == {"state": "ready"})
         wd = workspace_for(seat("A"), tmp_path / "ws")
         venv_py = str(pe.venv_python(wd.parent / ".venv"))
-        await until(lambda: spec_of(wd)["argv"][0] == venv_py)
+        await until(lambda: course_kernel_file(wd).is_file() and spec_of(wd)["argv"][0] == venv_py)  # 준비 보고가 spec 쓰기보다 먼저일 수 있다
 
         # 목록이 바뀌어 다시 설치(이번엔 인터넷 실패로 끝남) — 끝나기 전에도, 실패한 뒤에도 커널은 venv
         fake_uv.configure(fail=True, output=OFFLINE_OUTPUT, gate=str(gate))

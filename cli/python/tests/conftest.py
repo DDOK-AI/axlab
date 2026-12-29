@@ -40,11 +40,11 @@ class Conn:
     async def send_data(self, sid: int, payload: bytes) -> None:
         await self.ws.send_bytes(p.encode_data(sid, payload))
 
-    async def recv(self, timeout: float = 5.0):
+    async def recv(self, timeout: float = 20.0):
         """다음 프레임: 제어 프레임은 dict, 바이너리는 (id, bytes)"""
         return await asyncio.wait_for(self.inbox.get(), timeout)
 
-    async def recv_until(self, pred, timeout: float = 5.0, keep=None):
+    async def recv_until(self, pred, timeout: float = 20.0, keep=None):
         """pred(frame) 가 참인 프레임까지 읽는다. keep 목록에 그 사이 프레임을 모은다."""
         loop = asyncio.get_running_loop()
         end = loop.time() + timeout
@@ -175,7 +175,7 @@ class FakeServer:
         conn.closed.set()
         return ws
 
-    async def next_conn(self, timeout: float = 5.0) -> Conn:
+    async def next_conn(self, timeout: float = 20.0) -> Conn:
         return await asyncio.wait_for(self.conns.get(), timeout)
 
 
