@@ -12,8 +12,8 @@ import LegalFooter, { NoticeBox } from './LegalFooter';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // legal: axlab.yaml 의 약관·나이·운영자 정보(서버가 정함) — 있으면 동의 칸(서버도 강제)과 바닥글
-// needCode: 서버 PC 의 localhost 에서 열었으면 false — 설정 코드 칸을 숨긴다(서버도 같은 기준으로 확인)
-export default function SetupScreen({ minPw, needCode = true, legal = {} }: { minPw: number; needCode?: boolean; legal?: PublicLegal }) {
+// 설정 코드 칸은 늘 있다. 주소 조각(#code=XXXX-XXXX — 서버 시작 배너가 알려 주는 링크)이 있으면 채우고 조각은 지운다.
+export default function SetupScreen({ minPw, legal = {} }: { minPw: number; legal?: PublicLegal }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -25,6 +25,16 @@ export default function SetupScreen({ minPw, needCode = true, legal = {} }: { mi
   const [toast, setToast] = useState('');
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+  useEffect(() => {
+    const m = /^#code=([A-Za-z0-9_-]{1,64})$/.exec(window.location.hash);
+    if (!m) return;
+    // 상태 설정과 조각 제거를 같이 미룬다 — 개발 모드(StrictMode)에서 효과가 두 번 돌아도 정리 때 타이머만 취소되고 조각은 남아 있다
+    const t = window.setTimeout(() => {
+      setCode(m[1]);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
   const toastMsg = (m: string, ms = 2400) => {
     clearTimeout(toastTimer.current);
     setToast(m);
@@ -34,13 +44,13 @@ export default function SetupScreen({ minPw, needCode = true, legal = {} }: { mi
   const emailOk = EMAIL_RE.test(email.trim());
   const emailBad = email.trim().length > 3 && !emailOk;
   const pwMismatch = pw2.length > 0 && pw !== pw2;
-  const ok = name.trim().length > 0 && emailOk && pw.length >= minPw && pw === pw2 && (!needCode || code.trim().length > 0) && consentComplete(legal, consent);
+  const ok = name.trim().length > 0 && emailOk && pw.length >= minPw && pw === pw2 && code.trim().length > 0 && consentComplete(legal, consent);
 
   const onSubmit = async (e: { preventDefault(): void }) => {
     e.preventDefault();
     if (!ok || busy) return;
     setBusy(true);
-    const r = await api('POST', '/api/setup', { name: name.trim(), email: email.trim(), password: pw, ...(needCode ? { code: code.trim() } : {}), consent });
+    const r = await api('POST', '/api/setup', { name: name.trim(), email: email.trim(), password: pw, code: code.trim(), consent });
     if (r.ok) {
       // 로그인 쿠키를 받았다 — 과정 목록으로(서버가 새로 그리게 전체 이동)
       window.location.assign('/courses');
@@ -94,12 +104,10 @@ export default function SetupScreen({ minPw, needCode = true, legal = {} }: { mi
                 <input id="st-pw2" className={pwMismatch ? 'field is-error' : 'field'} type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} aria-invalid={pwMismatch} />
                 {pwMismatch && <span role="alert" style={{ fontSize: 13, color: '#A12D17' }}>비밀번호가 서로 달라요.</span>}
               </div>
-              {needCode && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <label htmlFor="st-code" className="field-label">설정 코드</label>
-                  <input id="st-code" className="field mono" type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="XXXX-XXXX" value={code} onChange={(e) => setCode(e.target.value)} />
-                </div>
-              )}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <label htmlFor="st-code" className="field-label">설정 코드</label>
+                <input id="st-code" className="field mono" type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="XXXX-XXXX" value={code} onChange={(e) => setCode(e.target.value)} />
+              </div>
             </div>
             <ConsentChecks legal={legal} value={consent} onChange={setConsent} idPrefix="st-consent" />
             <button type="submit" className="btn" disabled={!ok || busy}>강사 계정 만들기</button>

@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSy
 import { join } from 'node:path';
 import { APIError } from 'better-auth/api';
 import { and, eq } from 'drizzle-orm';
+import { recordAudit } from './audit';
 import { cleanDisplayName, getAuth, runAsSetup } from './auth';
 import { CourseError } from './courses';
 import { dataDir, getDb } from './db';
@@ -16,9 +17,7 @@ import { checkConsent } from './consent';
 //  - 강사가 없으면 서버가 시작할 때 만들어 AXLAB_DATA_DIR/setup-code(0600)에 두고 시작 안내에 출력한다(server.ts).
 //  - AXLAB_SETUP_CODE 가 있으면 그 값. 설정이 끝나면 파일을 지운다.
 //  - 비교는 대소문자·하이픈·공백 무시, 상수 시간. 틀리면 IP 당 10분 10회까지.
-//  - 서버를 띄운 PC 의 브라우저(localhost, 프록시 없음 — peer.ts isLoopbackRequest)에서 열면 코드를 묻지 않는다.
-//    POST /api/setup 은 Origin 이 loopback 출처일 때만 우회한다(Origin 없는 POST 는 코드 필요). 화면은 Origin 없는 GET 에서도 칸을 숨길 수 있다.
-//    공개 서버(AXLAB_TRUST_PROXY=true)·다른 PC 는 늘 코드가 필요하다.
+//  - 어디서 열든 코드가 필요하다(이 PC 의 localhost 도 생략 없음 — Host·Origin 은 비브라우저가 마음대로 쓸 수 있어 공개 서버에서 우회됐다). 시작 배너의 링크 /setup#code=… 가 칸을 채워 준다.
 
 export const SETUP_PW_MIN = 8;
 const PW_MAX = 128;
@@ -129,11 +128,12 @@ function serialized<T>(fn: () => Promise<T>): Promise<T> {
 export const SETUP_DONE = 'Setup is already done';
 
 // 성공하면 로그인 쿠키(Set-Cookie)를 담은 머리글을 돌려준다.
-export async function runSetup(input: Record<string, unknown>, opts: { ip: string; local?: boolean; limiter?: SetupLimiter }): Promise<Headers> {
+export async function runSetup(input: Record<string, unknown>, opts: { ip: string; limiter?: SetupLimiter }): Promise<Headers> {
   const limiter = opts.limiter ?? setupLimiter;
   if (!isSetupPending()) throw new CourseError(409, SETUP_DONE);
   if (limiter.blocked(opts.ip)) throw new CourseError(429, 'Too many attempts');
-  if (!opts.local && !checkSetupCode(input.code)) {
+  // 설정 코드는 늘 확인한다 — '서버 PC 의 localhost 면 생략' 은 Host·Origin 을 비브라우저가 마음대로 쓸 수 있어 공개 서버에서 코드 없이 첫 관리자를 만들 수 있었다(2026-11-08 보안 점검)
+  if (!checkSetupCode(input.code)) {
     limiter.fail(opts.ip);
     throw new CourseError(403, 'Wrong setup code');
   }
@@ -141,7 +141,7 @@ export async function runSetup(input: Record<string, unknown>, opts: { ip: strin
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
   const password = input.password;
   if (!name) throw new CourseError(400, 'Invalid name');
-  if (!EMAIL_RE.test(email) || email.length > 254) throw new CourseError(400, 'Invalid email');
+  if (email.length > 254 || !EMAIL_RE.test(email)) throw new CourseError(400, 'Invalid email'); // 길이를 먼저 — 긴 입력에 정규식이 오래 돌지 않게
   if (typeof password !== 'string' || password.length < SETUP_PW_MIN || password.length > PW_MAX) throw new CourseError(400, 'Invalid password');
   // 가입 동의(axlab.yaml legal — src/server/consent.ts): 빠지면 400 'Consent required'. 기록은 가입 훅(auth.ts)이 남긴다
   checkConsent(input.consent, getSiteConfig().legal);
@@ -162,9 +162,11 @@ export async function runSetup(input: Record<string, unknown>, opts: { ip: strin
       }
       throw e;
     }
-    // 메일 서버가 없으므로 첫 강사의 이메일은 설정한 사람이 정한 값 그대로 확인됨으로 둔다
-    getDb().update(users).set({ emailVerified: true }).where(eq(users.id, res.response.user.id)).run();
+    // 첫 강사 = 서버 관리자(isOwner). 메일 서버가 없으므로 이메일은 설정한 사람이 정한 값 그대로 확인됨으로 둔다
+    getDb().update(users).set({ emailVerified: true, isOwner: true }).where(eq(users.id, res.response.user.id)).run();
     removeCodeFile();
+    const u = res.response.user;
+    recordAudit({ actor: { userId: u.id, name: u.name, kind: 'account' }, ip: opts.ip, action: 'setup.first', targetType: 'user', targetId: u.id, summary: `첫 설정을 마쳤어요 — 서버 관리자 ${u.name} 님` });
     return res.headers;
   });
 }

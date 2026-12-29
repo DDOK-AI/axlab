@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { revokeSeatAsStaff } from '@/server/devices';
 import { errorResponse, json, rejectCrossOrigin } from '@/server/http';
 import { getViewerOrNull } from '@/server/viewer';
@@ -14,7 +15,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   if (!v) return json({ error: 'Unauthorized' }, 401);
   const { id, labId } = await params;
   try {
-    revokeSeatAsStaff(id, labId, v.userId);
+    revokeSeatAsStaff(id, labId, v.userId, Date.now(), auditBy(v, req.headers));
     return json({ ok: true });
   } catch (e) {
     return errorResponse(e);

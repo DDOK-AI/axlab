@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { listFiles, receiveFile, saveUpload, uploadFolderFor } from '@/server/files';
 import { errorResponse, json, rejectCrossOrigin } from '@/server/http';
 import { getViewerOrNull } from '@/server/viewer';
@@ -27,7 +28,7 @@ export async function POST(req: Request, { params }: Ctx) {
   try {
     const folder = uploadFolderFor(id, v.userId, new URL(req.url).searchParams.get('folder'));
     const file = await receiveFile(req);
-    return json({ file: await saveUpload(id, v.userId, folder, file) }, 201);
+    return json({ file: await saveUpload(id, v.userId, folder, file, auditBy(v, req.headers)) }, 201);
   } catch (e) {
     return errorResponse(e);
   }

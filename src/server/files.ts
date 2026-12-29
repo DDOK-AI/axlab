@@ -1,5 +1,5 @@
 import { kstMonthDay, kstStamp } from '@/lib/time';
-import { createReadStream, createWriteStream, mkdirSync, unlinkSync } from 'node:fs';
+import { closeSync, createReadStream, fstatSync, createWriteStream, mkdirSync, openSync, readFileSync, readSync, unlinkSync } from 'node:fs';
 import { join, relative, resolve, isAbsolute } from 'node:path';
 import { once } from 'node:events';
 import { Readable } from 'node:stream';
@@ -9,12 +9,16 @@ import Busboy from 'busboy';
 import { and, asc, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import { fmtSize, kindOf } from '@/lib/course/data';
 import type { CsSlide, FileItem, FilesView } from '@/lib/course/types';
+import { auditIf, type AuditBy } from './audit';
+import { josa } from '@/lib/josa';
 import { CourseError, type CourseRole } from './courses';
 import { dataDir, getDb } from './db';
 import { featureBlockedForRole, requireFeatureForRole } from './features';
 import { deckDir, deckEntryUrl, installHtmlDeck, installZipDeck, removeDeckDir } from './deck';
+import { decodeUtf8, detectPreview, PREVIEW_HEAD_BYTES, type PreviewType } from './file-preview';
 import { assertQuota, QUOTA_EXCEEDED, quotaRemaining } from './files-quota';
-import { channelMembers, channels, courseMembers, courses, files, messages, users, type SlideKind } from './db/schema';
+import { hasInkLoss, inkLossCounts, requireInkLossConfirmed, type InkLoss } from './ink';
+import { annotations, channelMembers, channels, courseMembers, courses, files, messages, users, type SlideKind } from './db/schema';
 
 export type { FilesView };
 
@@ -226,8 +230,9 @@ async function storeFile(courseId: string, ownerId: string, folder: Folder, file
 }
 
 // 권한 확인(uploadFolderFor·requireFileManager)은 부르는 쪽에서 한다.
-export async function saveUpload(courseId: string, ownerId: string, folder: Folder, file: UploadSource): Promise<FileItem> {
+export async function saveUpload(courseId: string, ownerId: string, folder: Folder, file: UploadSource, by?: AuditBy): Promise<FileItem> {
   const row = await storeFile(courseId, ownerId, folder, file);
+  auditIf(by, { courseId, action: 'files.upload', targetType: 'file', targetId: row.id, summary: `자료 "${row.name}"${josa(row.name, '을/를')} 올렸어요`, meta: { folder, size: row.size } });
   return itemFor(row, ownerId);
 }
 
@@ -308,13 +313,62 @@ function open(r: FileRow): OpenedFile {
   };
 }
 
+export interface OpenedPreview {
+  type: PreviewType;
+  name: string;
+  body: ReadableStream<Uint8Array> | Uint8Array;
+  size: number;
+}
+
+// 미리보기(?preview=1): 안전한 종류(src/server/file-preview.ts)면 열고, 아니면 null — 부르는 쪽이 내려받기로 돌린다.
+// 권한은 openFile 과 같다(소속 403, 보이지 않는 파일 404).
+export function openPreview(courseId: string, fileId: string, viewerId: string): OpenedPreview | null {
+  const r = visibleRow(courseId, fileId, viewerId);
+  const path = absPath(r.storagePath);
+  const head = Buffer.alloc(PREVIEW_HEAD_BYTES);
+  let n = 0;
+  let diskSize = 0;
+  try {
+    const fd = openSync(path, 'r');
+    try { diskSize = fstatSync(fd).size; n = readSync(fd, head, 0, PREVIEW_HEAD_BYTES, 0); } finally { closeSync(fd); }
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new CourseError(404, 'File not found');
+    throw e;
+  }
+  const type = detectPreview(r.name, head.subarray(0, n), diskSize);
+  if (!type) return null;
+  if (type === 'text/plain') {
+    const text = decodeUtf8(readFileSync(path));
+    if (text === null) return null;
+    const body = new TextEncoder().encode(text);
+    return { type, name: r.name, body, size: body.length };
+  }
+  return { type, name: r.name, body: Readable.toWeb(createReadStream(path)) as unknown as ReadableStream<Uint8Array>, size: diskSize };
+}
+
 // 소속이 아니면 403, 다른 과정 파일·보이지 않는 파일은 404.
 export function openFile(courseId: string, fileId: string, viewerId: string): OpenedFile {
   return open(visibleRow(courseId, fileId, viewerId));
 }
 
 // 권한 확인(requireFileManager)은 부르는 쪽에서 한다.
-export function deleteFile(courseId: string, fileId: string): void {
+// by 가 있을 때만 감사 기록(교안 바꾸기·실패 정리 같은 서버 안 호출은 기록하지 않는다).
+// 지울 파일이 판서가 있는 교안이면 opts.confirmInkLoss 가 true 여야 한다(아니면 409 + 개수). 서버 안 호출(바꾸기·실패 정리)은 purgeFile 로 확인 없이.
+export function deleteFile(courseId: string, fileId: string, by?: AuditBy, opts: { confirmInkLoss?: boolean; inkBy?: AuditBy } = {}): void {
+  const loss = requireInkLossConfirmed(courseId, fileId, opts.confirmInkLoss === true);
+  purgeFile(courseId, fileId, by);
+  if (loss) auditInkLoss(courseId, fileId, loss, 'delete', opts.inkBy ?? by);
+}
+
+function auditInkLoss(courseId: string, fileId: string, loss: InkLoss, reason: 'replace' | 'delete', by?: AuditBy) {
+  auditIf(by, {
+    courseId, action: 'ink.cleared_by_deck_replace', targetType: 'file', targetId: fileId,
+    summary: (reason === 'replace' ? '교안을 바꾸면서' : '교안을 지우면서') + ` 판서를 지웠어요(공유 ${loss.sharedStrokes}획, 개인 필기 ${loss.personalPeople}명)`,
+    meta: { reason, ...loss },
+  });
+}
+
+function purgeFile(courseId: string, fileId: string, by?: AuditBy): void {
   const db = getDb();
   const r = db
     .select()
@@ -326,11 +380,14 @@ export function deleteFile(courseId: string, fileId: string): void {
     // 메시지 첨부는 FK 가 없다 — 지운 파일을 가리키지 않게 비운다
     tx.update(messages).set({ fileId: null }).where(eq(messages.fileId, r.id)).run();
     tx.update(courses).set({ slideFileId: null, slideKind: null }).where(and(eq(courses.id, courseId), eq(courses.slideFileId, r.id))).run();
+    // 지워지는(또는 바뀌어 지워지는) 교안의 판서도 함께 — 공유·개인 모두
+    tx.delete(annotations).where(and(eq(annotations.courseId, courseId), eq(annotations.deckFileId, r.id))).run();
     tx.delete(files).where(eq(files.id, r.id)).run();
   });
   unlinkQuiet(absPath(r.storagePath));
   // HTML 교안이면 풀어 둔 폴더도
   removeDeckDir(courseId, r.id);
+  auditIf(by, { courseId, action: 'files.delete', targetType: 'file', targetId: r.id, summary: `자료 "${r.name}"${josa(r.name, '을/를')} 지웠어요`, meta: { folder: r.folder } });
 }
 
 // ── 교안(PDF 또는 HTML) ────────────────────────────────────────────────────
@@ -370,7 +427,15 @@ const checkZip = (head: Buffer) => {
 
 // 교안 올리기/바꾸기: .pdf · .html/.htm(하나) · .zip(index.html 이 든 HTML 교안). 권한 확인(requireFileManager)은 부르는 쪽에서 한다.
 // HTML·zip 은 deck-<파일 id>/ 에 풀어 둔다(실패하면 올린 파일도 지운다). 바꾸면 이전 교안 파일·풀어 둔 폴더를 지운다.
-export async function saveSlideDeck(courseId: string, ownerId: string, file: UploadSource): Promise<{ slide: CsSlide; file: FileItem; replaced: string | null }> {
+export async function saveSlideDeck(courseId: string, ownerId: string, file: UploadSource, by?: AuditBy, opts: { confirmInkLoss?: boolean } = {}): Promise<{ slide: CsSlide; file: FileItem; replaced: string | null }> {
+  // 지금 교안에 판서가 있는데 확인이 없으면 파일을 받기 전에 409(+개수)
+  const cur = slideRow(courseId);
+  try {
+    if (cur) requireInkLossConfirmed(courseId, cur.id, opts.confirmInkLoss === true);
+  } catch (e) {
+    toNodeStream(file).destroy();
+    throw e;
+  }
   const name = cleanFileName(file.name);
   const type = /\.pdf$/i.test(name) ? 'pdf' : /\.html?$/i.test(name) ? 'html' : /\.zip$/i.test(name) ? 'zip' : null;
   if (!type) {
@@ -384,13 +449,19 @@ export async function saveSlideDeck(courseId: string, ownerId: string, file: Upl
       if (type === 'zip') await installZipDeck(absPath(row.storagePath), deckDir(courseId, row.id), maxUploadBytes());
       else installHtmlDeck(absPath(row.storagePath), deckDir(courseId, row.id));
     } catch (e) {
-      deleteFile(courseId, row.id);
+      purgeFile(courseId, row.id);
       throw e;
     }
   }
   const old = slideRow(courseId);
   getDb().update(courses).set({ slideFileId: row.id, slideKind: kind }).where(eq(courses.id, courseId)).run();
-  if (old && old.id !== row.id) deleteFile(courseId, old.id);
+  if (old && old.id !== row.id) {
+    // 확인한 뒤 사이에 판서가 더 생겼을 수 있다 — 지우는 시점의 개수로 감사
+    const gone = inkLossCounts(courseId, old.id);
+    purgeFile(courseId, old.id);
+    if (hasInkLoss(gone)) auditInkLoss(courseId, old.id, gone, 'replace', by);
+  }
+  auditIf(by, { courseId, action: 'slides.upload', targetType: 'file', targetId: row.id, summary: `교안 "${row.name}"${josa(row.name, '을/를')} 올렸어요`, meta: { kind, replaced: !!old } });
   return { slide: toSlide(row, kind, ownerId), file: itemFor(row, ownerId), replaced: old?.id ?? null };
 }
 
@@ -404,16 +475,22 @@ export function openSlideDeck(courseId: string, viewerId: string): OpenedFile {
 }
 
 // 교안 지우기(파일도). 권한 확인은 부르는 쪽에서 한다.
-export function deleteSlideDeck(courseId: string): void {
+export function deleteSlideDeck(courseId: string, by?: AuditBy, opts: { confirmInkLoss?: boolean } = {}): void {
   const r = slideRow(courseId);
   if (!r) throw new CourseError(404, 'No slides');
-  deleteFile(courseId, r.id);
+  deleteFile(courseId, r.id, undefined, { confirmInkLoss: opts.confirmInkLoss, inkBy: by });
+  auditIf(by, { courseId, action: 'slides.delete', targetType: 'file', targetId: r.id, summary: `교안 "${r.name}"${josa(r.name, '을/를')} 지웠어요` });
 }
 
 // 내려받기 응답 머리글: 원래 이름은 RFC 5987(UTF-8) 로, 화면에 열지 않고 저장하게 한다.
 export function attachmentName(name: string): string {
   const ascii = name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`;
+}
+
+// 미리보기 응답용: inline + 이름(파일 이름은 attachmentName 과 같은 방식으로 이스케이프)
+export function inlineName(name: string): string {
+  return attachmentName(name).replace(/^attachment;/, 'inline;');
 }
 
 // ── multipart 받기 ─────────────────────────────────────────────────────────

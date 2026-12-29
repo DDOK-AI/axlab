@@ -1,5 +1,6 @@
 import { currentSeat, labObservation } from './seat-access';
 import { emitToUser } from './realtime';
+import { log } from './log';
 
 // "강사가 보고 있음" 알림 — 강사·보조강사가 실습을 보면 교육생에게 lab:observed {labId, by} 를 보는 사람마다 OBSERVE_INTERVAL_MS 에 한 번.
 // 다 보면(그 자리 WS 없음 + OBSERVE_INTERVAL_MS 동안 HTTP 없음, 또는 착석 바뀜) lab:observed-end {labId, by} — 실습 프록시가 20초마다 sweep.
@@ -31,7 +32,7 @@ export class LabObservers {
       this.watching.set(key, { labId, viewerUserId, ownerUserId: o.ownerUserId, by: o.viewerName, lastAt: now });
       emitToUser(o.ownerUserId, 'lab:observed', { labId, by: o.viewerName });
     } catch (e) {
-      console.error('[lab] observed', e);
+      log.error('[lab] observed', { err: e });
     }
   }
 
@@ -49,7 +50,7 @@ export class LabObservers {
       try {
         owner = currentSeat(w.labId)?.userId ?? null;
       } catch (e) {
-        console.error('[lab] observers', e);
+        log.error('[lab] observers', { err: e });
       }
       const active = owner === w.ownerUserId && (viewing.has(key) || now - w.lastAt < OBSERVE_INTERVAL_MS);
       if (active) continue;

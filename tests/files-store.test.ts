@@ -78,12 +78,12 @@ test('클라이언트의 한도 오류 문자열이 서버 상수와 같다', as
 });
 
 test('removing the deck file from the list also clears the course slides', async () => {
-  reply = () => Response.json({ ok: true });
+  reply = (m) => (m === 'GET' ? Response.json({ inkLoss: null }) : Response.json({ ok: true }));
   const { store } = makeStore([item('d1', '교안.pdf', 'slides'), item('f1', 'a.csv')], deck);
   store.getState().removeFile(store.getState().uploads[0]);
   store.getState().askOk();
   await flush();
-  expect(calls).toEqual([{ method: 'DELETE', url: '/api/courses/c1/files/d1' }]);
+  expect(calls).toEqual([{ method: 'GET', url: '/api/courses/c1/slides/ink-loss' }, { method: 'DELETE', url: '/api/courses/c1/files/d1' }]);
   expect(store.getState().csSlide).toBeNull();
   expect(store.getState().uploads.map((f) => f.id)).toEqual(['f1']);
 });
@@ -100,15 +100,14 @@ test('a failed delete keeps the file', async () => {
 
 test('addPdf replaces the deck from the server reply; a rejected PDF restores the previous deck', async () => {
   const { store, toasts } = makeStore([item('d1', '교안.pdf', 'slides')], deck);
-  reply = () => Response.json({ error: 'Only PDF files can be used as slides' }, { status: 400 });
+  reply = (m) => (m === 'GET' ? Response.json({ inkLoss: null }) : Response.json({ error: 'Only PDF files can be used as slides' }, { status: 400 }));
   store.getState().addPdf([new File(['x'], '가짜.pdf')]);
-  expect(store.getState().csSlide!.processing).toBe(true);
   await flush();
   await flush();
   expect(store.getState().csSlide).toEqual(deck);
   expect(toasts).toEqual(['PDF 파일만 올릴 수 있어요']);
 
-  reply = () => Response.json({ slide: { id: 'd2', name: '새.pdf', pages: 0, size: '2 KB', date: '11월 3일' }, file: item('d2', '새.pdf', 'slides'), replaced: 'd1' }, { status: 201 });
+  reply = (m) => m === 'GET' ? Response.json({ inkLoss: null }) : Response.json({ slide: { id: 'd2', name: '새.pdf', pages: 0, size: '2 KB', date: '11월 3일' }, file: item('d2', '새.pdf', 'slides'), replaced: 'd1' }, { status: 201 });
   store.getState().patch({ page: 7 });
   store.getState().addPdf([new File(['%PDF-'], '새.pdf')]);
   await flush();
@@ -125,4 +124,98 @@ test('nextPage stops at the PDF page count', () => {
   store.getState().nextPage();
   store.getState().nextPage();
   expect(store.getState().page).toBe(2);
+});
+
+// ── 교안 바꾸기·지우기 전 판서 삭제 확인 ──────────────────────────────────────
+
+const LOSS = { sharedStrokes: 12, personalStrokes: 30, personalPeople: 4 };
+
+test('addPdf: 판서가 있으면 확인 창(개수 포함) 전에는 올리지 않고, 확인하면 confirmInkLoss 로 올린다', async () => {
+  reply = (m) => m === 'GET' ? Response.json({ inkLoss: LOSS })
+    : Response.json({ slide: { id: 'd2', name: '새.pdf', pages: 0, size: '1 KB', date: '11월 3일' }, file: item('d2', '새.pdf', 'slides'), replaced: 'd1' }, { status: 201 });
+  const { store } = makeStore([item('d1', '교안.pdf', 'slides')], deck);
+  store.getState().addPdf([new File(['%PDF-'], '새.pdf')]);
+  await flush();
+  const ask = store.getState().ask!;
+  expect(ask.text).toContain('새 교안을 올리면 지금 교안의 판서가 모두 지워져요 — 공유 판서 12획, 교육생 개인 필기 4명');
+  expect(calls.map((c) => c.method)).toEqual(['GET']);
+  expect(store.getState().csSlide).toEqual(deck);
+  store.getState().askOk();
+  await flush();
+  await flush();
+  expect(calls.map((c) => c.method + ' ' + c.url)).toEqual(['GET /api/courses/c1/slides/ink-loss', 'POST /api/courses/c1/slides?confirmInkLoss=true']);
+  expect(store.getState().csSlide!.id).toBe('d2');
+});
+
+test('addPdf: 확인 창에서 취소하면 아무것도 올리지 않는다', async () => {
+  reply = () => Response.json({ inkLoss: LOSS });
+  const { store } = makeStore([item('d1', '교안.pdf', 'slides')], deck);
+  store.getState().addPdf([new File(['%PDF-'], '새.pdf')]);
+  await flush();
+  store.getState().askCancel();
+  await flush();
+  expect(calls.map((c) => c.method)).toEqual(['GET']);
+  expect(store.getState().csSlide).toEqual(deck);
+});
+
+test('addPdf: 처음 올리는 교안은 확인 없이 바로 올린다(개수 조회도 없음)', async () => {
+  reply = () => Response.json({ slide: { id: 'd1', name: '교안.pdf', pages: 0, size: '1 KB', date: '11월 3일' }, file: item('d1', '교안.pdf', 'slides'), replaced: null }, { status: 201 });
+  const { store } = makeStore([], null);
+  store.getState().addPdf([new File(['%PDF-'], '교안.pdf')]);
+  await flush();
+  await flush();
+  expect(calls.map((c) => c.method + ' ' + c.url)).toEqual(['POST /api/courses/c1/slides']);
+});
+
+test('addPdf: 서버가 409 + 개수로 막으면(그 사이 판서가 생김) 개수를 보여 주고 확인 뒤 다시 올린다', async () => {
+  let n = 0;
+  reply = (m) => {
+    if (m === 'GET') return Response.json({ inkLoss: null });
+    return n++ === 0 ? Response.json({ error: 'x', inkLoss: LOSS }, { status: 409 })
+      : Response.json({ slide: { id: 'd2', name: '새.pdf', pages: 0, size: '1 KB', date: '11월 3일' }, file: item('d2', '새.pdf', 'slides'), replaced: 'd1' }, { status: 201 });
+  };
+  const { store } = makeStore([item('d1', '교안.pdf', 'slides')], deck);
+  store.getState().addPdf([new File(['%PDF-'], '새.pdf')]);
+  await flush();
+  await flush();
+  expect(store.getState().csSlide).toEqual(deck);
+  expect(store.getState().ask!.text).toContain('공유 판서 12획, 교육생 개인 필기 4명');
+  store.getState().askOk();
+  await flush();
+  await flush();
+  expect(calls.at(-1)).toEqual({ method: 'POST', url: '/api/courses/c1/slides?confirmInkLoss=true' });
+  expect(store.getState().csSlide!.id).toBe('d2');
+});
+
+test('removeSlide: 판서가 있으면 개수를 보여 주고 confirmInkLoss 로 지운다', async () => {
+  reply = (m) => (m === 'GET' ? Response.json({ inkLoss: LOSS }) : Response.json({ ok: true }));
+  const { store } = makeStore([item('d1', '교안.pdf', 'slides')], deck);
+  store.getState().removeSlide();
+  store.getState().askOk();
+  await flush();
+  expect(store.getState().ask!.text).toContain('교안을 삭제하면 지금 교안의 판서가 모두 지워져요 — 공유 판서 12획, 교육생 개인 필기 4명');
+  expect(calls.map((c) => c.method)).toEqual(['GET']);
+  store.getState().askOk();
+  await flush();
+  await flush();
+  expect(calls.at(-1)).toEqual({ method: 'DELETE', url: '/api/courses/c1/slides?confirmInkLoss=true' });
+  expect(store.getState().csSlide).toBeNull();
+});
+
+test('removeFile: 지금 교안 파일이면 판서 확인을 한 번 더, 일반 자료는 개수 조회 없음', async () => {
+  reply = (m) => (m === 'GET' ? Response.json({ inkLoss: LOSS }) : Response.json({ ok: true }));
+  const { store } = makeStore([item('d1', '교안.pdf', 'slides'), item('f1', 'a.csv')], deck);
+  store.getState().removeFile(store.getState().uploads[1]);
+  store.getState().askOk();
+  await flush();
+  expect(calls).toEqual([{ method: 'DELETE', url: '/api/courses/c1/files/f1' }]);
+  calls.length = 0;
+  store.getState().removeFile(store.getState().uploads[0]);
+  store.getState().askOk();
+  await flush();
+  expect(store.getState().ask!.text).toContain('공유 판서 12획');
+  store.getState().askOk();
+  await flush();
+  await flush();
+  expect(calls.at(-1)).toEqual({ method: 'DELETE', url: '/api/courses/c1/files/d1?confirmInkLoss=true' });
 });

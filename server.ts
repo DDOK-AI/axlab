@@ -3,6 +3,7 @@
 // 바인드 HOST(기본 0.0.0.0) · PORT(기본 3000). 시작하면 교육장에서 접속할 주소(IPv4)를 출력한다.
 // 실습 화면(교육생 IDE)은 자리마다 다른 출처로 서빙한다(src/server/lab-proxy.ts): 공개는 Host `<labId>.<AXLAB_LAB_DOMAIN>` 를 이 포트에서
 // 가르고, LAN 은 자리가 붙어 있는 동안 AXLAB_LAB_PORT_RANGE(기본 PORT+100~PORT+999)에서 포트 하나를 같은 HOST 에 연다.
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,9 +12,14 @@ import { guardLmsCookies, MAX_HEADER_SIZE } from './src/server/cookie-guard';
 import { markPeerHeaderSet, setPeerHeader } from './src/server/peer';
 import { attachSocket } from './src/server/socket';
 import { currentSeat, verifyToken } from './src/server/devices';
+import { buildCourseFrame } from './src/server/course-frame';
 import { ensureSetupCode } from './src/server/setup';
 import { startSeatFeed } from './src/server/seats';
-import { deployErrors, deployWarnings, plaintextNotice, secureDataDir } from './src/server/startup-checks';
+import { startAuditPruning } from './src/server/audit';
+import { startRunpodActivityPoll } from './src/server/runpod/activity';
+import { startRunpodReaper } from './src/server/runpod/reaper';
+import { sweepMaterials } from './src/server/materials';
+import { deployErrors, deployWarnings, listenErrorMessage, plaintextNotice, secureDataDir } from './src/server/startup-checks';
 import { LabProxy, labModeFromEnv, routeLabHostsFirst, setLabProxy } from './src/server/lab-proxy';
 import { TUNNEL_PATH } from './src/server/tunnel/protocol';
 import { TunnelHub, setTunnelHub } from './src/server/tunnel/hub';
@@ -21,6 +27,7 @@ import { APP_TZ } from './src/lib/time';
 import { joinCommand } from './src/lib/seats';
 import { joinServerAddress } from './src/server/join-script';
 import { currentLanCandidates, type LanCandidate } from './src/server/lan-address';
+import { accessLogPath, flushLog, log, withRequest } from './src/server/log';
 import { bootConfig, ConfigError, type BootResult } from './src/server/config';
 
 // 앱 위치(이 파일이 있는 폴더) — 마이그레이션(drizzle/)·Next 빌드(.next)를 cwd 가 아니라 여기서 찾는다(src/server/db/index.ts).
@@ -83,6 +90,16 @@ async function main() {
   // 요청마다 실제 접속 주소를 x-axlab-peer 로(클라이언트가 보낸 값은 지운다) — PIN 입장 IP 한도(src/server/courses.ts clientIp)
   server.on('request', (req, res) => {
     setPeerHeader(req);
+    // 요청 id(클라이언트가 보낸 값은 믿지 않는다)·접근 로그: 경로만(쿼리에 토큰이 있을 수 있다 — 경로 속 토큰도 가린다, log.ts accessLogPath), 정적 파일은 debug
+    const reqId = randomUUID().slice(0, 8);
+    const started = Date.now();
+    res.setHeader('x-request-id', reqId);
+    // 'close' 는 끝까지 보냈든 중간에 끊겼든 요청마다 한 번 — 끊긴 건 aborted 로 표시
+    res.once('close', () => {
+      const path = accessLogPath(req.url ?? '');
+      const l = withRequest(reqId);
+      (path.startsWith('/_next/') ? l.debug : l.info)('접근', { method: req.method, path, status: res.statusCode, ms: Date.now() - started, ip: req.headers['x-axlab-peer'], ...(res.writableFinished ? {} : { aborted: true }) });
+    });
     // 같은 사이트 실습 화면이 심은 쿠키: 인증 쿠키 이름이 겹치면 로그아웃 상태로·지우기, 16KB 넘으면 정리 화면
     if (guardLmsCookies(req, res)) return;
     void handle(req, res);
@@ -95,6 +112,8 @@ async function main() {
   const tunnel: TunnelHub = new TunnelHub({
     authenticate: verifyToken,
     seat: (d) => currentSeat(d.deviceId),
+    // 앉은 자리에 그 사람의 과정 설정(.env·실습 자료·패키지) — 착석 직후와 notifyCourseChanged 때(src/server/course-frame.ts)
+    course: (s) => buildCourseFrame(s.courseId, s.userId),
     config: (d) => ({ labOrigin: labs.labOrigin(d.deviceId), ide: null }),
   });
   setTunnelHub(tunnel);
@@ -102,12 +121,27 @@ async function main() {
   setLabProxy(labs);
   // 자리 변화(착석·연결·자원 보고) → 강사 자리 대시보드 seats:update · 앉은 사람 lab:mine (src/server/seats.ts)
   const seatFeed = startSeatFeed({ hub: tunnel, labs });
+  const stopAuditPruning = startAuditPruning();
+  // RunPod 정리기(유휴·최대 수명·예산·예약·고아 — src/server/runpod/reaper.ts): 시작할 때 RunPod 와 DB 를 맞추고 주기로 돈다
+  const stopRunpodReaper = startRunpodReaper();
+  // RunPod 파드 활동 폴링(1분 — Jupyter /api/status · code-server /healthz → 유휴 정지 근거, src/server/runpod/activity.ts)
+  const stopRunpodActivity = startRunpodActivityPoll();
+  // 비정상 종료로 남은 실습 자료 임시 폴더·DB 가 가리키지 않는 tar.gz 정리(src/server/materials.ts)
+  sweepMaterials();
   server.on('upgrade', (req, socket, head) => {
     if ((req.url ?? '').split('?')[0] === TUNNEL_PATH) void tunnel.handleUpgrade(req, socket, head);
   });
   // 공개 모드: 실습 Host 요청은 socket.io·Next·/tunnel 보다 먼저 실습 프록시로(LMS 화면·API 가 실습 출처에서 열리지 않게)
   routeLabHostsFirst(server, labs);
 
+  // 포트를 열지 못하면 한 줄 안내 + 종료 코드 1(스택 두 번·종료 코드 0 대신)
+  server.once('error', (e) => {
+    const msg = listenErrorMessage(e, port);
+    if (!msg) throw e;
+    console.error(`\n[오류] ${msg}\n`);
+    log.error('server listen failed', { code: (e as NodeJS.ErrnoException).code, port });
+    void flushLog().finally(() => process.exit(1));
+  });
   server.listen(port, host, () => {
     const urls = host === '0.0.0.0' ? lan.map((c) => `http://${c.address}:${port}`) : [`http://${host}:${port}`];
     console.log(`\nAXLAB ${dev ? '개발' : '운영'} 서버가 시작됐어요 — 접속 주소:`);
@@ -118,10 +152,10 @@ async function main() {
     console.log(`  http://localhost:${port}\n`);
     // 강사 계정이 없으면 첫 설정 코드(src/server/setup.ts) — /setup 에서 첫 강사를 만들 때 넣는다
     const code = ensureSetupCode({ quiet: true });
-    // 이 PC 의 브라우저(localhost)에서 열면 코드 없이 — 다른 PC·프록시 뒤에서 열 때만 코드를 묻는다(peer.ts isLoopbackRequest)
+    // 설정 코드는 어디서 열든 필요하다. 이 PC 에서는 아래 링크가 코드 칸을 채워 준다(# 뒤는 서버로 가지 않는다).
     if (code) {
-      console.log(`  ★ 첫 설정: 이 PC 브라우저에서 http://localhost:${port}/setup  (설정 코드 필요 없음)`);
-      console.log(`    다른 PC·공개 주소에서 열 때 설정 코드: ${code}  →  ${urls[0] ?? `http://localhost:${port}`}/setup\n`);
+      console.log(`  ★ 첫 설정: 이 PC 브라우저에서 http://localhost:${port}/setup#code=${code}`);
+      console.log(`    다른 PC·공개 주소에서 열 때는 ${urls[0] ?? `http://localhost:${port}`}/setup 에서 설정 코드 ${code} 를 넣어 주세요\n`);
     }
     // 교육생 PC 한 줄 설치(/join — src/server/join-script.ts): 공개 주소가 있으면 그것, 아니면 첫 LAN 주소
     const joinBase = joinServerAddress({ host: new URL(urls[0] ?? `http://localhost:${port}`).host });
@@ -146,9 +180,13 @@ async function main() {
   const stop = () => {
     // 터널·소켓·실습 포트를 끊고 HTTP 서버도 닫는다
     seatFeed.close();
+    stopAuditPruning();
+    stopRunpodReaper();
+    stopRunpodActivity();
     tunnel.close();
     labs.close();
-    io.close(() => process.exit(0));
+    // 로그 스트림에 남은 줄을 다 쓴 뒤 끝낸다(비동기 이어 쓰기 — src/server/log.ts)
+    io.close(() => void flushLog().finally(() => process.exit(0)));
     setTimeout(() => process.exit(0), 5000).unref();
   };
   process.once('SIGTERM', stop);
@@ -156,6 +194,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e);
-  process.exit(1);
+  log.error('서버가 시작하지 못했어요', { err: e });
+  void flushLog().finally(() => process.exit(1));
 });

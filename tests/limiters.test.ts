@@ -55,6 +55,45 @@ test('PIN 입장 제한: 사용자 20회 경계, PIN 50회 잠금은 잠근 시�
   expect(l.blocked('424242', 'local', 'fresh')).toBe(false);
 });
 
+test('PIN 잠금은 반복될수록 길어진다 — 10분 → 30분 → 2시간(상한), 24시간 조용하면 처음부터', () => {
+  let now = 20_000_000;
+  const l = C.createJoinLimiter(() => now);
+  const lockOnce = (pin: string) => {
+    for (let i = 0; i < C.JOIN_MAX_FAILS_PER_PIN; i++) l.fail(pin, 'local', `u${now}-${i}`);
+    return now;
+  };
+  const [d1, d2, d3] = C.JOIN_PIN_LOCK_STEPS_MS;
+  expect([d1, d2, d3]).toEqual([10 * 60_000, 30 * 60_000, 2 * 60 * 60_000]);
+  const t1 = lockOnce('555555');
+  now = t1 + d1 - 1;
+  expect(l.blocked('555555', 'local', 'x')).toBe(true);
+  now = t1 + d1;
+  expect(l.blocked('555555', 'local', 'x')).toBe(false);
+  const t2 = lockOnce('555555');
+  now = t2 + d2 - 1;
+  expect(l.blocked('555555', 'local', 'x')).toBe(true);
+  now = t2 + d2;
+  expect(l.blocked('555555', 'local', 'x')).toBe(false);
+  const t3 = lockOnce('555555');
+  now = t3 + d3 - 1;
+  expect(l.blocked('555555', 'local', 'x')).toBe(true);
+  now = t3 + d3;
+  expect(l.blocked('555555', 'local', 'x')).toBe(false);
+  const t4 = lockOnce('555555'); // 네 번째부터도 상한(2시간)
+  now = t4 + d3 - 1;
+  expect(l.blocked('555555', 'local', 'x')).toBe(true);
+  now = t4 + d3;
+  expect(l.blocked('555555', 'local', 'x')).toBe(false);
+  // 다른 PIN 은 영향 없음, 24시간 조용하면 처음 단계로
+  expect(l.blocked('666666', 'local', 'y')).toBe(false);
+  now += C.JOIN_PIN_LOCK_RESET_MS;
+  const t5 = lockOnce('555555');
+  now = t5 + d1;
+  expect(l.blocked('555555', 'local', 'x')).toBe(false);
+  l.reset();
+  expect(l.blocked('555555', 'local', 'x')).toBe(false);
+});
+
 test('PIN 입장 제한: IP 를 알 때 PIN·IP 10회, IP 30회', () => {
   let now = 9_000_000;
   const l = C.createJoinLimiter(() => now);

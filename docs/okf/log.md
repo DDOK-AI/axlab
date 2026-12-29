@@ -1,6 +1,54 @@
 # Log
 
+## 2026-12-30
+- **Update**: README·README.en 재구성, 가이드 12쪽을 `docs/wiki/` 에 두고 GitHub 위키로 게시(`scripts/build-wiki.mjs`), 의존성 취약점 수정(next·better-auth·ws·engine.io·semver·tornado·soupsieve)
+- **Update**: operations(릴리스 게시·이미지 빌드 소스)·engineering-practices(릴리스 체크리스트)·known-limits·runpod-manual-e2e(v2 실파드 기록)·README·CHANGELOG — 1.0.0 공개 준비
+
+## 2026-12-29
+- **Update**: architecture·decisions·operations·security-controls·known-limits + runpod-manual-e2e·privacy-data-inventory·CHANGELOG — RunPod REST v2 로 옮김(v1 폐기, GraphQL 안 씀): CPU 디스크 20GB·볼륨 10GB 하한, CPU 종류 순회, 호출 한도, 볼륨 5분 규칙
+- **Update**: security-controls·known-limits·operations·supply-chain-security·CHANGELOG — 현장 시험(k3s 빈 PC 3대, macOS 2대, Windows 11) 결과: 1MB 넘는 WebSocket 메시지 조각 전송(터널 규약 3), code-server 4.151 빈 설정, 실습 출처 `frame-ancestors 'self'`, 이른 stats 보관, better-sqlite3 빌드 제외, http 의 VS Code 웹뷰 안내
+
+## 2026-11-08
+- **Creation**: 턴 로그 2026-11-08 시작 (Stop 훅 자동 기록) → [턴 로그](/turn-log/2026-11-08.md)
+- **Update**: security-controls·operations·known-limits·decisions·overview·README·CHANGELOG — 공개 전 보안 점검(2026-11-08): 첫 설정 코드 생략 제거(`/setup#code=…` 링크), JSON 본문 상한, client 패키지 요구사항 문법, 계정 단위 로그인 잠금(고정 크기 해시 칸), `AXLAB_TRUST_PROXY_HEADER`, PIN 응답 시간·잠금 연장, 열린 리디렉션·보안 머리글, 페어링 안내. 알려진 제약에 남은 위험 추가. 버전 1.0.0.
+
+## 2026-11-07
+- **Creation**: 턴 로그 2026-11-07 시작 (Stop 훅 자동 기록) → [턴 로그](/turn-log/2026-11-07.md)
+
+## 2026-11-06
+- **Creation**: 턴 로그 2026-11-06 시작 (Stop 훅 자동 기록) → [턴 로그](/turn-log/2026-11-06.md)
+
+## 2026-11-05
+- **Creation**: 턴 로그 2026-11-05 시작 (Stop 훅 자동 기록) → [턴 로그](/turn-log/2026-11-05.md)
+
+## 2026-11-04
+- **Creation**: 턴 로그 2026-11-04 시작 (Stop 훅 자동 기록) → [턴 로그](/turn-log/2026-11-04.md)
+
+## 2026-11-03
+- **Creation**: 턴 로그 2026-11-03 시작 (Stop 훅 자동 기록) → [턴 로그](/turn-log/2026-11-03.md)
+
+## 2026-11-02
+- **Update**: known-limits + runpod-manual-e2e·design-notes — 출시 전 QA: CPU 파드 여는 시간 '보통 40~90초'(실측 84~90초·모두 시작 33~60초), 실파드로 예약 미리 열기·3명 모두 시작·유휴 정지·예산 차단(모의) 확인 기록, 명단 등록 화면 이름 'CSV'. client: 과정 상태가 바뀌면 stats 바로 보고, 과정 venv 과정은 Jupyter 에 '과정 환경' 커널만
+- **Update**: architecture·security-controls·operations·known-limits·decisions·index + README·README.en·CHANGELOG·privacy-data-inventory·privacy-notice-template·design-notes, 새 `docs/runpod-manual-e2e.md` — RunPod Task 6 문서: RunPod 실습 절(준비물 키·잔액, 이미지 6종, 파드 주소 무인증(받아들인 위험)·완화, 보존 3방식 장단점·비용, 자료 전달 S3/공개 https/없음, 비용 안전장치 기본값, 모두 시작·종료, KST 예약·미리 열기, GPU 순서·커뮤니티 넘어가기, 준비 감시 한 번 다시 열기), 이미지 digest 표(`docker buildx imagetools inspect`), 다음 태그 할 일(code-server 기본 config.yaml password 제거), 실파드 확인 기록(네트워크 볼륨 복원·GPU torch.cuda — 2026-11-02)
+- **Update**: (RunPod Task 1, 문서는 Task 6) — RunPod API 클라이언트(`src/server/runpod/api.ts`, Bearer 만·20초·오류 분류 auth/no_stock/quota/transient), 과정 RunPod 설정·실습 방식(`settings.ts`, `courses.labBackend`), RunPod 관리 키(`keys.ts`, `course_keys.provider`), DB 마이그레이션 `0016_runpod`
+- **Update**: (RunPod Task 2, 문서는 Task 6) — S3 SigV4 presign·연결 시험(`src/server/runpod/s3.ts`), 파드 전달 주소 S3/공개 주소 서명/없음(`delivery.ts`, `GET /api/runpod/fetch/<token>`), 실습 환경 파일(`pyproject.ts`, 테이블 `runpod_pyproject`), DB 마이그레이션 `0017_runpod_pyproject` · S3 주소 SSRF 막기(공개 https·내부 대역 거부·주소 고정·리다이렉트 안 따라감, 시험 전용 `AXLAB_S3_ALLOW_PRIVATE`)
+- **Creation**: 턴 로그 2026-11-02 시작 (Stop 훅 자동 기록) → [턴 로그](/turn-log/2026-11-02.md)
+- **Update**: domain-rules·security-controls·operations·engineering-practices·known-limits + CHANGELOG·porting-views·spec·privacy-notice-template — 최종 리뷰 수정: 교육생 `.env` 보존(`.env.axlab`)·착석 끝 비밀 파일 정리, 명단에서 빼면 학습자 키 자동 회수(`revoke_pending`), 예약 이름 공유 픽스처(`tests/fixtures/reserved-env.json`), `course.env_revealed` 감사, 로그 비동기 스트림, Docker 운영 의존성만(`scripts/prod-tree.mjs`)·고지 배포 트리만, 규약 번호 규칙(같은 번호 안 앞으로 호환), 기능 on/off 서버 강제 문구 바로잡기, 릴리스 체크리스트(1.0.0·MIN_CLIENT_VERSION)
+- **Update**: overview·architecture·security-controls·auth-and-access·operations·known-limits·decisions + README·README.en·CHANGELOG·privacy-data-inventory·privacy-notice-template·.env.example — v1 Task 15 문서 정리: v1 범위(교안+판서·실습·기본 평가, AI 튜터·리더보드 범위 밖), 판서 사용법·단축키, 실습 준비물(자료·환경 변수·패키지·OpenRouter 키), 로그(`logs/axlab.log`·가림)·감사 기록 위치와 보관(기본 365일), 개인정보 항목(감사 기록·로그·판서·개인 필기·과정 비밀값·OpenRouter 로 보내는 값·교육생 PC `.env`), 백업 시 `secret` 의 중요성. E2E 스모크 `pnpm e2e`(Playwright 1.64.1, `e2e/serve.mjs` 운영 빌드 `.next/e2e`·임시 데이터 폴더, CI `e2e` 잡)
+- **Update**: architecture·design-notes — 판서 Task 4 리뷰 1차: 같은 획 지우기·다시 저장 순서 보장, 단축키 키 자리(한글 입력), 따라가기는 강사 공유 중일 때만 이동, 모달·팝오버 중 단축키 무시, 팝오버 키보드, 교안 바뀌면 기록 비움, 탭 사이 팔레트 자리 동기, 지우기 실행 취소 범위 판단 기록
+- **Update**: architecture·design-notes — 판서 Task 4: 학습 화면 통합(PDF·HTML 교안 위 판서 층, HTML 은 도구 있을 때만 포인터), 떠 있는 판서 도구 팔레트(끌기·가장자리 붙기·접기·단축키), 실행 취소/다시(같은 소켓 동작), 학습자 강사 판서 보기·강사 따라가기 스위치, 서버 y 범위 0..1 바로잡기
+- **Update**: architecture — 판서 Task 3 리뷰 1차: 진행 중 획에 deckFileId·보기 토글 반영, 한도 분리(묶음 30/s·응답 이벤트 40/s), 지우기 묶음(≤200), 오래된 진행 중 획 주기 정리, `ink:rejoin`(교안 다시 켬), 강사 쪽 메모리 기억 한계 명시, 학습자 sharing = 자기 따라가기
+- **Update**: architecture — 판서 Task 3: 실시간 확정 획(`ink:stroke/erase/clear`)·진행 중 획(`ink:live` 휘발성 묶음, 묶음마다 절대 첫 점)·강사 쪽(`slide:page`, 서버 기억), 방 `slides:<courseId>`(교안 기능 기준), 사람당 초당 40개 한도, 소켓 버퍼 80KB, `InkLayer` 3층 합성
+
 ## 2026-11-01
+- **Update**: domain-rules·design-notes — Task 6 리뷰 1차: 실습 자료 이름을 여러 OS 기준으로(Windows 금지 이름·대소문자/NFC 겹침 거부, NFC 로 저장), tar 대체 이름에 `..`·맨 앞 `/` 없음, 파일 상한은 파일만 셈, 저장 공간 사전 확인(올린 바이트·zip 머리글), 지우기 `?version=` 409, 내려받기 ENOENT 한 번 재시도, 자리 내려받기는 실습 기능 켜짐일 때만, 시작 때 `sweepMaterials`
+- **Update**: domain-rules·security-controls·design-notes — v1 과정 기능 Task 6: 실습 자료 업로드 → 실제 `materials.tar.gz`(`materials.ts`, 의존성 없는 ustar+PAX 작성기 `tar.ts`), zip 안전 풀기 공통화(`safe-zip.ts` — deck·materials), `course_materials`(0014, version 이어 올리기), 자리 토큰 내려받기 `GET /api/seat/materials`, 저장 공간 한도에 묶음 크기 셈, 설정 카드 XHR 진행률·서버 결과·내려받기
+- **Update**: domain-rules — v1 과정 기능 Task 5: OpenRouter 관리 키·학습자 키 발급·한도·회수(`learner-keys.ts`·`openrouter.ts`, `course_keys`·`learner_keys` 0013), OpenAI 호환 이름 옵션(충돌 시 거부), RunPod 칸 제거
+- **Update**: security-controls·domain-rules·design-notes — Task 4 리뷰 1차: 압축·휠 파일 이름 거부, 예약 접두사 `UV_`·`PIP_`·`PYTHON`·`LD_`·`DYLD_`·`JUPYTER_`·`CONDA_`(+`VIRTUAL_ENV`·`NODE_OPTIONS`), ipykernel 직접 추가 불가, IDE 는 과정 PATCH 한 길(`course.practice_saved {ide}`·알림), 보조강사는 환경 변수 탭 숨김·실습 설정 읽기만(`getPracticeFor`), 가려진 값 적었다 지우면 keep, 암호문 정확히 세 조각
+- **Update**: auth-and-access — 로그 가림: 설정 코드 모양(`XXXX-XXXX`)을 앞뒤 하이픈·영숫자에 붙지 않을 때만, 감사 식별자 칸은 `redactId`(짧은 모양 제외) — UUID 의 숫자 4-4 조각이 `[가림]` 으로 저장되던 것
+- **Update**: security-controls·domain-rules·design-notes — v1 과정 기능 Task 4: 과정 비밀값 암호화(`secrets.ts` HKDF→AES-256-GCM·AAD), 과정 환경 변수 서버 저장(`course_env`, keep·reveal 강사만·감사 이름만), 실습 패키지 묶음(고정 버전)·직접 추가(PEP 508 검사)·`resolvePackages`, `courses.practice_preset/practice_extra/openai_compat`(0012), 감사 이름 `env.save` → `course.env_saved` + `course.practice_saved`, `notifyCourseChanged` 자리(`course-frame.ts`)
+- **Update**: auth-and-access·security-controls·design-notes — Task 3 리뷰 1차: 로그인 실패는 입력값 대신 있는 계정(이름·targetId)/'알 수 없는 사용자'(`auth-audit.ts`), PIN 입장 `auth.pin_join`·`auth.pin_failed`(IP 1분 한 줄), 감사 탭은 강사만, CSV 20,000줄 안내·`x-axlab-truncated`, 조사 도우미 `josa.ts`, 강사 실습 열기 기록은 티켓 때만(12시간 쿠키 재열기 미기록) 명시
+- **Update**: auth-and-access·design-notes — v1 과정 기능 Task 3: 기존 기능 감사 연결(로그인·가입·첫 설정·과정 설정 바뀐 칸 이름·명단·자료·교안·퀴즈 공개·착석·폐기·강사 실습 칸 열기 10분 묶음), 과정 설정 "감사 기록"·CSV(BOM·수식 주입 방지)·`/admin/audit`(관리자만)·학습 화면 "내 실습 칸을 연 기록", 색인 `audit_events_action_target_idx`(0011)
 - **Update**: operations·known-limits·CHANGELOG — 플랫폼 CI(`ci-matrix`): GitHub Actions `ci.yml`(checks Node 22·24 + platform 행렬 macOS arm64·x64·Linux x64·arm64·Windows x64 — pytest 3.11·3.14·번들 빌드·설치 시험 `scripts/ci/install-e2e.mjs`), 다섯 플랫폼 CI 확인으로 실측 범위 갱신, CI 가 찾은 이식성 버그(Windows 다른 드라이브 cwd `/setup` 500·기동 시험 배너·포트 범위·sdist 가상 환경·OS 전용 고지·시험 인코딩·IDE 경비의 시작 직후 신호 경쟁) 수정
 - **Update**: security-controls·auth-and-access·architecture — v1.0.0 출시 전 손질(`hyg-code`): 착석 고지(강사·보조강사가 실습 환경을 열 수 있음 — 페어 화면·/join·client), 자리 대시보드 '자리 폐기'(`revokeSeatAsStaff`), 학습자·과정별 업로드 저장 공간 한도(`files-quota.ts`), 첫 설정 POST 의 localhost 생략은 loopback Origin 필수, 데이터 폴더 0700 강제·짧은 `AXLAB_SECRET` 경고, tornado·certifi·esbuild 취약점 수정(uv 패키지 단위 예외), axlab-server macOS 태그 13_0
 - **Update**: overview·known-limits·operations·decisions·engineering-practices·index·auth-and-access·security-controls + README·README.en·CONTRIBUTING·SECURITY·CHANGELOG·docs/supply-chain-security — v1.0.0 공개 준비(hyg-docs): 공개 내보내기 `pnpm export:public`(`.publicignore`·`axlab-internal` 구간·유출 검사·`.publicleak-allow`), 내부 기록은 `internal/`(플랫폼 임시 운영·공급망 이력)과 `deploy/internal/` 로, macOS 13+ 하한, 외부 로그인 중개는 OSS 범위 밖, `AXLAB_ALLOW_SIGNUP` 설명 정정, v1 제약 목록 갱신

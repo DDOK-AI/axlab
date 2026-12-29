@@ -1,6 +1,6 @@
 [project]
 name = "axlab"
-version = "0.2.0"
+version = "1.0.0"
 description = "AXLAB — 실시간 강의·실습 학습 지원 플랫폼 CLI"
 readme = "README.md"
 # 위 한계(<3.15)는 강사·수강생 한 줄의 --python 이 건다 — 여기 넣으려면 uv.lock 을 다시 만들어야 한다(메타데이터만 바뀜)
@@ -27,7 +27,6 @@ classifiers = [
 ]
 
 [project.urls]
-# 공개 저장소 주소(소유자 확정 전 가정값 — 릴리스 전에 확인)
 Homepage = "https://github.com/DDOK-AI/axlab"
 Repository = "https://github.com/DDOK-AI/axlab"
 Issues = "https://github.com/DDOK-AI/axlab/issues"
@@ -44,7 +43,7 @@ client = [
 # 강사 PC: 서버(`uvx "axlab[server]==<버전>"`). 둘 다 전이 의존성이 없는 패키지를 정확한 버전으로 — uvx 는 uv.lock 을 읽지 않는다.
 # Node 런타임은 PyPI nodejs-wheel-binaries(서버 package.json engines 와 같은 주 버전), 서버 번들은 OS·아키텍처별 axlab-server wheel.
 server = [
-  "axlab-server==0.2.0",
+  "axlab-server==1.0.0",
   "nodejs-wheel-binaries==24.19.0",
 ]
 all = ["axlab[client,server]"]
@@ -62,12 +61,7 @@ dev = [
 
 [tool.uv]
 # 공개 직후 버전 회피(공급망): 이 날짜 뒤에 올라온 배포는 고르지 않는다. 의존성을 올릴 때 함께 옮긴다.
-exclude-newer = "2026-10-18T00:00:00Z"
-# 패키지 단위 예외(보안 수정, 2026-11-01): 공개 14일이 안 됐지만 알려진 취약점 수정본이라 먼저 들인다.
-# - tornado 6.6(2026-10-21): GHSA-pcg2-g6cj-q92c·GHSA-pw9p-v7r6-gx4p·GHSA-r4j5-9xpp-3985 (jupyterlab → jupyter-server 경유)
-# - certifi 2026.10.18(2026-10-18 16:21Z): PYSEC-2026-4320(손상된 emSign 중간 CA) (aiohttp·jupyterlab 경유)
-# 2026-11-05(tornado 6.6 공개 14일) 이후 exclude-newer 를 그 뒤로 옮기면서 이 예외를 지운다.
-exclude-newer-package = { tornado = "2026-10-22T00:00:00Z", certifi = "2026-10-19T00:00:00Z" }
+exclude-newer = "2026-12-15T00:00:00Z"
 
 [tool.uv.sources]
 # 개발: 레포 안 서버 번들 패키지(게시본은 PyPI 의 axlab-server==<같은 버전>)
@@ -78,6 +72,7 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error"]
+markers = ["slow: 실제 네트워크·도구를 쓰는 느린 통합 시험(빼려면 -m \"not slow\")"]
 
 [build-system]
 requires = ["hatchling==1.32.4"]

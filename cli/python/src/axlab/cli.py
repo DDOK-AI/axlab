@@ -3,6 +3,7 @@ from pathlib import Path
 
 from axlab import __version__
 from axlab import server as server_mod
+from axlab.console import safe_console
 
 _NEED_CLIENT = f'교육생 PC 기능은 client 확장이 필요해요 — 강사 화면의 한 줄 명령(curl -fsSL <서버주소>/join | sh)을 실행하거나: uvx "axlab[client]=={__version__}" join <서버주소>'
 _NEED_SERVER = f'강사 PC 서버는 server 확장이 필요해요: uvx --python ">=3.11,<3.15" "axlab[server]=={__version__}"'
@@ -37,6 +38,7 @@ def _run_server(port=None, host=None, data_dir=None) -> int:
 
 
 def main(argv=None):
+    safe_console()  # 강사 PC 서버·교육생 client 모두 — 파이프로 넘긴 Windows 화면에서 한국어 출력이 죽지 않게
     parser = argparse.ArgumentParser(prog="axlab", description="AXLAB 학습 지원 플랫폼 CLI")
     parser.add_argument("--version", action="version", version=f"axlab {__version__}")
     parser.add_argument("-v", "--verbose", action="store_true", help=argparse.SUPPRESS)

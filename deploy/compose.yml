@@ -30,7 +30,7 @@ services:
     # Linux 는 ports·위 메모 대신 `network_mode: host` 도 된다(포트 내보내기 없음, 배너 주소도 그대로).
     #
     # 리버스 프록시 뒤 공개 운영이면 포트 하나("3000:3000")만 내보내고 ../.env 에
-    #   AXLAB_PUBLIC_URL=https://<도메인>  AXLAB_TRUST_PROXY=true  AXLAB_LAB_DOMAIN=lab.<도메인>
+    #   AXLAB_PUBLIC_URL=https://<도메인>  AXLAB_TRUST_PROXY=true  AXLAB_TRUST_PROXY_HEADER=cf-connecting-ip|x-forwarded-for  AXLAB_LAB_DOMAIN=lab.<도메인>
     # 을 둔다(와일드카드 DNS·인증서 — docs/okf/operations.md "실습 화면 출처").
     volumes:
       # 데이터(axlab.db·files/·secret·axlab.yaml) — 이 볼륨만 백업하면 된다

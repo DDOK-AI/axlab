@@ -116,7 +116,7 @@ test('맞는 코드 → 강사 생성(이메일 확인됨), 세션 쿠키, 코�
   const v = await getViewerOrNull();
   expect(v).toMatchObject({ name: '김강사', kind: 'account' });
   const [u] = instructors();
-  expect(u).toMatchObject({ email: 'kim@example.com', emailVerified: true, accountKind: 'instructor' });
+  expect(u).toMatchObject({ email: 'kim@example.com', emailVerified: true, accountKind: 'instructor', isOwner: true });
   expect(existsSync(codeFile())).toBe(false);
   expect(S.isSetupPending()).toBe(false);
   expect(S.ensureSetupCode()).toBeNull();
@@ -125,49 +125,29 @@ test('맞는 코드 → 강사 생성(이메일 확인됨), 세션 쿠키, 코�
   expect(instructors()).toHaveLength(1);
 });
 
-test('서버 PC 의 localhost 표시(x-axlab-local)가 있으면 코드 없이 설정 — 표시 없음·프록시 신뢰면 403', async () => {
+test('코드 생략은 없다 — localhost 처럼 보이는 Host·Origin·표시(x-axlab-local)를 직접 써도 코드 없이는 403 (공개 서버 첫 관리자 탈취 회귀)', async () => {
   fresh();
   markPeerHeaderSet();
   S.ensureSetupCode();
   const { code: _omit, ...noCode } = good('');
   void _omit;
-  const local = { 'x-axlab-local': '1', host: 'localhost:3000', origin: 'http://localhost:3000' };
-  // 공개 주소(10.0.0.5 — 이 PC 아님)로 운영 중이면 표시가 있어도 코드가 필요하다
-  expect((await post(noCode, '127.0.0.1', local)).status).toBe(403);
-  process.env.AXLAB_PUBLIC_URL = 'http://localhost:3000';
-  expect((await post(noCode, '127.0.0.1')).status).toBe(403);
-  process.env.AXLAB_TRUST_PROXY = 'true';
-  expect((await post(noCode, '127.0.0.1', local)).status).toBe(403);
-  delete process.env.AXLAB_TRUST_PROXY;
-  expect(instructors()).toHaveLength(0);
-  expect((await post(noCode, '127.0.0.1', local)).status).toBe(200);
-  process.env.AXLAB_PUBLIC_URL = BASE;
-  expect(instructors()).toHaveLength(1);
-  expect(existsSync(codeFile())).toBe(false);
-});
-
-test('localhost 우회는 POST 에 loopback Origin 이 있을 때만 — Origin 없는 POST 는 표시가 있어도 코드가 필요하다', async () => {
-  fresh();
-  markPeerHeaderSet();
-  S.ensureSetupCode();
-  const { code: _omit, ...noCode } = good('');
-  void _omit;
+  const spoof = { 'x-axlab-local': '1', host: 'localhost:3000', origin: 'http://localhost:3000' };
+  // 프록시 신뢰·공개 주소 설정이 모두 없고(최소 리버스 프록시 구성), 소켓이 127.0.0.1 이어도
+  const savedPub = process.env.AXLAB_PUBLIC_URL;
+  const savedTrust = process.env.AXLAB_TRUST_PROXY;
   delete process.env.AXLAB_PUBLIC_URL;
+  delete process.env.AXLAB_TRUST_PROXY;
   try {
-    const noOrigin = await setupRoute.POST(
-      new Request('http://localhost:3000/api/setup', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', host: 'localhost:3000', 'x-axlab-peer': '127.0.0.1', 'x-axlab-local': '1' },
-        body: JSON.stringify(noCode),
-      }),
-    );
-    expect(noOrigin.status).toBe(403);
+    expect((await post(noCode, '127.0.0.1', spoof)).status).toBe(403);
+    expect((await post(noCode, '127.0.0.1', { host: '127.0.0.1:3000', origin: 'http://127.0.0.1:3000' })).status).toBe(403);
+    expect((await post(noCode, '127.0.0.1')).status).toBe(403);
     expect(instructors()).toHaveLength(0);
-    const withOrigin = await post(noCode, '127.0.0.1', { 'x-axlab-local': '1', host: 'localhost:3000', origin: 'http://localhost:3000' });
-    expect(withOrigin.status).toBe(200);
+    // 코드가 있으면 어디서든 된다
+    expect((await post(good(S.ensureSetupCode()!), '127.0.0.1', spoof)).status).toBe(200);
     expect(instructors()).toHaveLength(1);
   } finally {
-    process.env.AXLAB_PUBLIC_URL = BASE;
+    if (savedPub !== undefined) process.env.AXLAB_PUBLIC_URL = savedPub;
+    if (savedTrust !== undefined) process.env.AXLAB_TRUST_PROXY = savedTrust;
   }
 });
 

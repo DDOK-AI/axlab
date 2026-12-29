@@ -107,6 +107,13 @@ test('Cookie 16KB 초과: 앱으로 넘기지 않고 LMS 소유가 아닌 이름
   // 경로에 넣은 따옴표·꺾쇠는 화면에 그대로 나오지 않는다
   const xss = await get(port, '/a"><script>', { host: '10.0.0.5:3000', cookie });
   expect(xss.body).not.toContain('<script>');
+  // 새로고침 주소는 슬래시 하나로 시작한다 — '//다른사이트' 모양이면 meta refresh 가 사이트 밖으로 나간다(열린 리디렉션)
+  for (const path of ['/.//evil.example/x', '//evil.example/x', '/%2e//evil.example']) {
+    const o = await get(port, path, { host: '10.0.0.5:3000', cookie });
+    expect(o.status).toBe(431);
+    const m = /url=([^"'>\s]+)/.exec(o.body);
+    if (m) expect(m[1]).toMatch(/^\/(?!\/)/); // 새로고침이 있으면 반드시 '/x' 꼴(앞에 // 없음)
+  }
 });
 
 test('socket.io 핸드셰이크: 인증 쿠키 이름이 겹치면 진짜 세션이 있어도 거부', async () => {

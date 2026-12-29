@@ -51,7 +51,7 @@ export default function ExcelModal() {
   });
   const xlValid = xlRows.filter((r) => r.ok).length;
   const xlOk = !!xl.file && !!xl.csv && !xl.busy && xlValid > 0 && xl.pw.length >= MIN_PW;
-  const xlLabel = xl.file ? xl.file + ' · 다른 파일 선택' : '엑셀 파일을 끌어다 놓거나 선택하세요';
+  const xlLabel = xl.file ? xl.file + ' · 다른 파일 선택' : 'CSV 파일을 끌어다 놓거나 선택하세요';
   const xlSummary = xl.rows.length ? '전체 ' + xl.rows.length + '행 중 ' + xlValid + '명 등록 가능' : '';
   const xlBtn = xlValid ? xlValid + '명 등록' : '등록';
 
@@ -59,7 +59,7 @@ export default function ExcelModal() {
     <div className="scrim">
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="xl-title" onKeyDown={modalKey} style={{ maxWidth: 600 }}>
         <div className="modal-head">
-          <h2 id="xl-title" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>엑셀로 교육생 등록</h2>
+          <h2 id="xl-title" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>CSV로 교육생 등록</h2>
           <button type="button" className="icon-btn" onClick={closeCsModal} aria-label="닫기">
             <CloseIcon />
           </button>

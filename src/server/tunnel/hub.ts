@@ -10,17 +10,22 @@ import { labBasePath, plainError, rejectSocket } from './headers';
 import {
   CLOSE,
   MAX_CONN_INFLIGHT,
+  MAX_CONTROL_BYTES,
   MAX_FRAME_BYTES,
   MAX_STREAMS,
+  MAX_WS_MESSAGE_BYTES,
   MAX_WS_STREAMS,
   PING_INTERVAL_MS,
   PROTOCOL_VERSION,
   REQUEST_IDLE_MS,
   STATS_MIN_INTERVAL_MS,
   STREAM_WINDOW,
+  encodeControl,
+  type CourseFrame,
   type FrameHeaders,
   type Seat,
 } from './protocol';
+import { log } from '../log';
 
 export { stripHopByHop, LAB_COOKIE_PREFIX, labBasePath } from './headers';
 export type { DeviceAuth } from './connection';
@@ -40,6 +45,9 @@ export interface HubOptions extends Partial<Limits> {
   config?: (device: DeviceAuth) => TunnelConfig;
   /** 연결 직후(cfg 다음) client 에 보낼 지금 착석 — 재연결해도 client 가 누가 앉았는지 안다. 없으면 seat 프레임을 보내지 않는다 */
   seat?: (device: DeviceAuth) => Seat | null;
+  /** 앉은 자리에 보낼 course 프레임(앉은 사람 몫 — env 에 그 사람의 키가 든다). 착석 직후(seat 다음)와 refreshCourse 때 부른다.
+   *  null 이면 보내지 않는다. 없으면 course 프레임을 보내지 않는다. */
+  course?: (seat: Seat) => CourseFrame | null;
 }
 
 // device 토큰은 Authorization: Bearer 로만 받는다 — URL(?token=)은 프록시 접속 로그·기록에 남으므로 받지 않는다
@@ -60,11 +68,11 @@ export class TunnelHub implements ConnHost {
   /** client 가 모르는·닫힌 스트림 id 로 보낸 프레임 수 / 형식 위반으로 끊은 연결 수 */
   readonly counters = { ignoredFrames: 0, protocolErrors: 0 };
   private readonly tunnelWss = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: MAX_FRAME_BYTES, clientTracking: false });
-  // 브라우저 쪽 WS: 메시지 하나가 터널 프레임 하나에 들어가야 한다
+  // 브라우저 쪽 WS: 프레임보다 큰 메시지는 조각으로 나눠 보낸다(connection.ts)
   readonly browserWss = new WebSocketServer({
     noServer: true,
     perMessageDeflate: false,
-    maxPayload: MAX_FRAME_BYTES - 4,
+    maxPayload: MAX_WS_MESSAGE_BYTES,
     clientTracking: false,
     // client 가 고른 하위 프로토콜 — 브라우저가 제시한 것일 때만
     handleProtocols: (protocols, req) => {
@@ -115,9 +123,48 @@ export class TunnelHub implements ConnHost {
     this.sendConfig(conn);
     if (this.opts.seat) {
       const seat = this.opts.seat(device);
-      conn.seated = seat !== null;
+      conn.seat = seat;
       conn.sendControl({ t: 'seat', seat });
+      this.sendCourse(conn);
     }
+  }
+
+  // 앉은 자리에만, 그 자리에 지금 앉은 사람의 프레임을. 조립 실패는 그 자리만 건너뛴다(착석·다른 자리는 그대로). 로그엔 크기만.
+  private sendCourse(conn: Connection): boolean {
+    const seat = conn.seat;
+    if (!seat || !this.opts.course) return false;
+    let frame: CourseFrame | null;
+    try {
+      frame = this.opts.course(seat);
+    } catch (e) {
+      log.error('[tunnel] course frame build failed', { deviceId: conn.device.deviceId, courseId: seat.courseId, error: (e as Error).message });
+      return false;
+    }
+    if (!frame) return false;
+    let text = encodeControl(frame);
+    let bytes = Buffer.byteLength(text);
+    if (bytes > MAX_CONTROL_BYTES && frame.env !== null) {
+      // JSON 이스케이프로 상한을 넘을 수 있다 — 프레임은 꼭 보내되 env 는 "지금 줄 수 없음"(client 는 있는 .env 를 그대로 둔다)
+      log.error('[tunnel] course frame too large — sent without env', { deviceId: conn.device.deviceId, courseId: seat.courseId, bytes, max: MAX_CONTROL_BYTES });
+      text = encodeControl({ ...frame, env: null });
+      bytes = Buffer.byteLength(text);
+    }
+    if (bytes > MAX_CONTROL_BYTES) {
+      log.error('[tunnel] course frame too large — not sent', { deviceId: conn.device.deviceId, courseId: seat.courseId, bytes });
+      return false;
+    }
+    conn.sendText(text);
+    log.debug('[tunnel] course frame sent', { deviceId: conn.device.deviceId, courseId: seat.courseId, bytes });
+    return true;
+  }
+
+  /** 그 과정에 앉은 자리마다 course 프레임을 다시 보낸다(과정 설정이 바뀜). 보낸 자리 수. */
+  refreshCourse(courseId: string): number {
+    let n = 0;
+    for (const conn of this.conns.values()) {
+      if (conn.seat?.courseId === courseId && this.sendCourse(conn)) n++;
+    }
+    return n;
   }
 
   private sendConfig(conn: Connection): void {
@@ -150,7 +197,7 @@ export class TunnelHub implements ConnHost {
       try {
         cb(deviceId, online);
       } catch (e) {
-        console.error('[tunnel] presence listener', e);
+        log.error('[tunnel] presence listener', { err: e });
       }
     }
   }
@@ -162,13 +209,16 @@ export class TunnelHub implements ConnHost {
   /** 자리의 착석(사람·과정)을 client 에 알리고 착석 리스너(실습 프록시)를 부른다. 연결이 없으면 false. */
   sendSeat(deviceId: string, seat: Seat | null): boolean {
     const conn = this.conns.get(deviceId);
-    if (conn) conn.seated = seat !== null;
-    conn?.sendControl({ t: 'seat', seat });
+    if (conn) {
+      conn.seat = seat;
+      conn.sendControl({ t: 'seat', seat });
+      this.sendCourse(conn);
+    }
     for (const cb of this.seatListeners) {
       try {
         cb(deviceId, seat);
       } catch (e) {
-        console.error('[tunnel] seat listener', e);
+        log.error('[tunnel] seat listener', { err: e });
       }
     }
     return !!conn;
@@ -205,14 +255,14 @@ export class TunnelHub implements ConnHost {
   }
 
   /** @internal 자리마다 stats 최소 간격(STATS_MIN_INTERVAL_MS) */
-  takeStatsSlot(deviceId: string, now = Date.now()): boolean {
+  takeStatsSlot(deviceId: string, now = Date.now()): number {
     const every = this.limits.statsMinIntervalMs;
     const last = this.lastStatsAt.get(deviceId);
-    if (last !== undefined && now - last < every) return false;
+    if (last !== undefined && now - last < every) return every - (now - last);
     // 오래된 기록은 가끔 정리(자리 수만큼만 남는다)
     if (this.lastStatsAt.size > 1000) for (const [d, t] of this.lastStatsAt) if (now - t >= every) this.lastStatsAt.delete(d);
     this.lastStatsAt.set(deviceId, now);
-    return true;
+    return 0;
   }
 
   /** @internal */
@@ -221,7 +271,7 @@ export class TunnelHub implements ConnHost {
       try {
         cb(deviceId, stats);
       } catch (e) {
-        console.error('[tunnel] stats listener', e);
+        log.error('[tunnel] stats listener', { err: e });
       }
     }
   }

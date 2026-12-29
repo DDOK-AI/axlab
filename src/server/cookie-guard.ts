@@ -208,7 +208,8 @@ export function guardLmsCookies(req: IncomingMessage, res: ServerResponse): bool
     let reload: string | null = null;
     if ((req.method === 'GET' || req.method === 'HEAD') && !url.searchParams.has(RESET_MARK)) {
       url.searchParams.set(RESET_MARK, '1');
-      reload = url.pathname + url.search;
+      // 새로고침 주소는 슬래시 하나로 시작해야 한다 — '//host' 모양이면 meta refresh 가 다른 사이트로 간다(열린 리디렉션 방지)
+      reload = '/' + (url.pathname + url.search).replace(/^\/+/, '');
     }
     res.writeHead(431, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'set-cookie': lines });
     res.end(resetPage(reload));

@@ -8,6 +8,7 @@ import os
 import signal
 import sys
 import uuid
+from pathlib import Path
 
 import aiohttp
 import psutil
@@ -156,9 +157,17 @@ async def test_join_process_signal_stops_real_jupyter(server, tmp_path, sig):
 
     def jupyters():
         try:
-            return [c for c in psutil.Process(proc.pid).children(recursive=True) if "jupyterlab" in " ".join(c.cmdline())]
+            kids = psutil.Process(proc.pid).children(recursive=True)
         except psutil.NoSuchProcess:
             return []
+        out = []
+        for c in kids:
+            try:
+                if "jupyterlab" in " ".join(c.cmdline()):
+                    out.append(c)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass  # 막 끝나는 자식 — macOS 는 끝나는 순간의 명령줄 읽기를 AccessDenied(EINVAL) 로 돌려준다
+        return out
 
     try:
         await asyncio.wait_for(ready.wait(), 120)
@@ -219,7 +228,7 @@ async def test_next_person_cannot_see_previous_ipython_history(server, tmp_path,
 def _kernel(root, name):
     d = root / "kernels" / name
     d.mkdir(parents=True)
-    (d / "kernel.json").write_text(json.dumps({"argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"], "display_name": name, "language": "python"}))
+    (d / "kernel.json").write_text(json.dumps({"argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"], "display_name": name, "language": "python"}), encoding="utf-8")
 
 
 async def test_real_jupyter_hides_host_user_kernels(tmp_path, monkeypatch):
@@ -242,3 +251,68 @@ async def test_real_jupyter_hides_host_user_kernels(tmp_path, monkeypatch):
         await ide.stop()
     assert "python3" in specs and "my-kernel" in specs
     assert "host-kernel" not in specs
+
+
+async def test_real_jupyter_course_kernel_is_default_and_new_kernels_get_current_env(tmp_path):
+    # 과정 커널(axlab-course)이 있으면 기본 커널. 떠 있는 Jupyter 를 다시 띄우지 않아도 spec 을 다시 쓰면 새 커널은 새 env 를 받는다.
+    from axlab.client.ide_jupyter import COURSE_KERNEL, write_course_kernel
+
+    wd = tmp_path / "w"
+    wd.mkdir()
+    write_course_kernel(wd, Path(sys.executable), {"COURSE_VALUE": "first-111"}, "과정 환경")
+    ide = JupyterIde()
+    try:
+        t = await ide.start(wd, "/lab/x/", ORIGIN)
+        connector = aiohttp.UnixConnector(path=t.socket) if t.socket else None
+        base = f"http://127.0.0.1:{t.port or 80}/lab/x/api"
+        hdr = {**t.headers, "Host": "lab.test:3101"}
+
+        async def kernel_env(http) -> str | None:
+            async with http.post(f"{base}/kernels", json={"name": COURSE_KERNEL}, headers=hdr) as r:
+                assert r.status == 201, await r.text()
+                kid = (await r.json())["id"]
+            assert ide.proc is not None
+
+            def find():
+                for p in psutil.Process(ide.proc.pid).children(recursive=True):
+                    try:
+                        if any("ipykernel_launcher" in a for a in p.cmdline()) and kid in " ".join(p.cmdline()):
+                            return p.environ().get("COURSE_VALUE") or "?"
+                    except (psutil.NoSuchProcess, psutil.AccessDenied):
+                        pass
+                return None
+
+            return await until(find)
+
+        async with aiohttp.ClientSession(connector=connector) as http:
+            async with http.get(f"{base}/kernelspecs", headers=hdr) as r:
+                specs = await r.json()
+            assert specs["default"] == COURSE_KERNEL
+            assert specs["kernelspecs"][COURSE_KERNEL]["spec"]["display_name"] == "과정 환경"
+            assert await kernel_env(http) == "first-111"
+            write_course_kernel(wd, Path(sys.executable), {"COURSE_VALUE": "second-222"}, "과정 환경")
+            assert await kernel_env(http) == "second-222"
+    finally:
+        await ide.stop()
+
+
+async def test_real_jupyter_course_venv_hides_default_python3(tmp_path):
+    # 과정 venv 를 쓰는 과정이면 기본 python3(패키지 없는 client 환경)를 숨기고 '과정 환경'만 — 묶음 없음이면 그대로(QA 2026-11-02)
+    from axlab.client.ide_jupyter import COURSE_KERNEL, write_course_kernel
+
+    async def specs_for(course_venv: bool) -> dict:
+        wd = tmp_path / ("venv" if course_venv else "none")
+        wd.mkdir()
+        write_course_kernel(wd, Path(sys.executable), {}, "과정 환경", course_venv=course_venv)
+        ide = JupyterIde()
+        try:
+            t = await ide.start(wd, "/lab/x/", ORIGIN)
+            connector = aiohttp.UnixConnector(path=t.socket) if t.socket else None
+            async with aiohttp.ClientSession(connector=connector) as http:
+                async with http.get(f"http://127.0.0.1:{t.port or 80}/lab/x/api/kernelspecs", headers={**t.headers, "Host": "lab.test:3101"}) as r:
+                    return (await r.json())["kernelspecs"]
+        finally:
+            await ide.stop()
+
+    assert set(await specs_for(True)) == {COURSE_KERNEL}
+    assert {"python3", COURSE_KERNEL} <= set(await specs_for(False))

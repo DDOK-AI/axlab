@@ -1,4 +1,5 @@
 // 과정 화면(Main) 예시 데이터·상태 타입
+import type { PracticePreset } from './practice';
 
 export type Ide = 'jupyter' | 'vscode';
 export type Reveal = 'instant' | 'after' | 'never';
@@ -331,29 +332,8 @@ export interface MdBlock {
   segs: MdSeg[];
 }
 
-// ----- AI 튜터 -----
-export interface TutorMsg {
-  role: 'user' | 'ai';
-  time: string;
-  text: string;
-}
-export interface TutorSession {
-  id: string;
-  title: string;
-  time: string;
-  group: string;
-  msgs: TutorMsg[];
-}
-export interface TutorLog {
-  id: string;
-  who: string;
-  title: string;
-  at: string;
-  msgs: TutorMsg[];
-}
-
 // ----- 과정 설정 -----
-export type FeatureId = 'slides' | 'practice' | 'quiz' | 'files' | 'chat' | 'tutor';
+export type FeatureId = 'slides' | 'practice' | 'quiz' | 'files' | 'chat';
 export type Features = Record<FeatureId, boolean>;
 export interface FeatureDef {
   id: FeatureId;
@@ -388,9 +368,9 @@ export interface XlRow {
   ok?: boolean;
   reason?: 'empty' | 'email' | 'name' | 'dup' | 'member' | 'taken' | 'error';
 }
-export interface ImageOption {
-  v: string;
-  ide: Ide;
+/** 실습 패키지 묶음 선택지(src/lib/course/practice.ts 의 고정 버전으로 표기) */
+export interface PresetOption {
+  v: PracticePreset;
   t: string;
   pkgs: string;
 }
@@ -398,12 +378,27 @@ export interface EnvRow {
   id: string;
   k: string;
   v: string;
+  /** 서버에 저장된 값을 그대로 둔다(값을 아직 받지 않음 — v 는 빈 칸). 저장하면 { name, keep: true } */
+  keep?: boolean;
+  /** 저장된 값을 서버가 풀 수 없음(서버 비밀값이 바뀜) — 값을 다시 넣어야 한다 */
+  lost?: boolean;
+  /** 서버에 같은 이름으로 값이 저장돼 있음(이름을 바꾸지 않은 동안) — 값을 적었다 지우면 keep 으로 돌아간다 */
+  stored?: boolean;
+  /** 예약 이름(예약 목록이 넓어지기 전에 저장됨) — 전달되지 않는다. 이름·값은 못 고치고 그대로 두기(keep)나 삭제만 */
+  reserved?: boolean;
 }
-export interface OrIssue {
+/** GET /api/courses/<id>/keys 의 학습자 한 줄 (src/server/learner-keys.ts LearnerKeyRow) */
+export interface OrLearner {
+  userId: string;
+  name: string;
+  /** 발급된 적 없으면 '' */
   last4: string;
-  used: number;
-  at: string;
-  state: 'active' | 'revoked';
+  limitUsd: number;
+  usageUsd: number;
+  /** revoke_pending: 과정에서 빠져 자동 회수를 시도했지만 OpenRouter 가 받지 않음(다시 회수 단추) */
+  state: 'none' | 'active' | 'exhausted' | 'revoked' | 'revoke_pending';
+  /** 명단에서 빠진 사람의 키(회수 대기·아직 살아 있는 키만 목록에 남는다) */
+  removed?: boolean;
 }
 export interface CsSlide {
   /** 서버 파일 id — 학습 화면은 이 id 로 PDF 를 받는다 */
@@ -419,6 +414,8 @@ export interface CsSlide {
   url?: string;
 }
 export interface CsPkg {
+  /** 서버 묶음 버전(지우기 때 함께 보낸다 — 그 사이 새 버전이면 서버가 409) */
+  version?: number;
   file: string;
   files: number;
   size: string;
@@ -443,18 +440,8 @@ export interface KeyState {
   test: KeyTest;
 }
 export type KeyId = 'runpod' | 'openrouter';
-export interface AiSettings {
-  model: string;
-  monthly: string;
-  perUser: string;
-  alert: boolean;
-}
-export interface AiState extends KeyState, AiSettings {
-  used: number;
-  savedSettings: AiSettings;
-}
-export type CsTab = 'basic' | 'entry' | 'features' | 'content' | 'env' | 'keys' | 'ai' | 'logs' | 'assist' | 'students';
-export type CsGroupId = 'general' | 'tools' | 'keys' | 'tutor' | 'people';
+export type CsTab = 'basic' | 'entry' | 'features' | 'content' | 'lab' | 'env' | 'keys' | 'assist' | 'students' | 'audit';
+export type CsGroupId = 'general' | 'tools' | 'keys' | 'people' | 'audit';
 export interface EntryState {
   pin: string;
   pinDraft: string;

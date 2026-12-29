@@ -8,6 +8,7 @@ import os
 import stat
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import psutil
 import pytest
@@ -193,6 +194,8 @@ async def test_codeserver_ignores_user_config_and_fails_closed_on_tcp(server, tm
     cmd, _t, _e = CodeServerIde(str(binary)).prepare(wd, "/lab/x/", "http://127.0.0.1:3001", secret)
     conf = cmd[cmd.index("--config") + 1]
     assert conf == str(secret / "config.yaml") and stat.S_IMODE(os.stat(conf).st_mode) == 0o600  # ~/.config/code-server 를 읽지 않는다
+    # 빈 설정이라도 YAML 문서가 있어야 한다 — 주석만 있으면 code-server 4.151 이 "expected a document, but the input is empty" 로 끝난다
+    assert [ln for ln in Path(conf).read_text(encoding="utf-8").splitlines() if not ln.startswith("#")] == ["{}"]
     assert cmd[cmd.index("--extensions-dir") + 1].startswith(str(wd))  # 확장은 사람 폴더 안
 
     class Leaky(CodeServerIde):  # 사용자 설정이 bind-addr 를 더한 꼴: Unix 소켓 + TCP

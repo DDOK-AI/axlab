@@ -10,6 +10,7 @@ export default function MessageItem({ m }: { m: MsgVM }) {
   const patch = useCourse((s) => s.patch);
   const showToast = useCourse((s) => s.showToast);
   const openMsgFile = useCourse((s) => s.openMsgFile);
+  const downloadFile = useCourse((s) => s.downloadFile);
   const togglePicker = useTogglePicker();
   const openThread = () => patch({ threadOf: { ch: m.ch, id: m.id }, pickerFor: null, replyDraft: '' });
 
@@ -30,7 +31,7 @@ export default function MessageItem({ m }: { m: MsgVM }) {
               <button type="button" className="link-btn fname" onClick={() => openMsgFile(m.file, m.fileId || undefined)}>{m.file}</button>
               <span className="muted" style={{ fontSize: 12 }}>{m.fileSub}</span>
             </div>
-            <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} onClick={() => (m.fileId ? openMsgFile(m.file, m.fileId) : showToast(m.file + ' 내려받기를 시작했어요'))} aria-label={m.dlLabel} title="내려받기">
+            <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} onClick={() => (m.fileId ? downloadFile({ id: m.fileId, name: m.file }) : showToast(m.file + ' 내려받기를 시작했어요'))} aria-label={m.dlLabel} title="내려받기">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"></path></svg>
             </button>
           </div>

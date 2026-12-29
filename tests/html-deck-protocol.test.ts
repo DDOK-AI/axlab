@@ -28,3 +28,10 @@ test('←/→ 를 넘기지 않는 곳: 입력·라디오·선택 상자·탭·�
   }
   expect(owners).not.toContain('button');
 });
+
+test('state 를 아직 못 받았으면 지금 쪽으로 goto 를 보내 다시 알려 달라고 한다 — 첫 state 를 놓친 새로 고침(QA 2026-11-02)', async () => {
+  const { deckStateProbe } = await import('@/components/course/learn/HtmlDeck');
+  expect(deckStateProbe(0, 2)).toEqual({ type: 'axlab:goto', page: 2 });
+  expect(deckStateProbe(0, 0)).toEqual({ type: 'axlab:goto', page: 1 });
+  expect(deckStateProbe(3, 2)).toBeNull();
+});

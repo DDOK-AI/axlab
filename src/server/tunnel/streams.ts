@@ -22,8 +22,8 @@ export interface ConnHost {
   readonly counters: { ignoredFrames: number; protocolErrors: number };
   readonly browserWss: WebSocketServer;
   emitStats(deviceId: string, stats: Record<string, unknown>): void;
-  /** 이 자리의 stats 를 지금 받아도 되는가(자리마다 최소 간격) — true 면 받은 것으로 센다 */
-  takeStatsSlot(deviceId: string): boolean;
+  /** 이 자리의 stats 를 지금 받아도 되면 0(받은 것으로 센다), 아니면 기다릴 ms(자리마다 최소 간격) */
+  takeStatsSlot(deviceId: string): number;
   detach(conn: Connection): void;
 }
 
@@ -32,8 +32,8 @@ export type UpgradeReq = IncomingMessage & { [CHOSEN_PROTOCOL]?: string };
 
 export const toBuffer = (d: RawData): Buffer => (Buffer.isBuffer(d) ? d : Array.isArray(d) ? Buffer.concat(d) : Buffer.from(d));
 
-/** 대기열 항목: 바디 조각(WS 는 메시지 하나, text 면 텍스트 메시지) 또는 END(HTTP 요청 바디 끝) */
-export type Out = { payload: Buffer; text: boolean } | typeof END;
+/** 대기열 항목: 바디 조각(WS 는 메시지 하나 또는 그 조각, text 면 텍스트 메시지, more 면 뒤에 같은 메시지의 조각이 더 있다) 또는 END(HTTP 요청 바디 끝) */
+export type Out = { payload: Buffer; text: boolean; more?: boolean } | typeof END;
 export const END = Symbol('end');
 
 export interface StreamBase {
@@ -61,5 +61,7 @@ export interface WsStream extends StreamBase {
   browser?: WebSocket;
   owner?: string; // 이 WS 를 연 사람(실습 프록시가 권한을 다시 볼 때·착석이 끝날 때 골라 닫는다)
   nextText: boolean; // 다음 바이너리 프레임이 텍스트 메시지인가(직전 ws-msg binary:false)
+  nextMore: boolean; // 다음 바이너리 프레임 뒤에 같은 메시지의 조각이 더 오는가(직전 ws-msg more:true)
+  partial: { text: boolean; bytes: number } | null; // 받는 중인 조각 메시지
 }
 export type Stream = HttpStream | WsStream;

@@ -1,11 +1,11 @@
 'use client';
 
-// 저장된 키(마지막 4자리만) ↔ 새 키 입력·테스트 폼 — 관리 키(keyV)와 AI 튜터 API 키(aiV)가 같은 마크업을 쓴다
+// 저장된 키(마지막 4자리만) ↔ 새 키 입력·테스트 폼 — 관리 키(keyV)가 쓴다
 import type { KeyState } from '@/lib/course/types';
 
 interface Props {
   k: KeyState;
-  /** 입력칸 id — 수정 시작 시 스토어가 이 id 로 포커스한다(ai-key / key-<id>) */
+  /** 입력칸 id — 수정 시작 시 스토어가 이 id 로 포커스한다(key-<id>) */
   inputId: string;
   /** 입력칸 aria-label */
   label: string;

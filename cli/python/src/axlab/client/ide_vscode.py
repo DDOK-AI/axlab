@@ -9,17 +9,27 @@
 - 처음에는 serve-web 이 VS Code 서버를 내려받는다(약 600MB, ~/.vscode/cli 에 한 번 — 사람마다 다시 받지 않는다).
   그동안은 202 "downloading" 화면이고, 준비되면 200.
 - VS Code 1.144 의 실제 `code serve-web` 으로 시험했다(test_vscode_real.py).
+- 과정 venv: 사람 폴더 `.vscode/settings.json` 의 `python.defaultInterpreterPath` 를 그 venv 의 python 으로(set_interpreter —
+  다른 키는 그대로, 고칠 수 없는 JSON(주석 등)이면 덮지 않고 경고). code-server 도 같은 파일을 읽는다. SeatIde 가 course 프레임마다 부른다.
 """
 
 from __future__ import annotations
 
+import json
+import logging
 import os
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path, PureWindowsPath
+from typing import Optional
 
+from .course_apply import _atomic_write
 from .ide_base import IdeUnavailable, ProcessIde, free_port, new_token, which, write_secret
 from .localproxy import LOOPBACK, IdeTarget
+
+log = logging.getLogger("axlab.client")
+
+INTERPRETER_KEY = "python.defaultInterpreterPath"
 
 TOKEN_COOKIE = "vscode-tkn"
 VSCODE_START_TIMEOUT = 300.0  # 처음에는 serve-web 이 VS Code 서버를 내려받는다
@@ -28,6 +38,35 @@ UNAVAILABLE = (
     "VS Code 의 `code` 명령을 찾지 못했어요. VS Code 를 설치하거나, 명령 팔레트에서 "
     "'Shell Command: Install code command in PATH'(Windows 는 설치 시 'PATH 에 추가')를 켠 뒤 다시 실행하세요."
 )
+
+
+def set_interpreter(workdir: Path, python: Path) -> Optional[bool]:
+    """`.vscode/settings.json` 에 과정 venv 를 기본 인터프리터로 병합. 바꿨으면 True, 이미 같으면 False,
+    읽을 수 없어(주석·깨진 JSON·읽기 실패) 그대로 뒀으면 None — 부르는 쪽이 자리 대시보드에 알린다."""
+    path = workdir / ".vscode" / "settings.json"
+    settings: dict = {}
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        text = None
+    except OSError as e:
+        log.warning(".vscode/settings.json 을 읽지 못해 과정 인터프리터를 넣지 않았어요(%s)", type(e).__name__)
+        return None
+    if text is not None and text.strip():
+        try:
+            loaded = json.loads(text)
+        except ValueError:
+            loaded = None
+        if not isinstance(loaded, dict):
+            log.warning(".vscode/settings.json 을 읽을 수 없어(주석·깨진 JSON) 그대로 뒀어요 — 인터프리터는 직접 고르세요: %s", python)
+            return None
+        settings = loaded
+    if settings.get(INTERPRETER_KEY) == str(python):
+        return False
+    settings[INTERPRETER_KEY] = str(python)
+    path.parent.mkdir(exist_ok=True)
+    _atomic_write(path, json.dumps(settings, ensure_ascii=False, indent=2) + "\n", private=False)
+    return True
 
 
 def _default_locations(platform: str | None = None, environ: Mapping[str, str] | None = None) -> list[str]:

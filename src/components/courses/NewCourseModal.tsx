@@ -16,7 +16,9 @@ export default function NewCourseModal({ nc, courses, setNc, close, submit }: Pr
   const norm = (v: string) => String(v).replace(/\s+/g, '');
   const dup = !!nc.title.trim() && courses.some((c) => norm(c.title) === norm(nc.title));
   const badDate = !!nc.start && !!nc.end && nc.end < nc.start;
-  const err = dup ? '같은 이름의 과정이 이미 있어요' : (badDate ? '종료일이 시작일보다 빠를 수 없어요' : '');
+  const badPin = nc.pin !== '' && !/^\d{6}$/.test(nc.pin);
+  const err = dup ? '같은 이름의 과정이 이미 있어요' : (badDate ? '종료일이 시작일보다 빠를 수 없어요' : (badPin ? 'PIN 은 숫자 6자리예요' : ''));
+  const pinCls = 'field' + (badPin ? ' is-bad' : '');
   const titleCls = 'field' + (dup ? ' is-bad' : '');
   const endCls = 'field' + (badDate ? ' is-bad' : '');
   const hasErr = !!err;
@@ -48,14 +50,11 @@ export default function NewCourseModal({ nc, courses, setNc, close, submit }: Pr
             </div>
           </div>
           <div className="fld">
-            <label htmlFor="nc-ide" className="field-label">실습 환경</label>
-            <select id="nc-ide" className="field" value={nc.ide} onChange={(e) => setNc({ ide: e.target.value })}>
-              <option value="Jupyter">Jupyter</option>
-              <option value="VS Code">VS Code</option>
-            </select>
+            <label htmlFor="nc-pin" className="field-label">입장 PIN (선택)</label>
+            <input id="nc-pin" className={pinCls} type="text" inputMode="numeric" autoComplete="off" maxLength={6} placeholder="비워 두면 6자리를 자동으로 만들어요" value={nc.pin} onChange={(e) => setNc({ pin: e.target.value.replace(/\D/g, '').slice(0, 6) })} />
           </div>
           {hasErr && <span role="alert" style={{ fontSize: 13, color: '#A12D17' }}>{err}</span>}
-          <p className="muted" style={{ margin: 0, fontSize: 12, lineHeight: 1.6 }}>만들면 내가 담당 강사가 돼요. 교안·실습 자료·입장 방식·AI 튜터는 과정에 들어가 과정 설정에서 정해요.</p>
+          <p className="muted" style={{ margin: 0, fontSize: 12, lineHeight: 1.6 }}>만들면 내가 담당 강사가 돼요. 교안·실습 자료·입장 방식은 과정에 들어가 과정 설정에서 정해요.</p>
         </div>
         <div className="modal-foot">
           <button type="button" className="btn" onClick={close}>취소</button>

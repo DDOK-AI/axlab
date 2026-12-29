@@ -1,0 +1,1 @@
+CREATE INDEX `audit_events_action_target_idx` ON `audit_events` (`action`,`target_id`,`at`);

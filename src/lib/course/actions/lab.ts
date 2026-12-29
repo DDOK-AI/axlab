@@ -8,10 +8,10 @@ import type { LabMineEvent, MyLab, SeatDto, SeatUpdate } from '@/lib/seats';
 import type { CourseActions, CourseState, CourseStore } from '../store';
 import { apiAction, busyGuard, type StoreCtx } from './ctx';
 
-export type LabBackend = 'url' | 'client';
+export type LabBackend = 'url' | 'client' | 'runpod';
 export type LabStatus = 'none' | 'loading' | 'ready' | 'offline' | 'error';
-/** 실습 칸에 보일 것: 과정 주소 iframe · 내 실습 iframe · client 실행 안내 · 준비 중 · 자리 PC 연결 안 됨 · 열지 못함 */
-export type LabPaneView = 'url' | 'iframe' | 'join' | 'loading' | 'offline' | 'error';
+/** 실습 칸에 보일 것: 과정 주소 iframe · 내 실습 iframe · client 실행 안내 · 불러오는 중 · 자리 PC 연결 안 됨 · 열지 못함 */
+export type LabPaneView = 'url' | 'runpod' | 'iframe' | 'join' | 'loading' | 'offline' | 'error';
 
 // 실습 쿠키는 12시간(src/server/lab-ticket.ts LAB_SESSION_TTL_MS) — 넉넉히 앞서 새 티켓으로
 const LAB_HOME_REUSE_MS = 11 * 60 * 60 * 1000;
@@ -47,6 +47,7 @@ const sortSeats = (list: SeatDto[]) => list.slice().sort((a, b) => a.name.locale
 /** 실습 칸에 무엇을 보일지(화면과 테스트가 같은 규칙) */
 export function selectLabPane(s: Pick<CourseStore, 'labBackend' | 'labMine' | 'labUrl' | 'labStatus'>): LabPaneView {
   if (s.labBackend === 'url') return 'url';
+  if (s.labBackend === 'runpod') return 'runpod';
   if (!s.labMine) return 'join';
   if (s.labUrl && (s.labStatus === 'ready' || s.labStatus === 'loading')) return 'iframe';
   if (s.labStatus === 'offline') return 'offline';

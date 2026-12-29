@@ -5,8 +5,10 @@ import { CourseError } from './courses';
 export interface DomainError {
   status: CourseError['status'];
   error: string;
+  // 오류에 덧붙는 정보(예: 409 판서 삭제 확인의 개수)
+  extra?: Record<string, unknown>;
 }
 
 export function classifyDomainError(e: unknown): DomainError | null {
-  return e instanceof CourseError ? { status: e.status, error: e.message } : null;
+  return e instanceof CourseError ? { status: e.status, error: e.message, ...(e.extra ? { extra: e.extra } : {}) } : null;
 }

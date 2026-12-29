@@ -14,6 +14,9 @@ import { loadProviders, toAuthProviderOptions } from './oidc-config';
 import { getSiteConfig } from './config';
 import { CONSENT_CALLBACK_ERROR, CONSENT_ERROR_CODE, CONSENT_REQUIRED, checkConsent, consentRequired, readConsentCookie, verifyConsent, type ConsentRecord } from './consent';
 import { clientIp } from './peer';
+import { log } from './log';
+import { AUTH_SIGN_IN_PATHS, auditAuth, auditLoginFailed, authFailed, type AuditUser } from './auth-audit';
+import { loginThrottle } from './login-throttle';
 
 // Better Auth 1.7.14 (package.json 에 정확히 고정).
 // - 강사: 이메일 가입·로그인(이메일 인증 메일 없음 — OSS 에는 메일 서버가 없다) → accountKind 'instructor'
@@ -99,6 +102,10 @@ function oauthConsent(cookieHeader: string | null | undefined): ConsentRecord | 
 }
 const isOAuthCallback = (path: string | undefined) => !!path && /^\/(oauth2\/)?callback\//.test(path);
 
+// 감사 기록(로그인 쪽) — src/server/auth-audit.ts. PIN 익명 로그인(/sign-in/anonymous)은 여기서 남기지 않는다(과정 입장은 courses.joinByPin 이 auth.pin_join·auth.pin_failed 로).
+// IP 는 라우트가 clientIp() 로 정해 넣은 헤더(withAuthClientIp) — 없으면 'local'. 서버 안 호출(헤더 없음)은 비운다.
+const auditIp = (h: Headers | undefined | null) => (h ? h.get(AUTH_IP_HEADER) || 'local' : undefined);
+
 function checkPassword(pw: unknown) {
   if (typeof pw !== 'string' || pw.length < MIN_PW) throw bad(`Password must be at least ${MIN_PW} characters`);
 }
@@ -114,8 +121,9 @@ function failSoftGenericOAuth(config: Parameters<typeof genericOAuth>[0]['config
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<Awaited<ReturnType<typeof init>>>((resolve) => {
       timer = setTimeout(() => {
-        console.warn(`[auth] 외부 로그인 공급자 discovery 가 ${DISCOVERY_STARTUP_MS}ms 안에 끝나지 않았어요 — 로그인 시도 때 다시 시도합니다`);
-        resolve({ context: { genericOAuthPendingDiscovery: new Map(config.map((c) => [c.providerId, { config: c }])) } } as Awaited<ReturnType<typeof init>>);
+        log.warn(`[auth] 외부 로그인 공급자 discovery 가 ${DISCOVERY_STARTUP_MS}ms 안에 끝나지 않았어요 — 로그인 시도 때 다시 시도합니다`);
+        // 형 변환을 쓰지 않는다 — 플러그인이 대기 목록의 모양을 바꾸면 여기서 타입 오류로 드러나야 한다
+        resolve({ context: { socialProviders: ctx.socialProviders, genericOAuthPendingDiscovery: new Map(config.map((c) => [c.providerId, c])) } });
       }, DISCOVERY_STARTUP_MS);
       timer.unref?.();
     });
@@ -137,6 +145,13 @@ function failSoftGenericOAuth(config: Parameters<typeof genericOAuth>[0]['config
 // 믿을 IP 가 없으면(clientIp 'local') 헤더를 넣지 않고 Better Auth 제한을 건너뛴다 — 모두가 한 칸을 나눠 쓰지 않게.
 // 그때는 우리 제한(PIN 입장 joinLimiter)만 남는다.
 export const AUTH_IP_HEADER = 'x-axlab-client-ip';
+
+// 로그인 요청에서 잠금 기준 아이디 — 경로가 실제로 쓰는 필드만(Better Auth 도 /sign-in/email 은 email, /sign-in/username 은 username 만 본다).
+// 두 필드를 다 넣어 잠금 기준을 딴 곳으로 돌리는 우회(parser differential)를 막는다.
+const loginId = (path: string, body: Record<string, unknown> | undefined): string => {
+  const v = path === '/sign-in/email' ? body?.email : path === '/sign-in/username' ? body?.username : undefined;
+  return typeof v === 'string' ? v : '';
+};
 
 export function withAuthClientIp(req: Request): Request {
   const headers = new Headers(req.headers);
@@ -170,6 +185,20 @@ const HOST_COOKIES = {
   cookies: Object.fromEntries(AUTH_COOKIE_NAMES.map((n) => [n, { name: `__Host-better-auth.${n}` }])),
 };
 
+/**
+ * Better Auth 로그를 우리 구조화 로그(logs/axlab.log, 가림 규칙)로 보낸다. 공개 주소가 없을 때의 'Base URL is not set' 경고는
+ * 교육장 LAN 모드(요청 Host 를 그대로 출처로 — 의도한 설계)에서 늘 나와 처음 쓰는 강사에게 영어 경고로만 보였다(2026-11-02 QA) — 뺀다.
+ */
+export function betterAuthLog(level: 'debug' | 'info' | 'warn' | 'error', message: string, ...args: unknown[]): void {
+  if (/Base URL is not set/.test(message)) return;
+  const err = args.find((a) => a instanceof Error);
+  const fields: Record<string, unknown> = { source: 'better-auth', ...(err ? { err } : {}) };
+  if (level === 'error') log.error(message, fields);
+  else if (level === 'warn') log.warn(message, fields);
+  else if (level === 'info') log.info(message, fields);
+  else log.debug(message, fields);
+}
+
 function build(opts: { rateLimit?: boolean } = {}) {
   // 외부 로그인 공급자 — 설정이 틀리면 여기서(첫 getAuth) 바로 멈춘다
   const external = toAuthProviderOptions(loadProviders(process.env));
@@ -181,6 +210,7 @@ function build(opts: { rateLimit?: boolean } = {}) {
     // (Origin 헤더는 브라우저가 붙이므로 다른 사이트가 이 출처를 흉내 낼 수 없다.)
     trustedOrigins: (request) => sameHostOrigins(request),
     secret: resolveSecret(),
+    logger: { log: betterAuthLog },
     database: drizzleAdapter(getDb(), {
       provider: 'sqlite',
       usePlural: true,
@@ -221,6 +251,18 @@ function build(opts: { rateLimit?: boolean } = {}) {
             const consent = path === '/sign-up/email' ? signupConsent(ctx?.body) : isOAuthCallback(path) ? oauthConsent(ctx?.headers?.get('cookie')) : null;
             return { data: { ...user, accountKind: path === '/sign-up/email' ? 'instructor' : 'learner', ...(consent ?? {}) } };
           },
+          // 감사: 강사 이메일 가입(첫 설정은 setup.ts 가 setup.first 로 남긴다) · 외부 로그인 첫 로그인(새 계정)
+          after: async (user, ctx) => {
+            const path = ctx?.path;
+            if (path === '/sign-up/email' && !scope.getStore()) {
+              await auditAuth({ user, ip: auditIp(ctx?.headers), action: 'auth.instructor_signup', summary: `강사 ${user.name} 님이 가입했어요` });
+            } else if (isOAuthCallback(path)) {
+              // 경로는 틀(/callback/:id · /oauth2/callback/:providerId) — 공급자 id 는 매개변수에서
+              const params = (ctx?.params ?? {}) as { id?: unknown; providerId?: unknown };
+              const provider = String(params.id ?? params.providerId ?? '').slice(0, 64);
+              await auditAuth({ user, ip: auditIp(ctx?.headers), action: 'auth.external_first_login', summary: `외부 로그인(${provider})으로 처음 들어왔어요`, meta: { provider } });
+            }
+          },
         },
       },
     },
@@ -237,6 +279,12 @@ function build(opts: { rateLimit?: boolean } = {}) {
           if (!isSignupOpen() && !scope.getStore()) throw new APIError('FORBIDDEN', { message: 'Sign-up is closed' });
           // 동의를 먼저 본다(계정을 만들기 전에 400). 기록은 databaseHooks 가 다시 계산해 넣는다
           signupConsent(body);
+        }
+        // 계정 단위 잠금(login-throttle.ts) — 틀린 횟수가 늘수록 길게. 막힌 동안에는 비밀번호를 확인하지도 않고,
+        // 같은 아이디는 동시에 한 건만 확인한다(병렬 요청으로 잠금 전에 추측을 쏟아붓지 못하게).
+        if (AUTH_SIGN_IN_PATHS.has(ctx.path)) {
+          const r = loginThrottle.begin(loginId(ctx.path, body));
+          if (!r.ok) throw new APIError('TOO_MANY_REQUESTS', { message: r.reason === 'locked' ? `Too many attempts. Try again in ${r.retryAfter} seconds` : 'Another sign-in attempt for this account is in progress' });
         }
         if (ctx.path === '/update-user') {
           const keys = body && typeof body === 'object' ? Object.keys(body) : [];
@@ -262,13 +310,33 @@ function build(opts: { rateLimit?: boolean } = {}) {
           if (session) {
             const { endSeatsForUser } = await import('./devices');
             endSeatsForUser(session.user.id);
+            if (!(session.user as AuditUser).isAnonymous) await auditAuth({ user: session.user, ip: auditIp(ctx.headers), action: 'auth.logout', summary: '로그아웃했어요' });
           }
         }
       }),
       // 비밀번호 바꾸기(admin): 성공했을 때만 그 사람의 자리 착석을 끝낸다(옛 비밀번호로 앉은 사람이 계속 쓰지 않게 — 로그아웃과 같게)
       after: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== '/admin/set-user-password') return;
         const returned = ctx.context.returned;
+        // 감사: 계정 로그인(성공 = 새 세션이 생김)·실패, 외부 로그인 콜백 성공, 비밀번호 바꾸기(본인)
+        if (AUTH_SIGN_IN_PATHS.has(ctx.path) || isOAuthCallback(ctx.path)) {
+          const user = ctx.context.newSession?.user as AuditUser | undefined;
+          if (user && !user.isAnonymous) await auditAuth({ user, ip: auditIp(ctx.headers), action: 'auth.login', summary: '로그인했어요', meta: { method: ctx.path.startsWith('/sign-in/') ? ctx.path.slice(9) : 'external' } });
+          else if (AUTH_SIGN_IN_PATHS.has(ctx.path) && authFailed(returned)) await auditLoginFailed(ctx.body, auditIp(ctx.headers), ctx.path.slice(9));
+          if (AUTH_SIGN_IN_PATHS.has(ctx.path)) {
+            const id = loginId(ctx.path, ctx.body as Record<string, unknown> | undefined);
+            if (user) loginThrottle.success(id);
+            else if (authFailed(returned)) loginThrottle.fail(id);
+            else loginThrottle.release(id); // 그 밖의 결과 — 확인 중 표시만 푼다
+          }
+          return;
+        }
+        if (ctx.path === '/change-password') {
+          if (authFailed(returned)) return;
+          const session = ctx.context.newSession ?? (await getSessionFromCtx(ctx).catch(() => null));
+          if (session) await auditAuth({ user: session.user, ip: auditIp(ctx.headers), action: 'auth.password_change', summary: '비밀번호를 바꿨어요' });
+          return;
+        }
+        if (ctx.path !== '/admin/set-user-password') return;
         if (returned === undefined || returned instanceof APIError || (returned instanceof Response && !returned.ok)) return;
         const userId = (ctx.body as Record<string, unknown> | undefined)?.userId;
         if (typeof userId !== 'string' || !userId) return;

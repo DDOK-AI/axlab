@@ -1,4 +1,4 @@
-export const TABS = ["learn", "quiz", "files", "chat", "tutor", "seats", "settings"] as const;
+export const TABS = ["learn", "quiz", "files", "chat", "seats", "settings"] as const;
 export type Tab = (typeof TABS)[number];
 
 export function isTab(v: string): v is Tab {

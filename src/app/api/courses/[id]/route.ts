@@ -1,6 +1,8 @@
+import { auditBy } from '@/server/audit';
 import { courseForRole, getCourseForViewer, requireCourseRole, updateCourse, type CoursePatch } from '@/server/courses';
 import { errorResponse, json, readJson, rejectCrossOrigin } from '@/server/http';
-import { leaveChatRoomsForLearners } from '@/server/realtime';
+import { courseFeatures } from '@/server/features';
+import { leaveChatRoomsForLearners, leaveSlidesRoomForLearners, promptInkRejoin } from '@/server/realtime';
 import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -26,9 +28,13 @@ export async function PATCH(req: Request, { params }: Ctx) {
     requireCourseRole(id, v.userId, ['instructor']);
     const body = await readJson(req);
     if (!body) return json({ error: 'Invalid body' }, 400);
-    const course = await updateCourse(id, body as CoursePatch);
+    const slidesBefore = courseFeatures(id)?.slides;
+    const course = await updateCourse(id, body as CoursePatch, auditBy(v, req.headers));
     // 소통을 끄면 이미 연결된 학습자도 과정·채널 방에서 뺀다(새 글을 더 받지 않게)
     if (!course.features.chat) leaveChatRoomsForLearners(id);
+    // 교안을 끄면 학습자를 판서 방에서 빼고, 다시 켜면 열린 화면이 ink:join 을 다시 부르게 알린다
+    if (!course.features.slides) leaveSlidesRoomForLearners(id);
+    else if (slidesBefore === false) promptInkRejoin(id);
     return json({ course });
   } catch (e) {
     return errorResponse(e);

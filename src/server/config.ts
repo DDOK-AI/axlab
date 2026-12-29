@@ -32,12 +32,17 @@ export interface AuthConfig {
   allowSignup?: boolean;
   oidcProviders?: Record<string, unknown>[];
 }
+export interface AuditConfig {
+  retentionDays?: number;
+}
+export const AUDIT_RETENTION_DEFAULT_DAYS = 365;
 export interface SiteConfig {
   operator?: Operator;
   legal: LegalConfig;
   notice?: string;
   server: ServerConfig;
   auth: AuthConfig;
+  audit?: AuditConfig;
 }
 
 export class ConfigError extends Error {
@@ -138,7 +143,7 @@ class Checker {
   }
 }
 
-const TOP = ['operator', 'legal', 'notice', 'server', 'auth'];
+const TOP = ['operator', 'legal', 'notice', 'server', 'auth', 'audit'];
 
 export function parseConfig(text: string, file?: string): SiteConfig {
   let doc: unknown;
@@ -219,6 +224,12 @@ export function parseConfig(text: string, file?: string): SiteConfig {
       // 칸 하나하나는 시작할 때 외부 로그인 설정 검사(src/server/oidc-config.ts)가 본다 — 오류 문구가 한 곳에 있게
     }
     out.auth = { ...(allowSignup !== undefined ? { allowSignup } : {}), ...(oidcProviders ? { oidcProviders } : {}) };
+  }
+
+  const ad = c.section(doc, 'audit', 'audit', ['retention_days']);
+  if (ad) {
+    const retentionDays = c.int(ad, 'retention_days', 'audit', 1, 36_500);
+    if (retentionDays !== undefined) out.audit = { retentionDays };
   }
 
   if (c.problems.length) throw new ConfigError(c.problems, file);

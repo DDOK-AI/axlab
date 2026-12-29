@@ -1,131 +1,150 @@
 # AXLAB
 
-[English](README.en.md) · [변경 기록](CHANGELOG.md) · [보안](SECURITY.md) · [기여](CONTRIBUTING.md) · 라이선스 [Apache-2.0](LICENSE)
+**강사 PC 한 대로 여는 실시간 강의·실습 플랫폼**
 
-AXLAB 은 강사를 위한 실시간 강의·실습 플랫폼입니다. 강사 PC 한 대에서 서버를 띄우면, 같은 Wi-Fi 에 있는 수강생이 브라우저로 `http://<강사 PC IPv4>:<포트>` 에 접속해 교안을 함께 보고, 퀴즈를 풀고, 채팅으로 묻고 답합니다. 수강생 PC 에서 명령 한 줄을 실행하면 그 PC 의 Jupyter·VS Code 가 강의 화면 안에 실습 칸으로 들어오고, 강사는 자리 화면에서 모두의 실습 상태를 보고 필요하면 바로 열어 도와줍니다. 인터넷 서비스나 클라우드 계정 없이, 데이터는 강사 PC 의 폴더 하나에 남습니다.
+[![CI](https://github.com/DDOK-AI/axlab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DDOK-AI/axlab/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-1C3C83)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/axlab?color=1C3C83)](https://pypi.org/project/axlab/)
 
-<!-- screenshot: 강사 강의 화면(교안 + 실습 칸 + 채팅) -->
+[English](README.en.md) · [가이드(위키)](https://github.com/DDOK-AI/axlab/wiki) · [변경 기록](CHANGELOG.md) · [기여](CONTRIBUTING.md) · [보안](SECURITY.md)
 
-## 기능
+교안에 판서하면 수강생 화면에 바로 보이고, 수강생의 Jupyter·VS Code가 강의 화면 안에 실습 칸으로 들어옵니다. 강사는 자리 화면에서 모두의 실습 상태를 보고, 막힌 사람의 실습 환경을 바로 열어 도와줍니다. 클라우드 계정 없이 시작할 수 있고, 데이터는 강사 PC의 폴더 하나에 남습니다.
 
-- **강의 화면** — PDF·HTML 교안을 띄우고, 강사가 "쪽 공유"를 켜면 수강생 화면이 강사가 보는 쪽을 따라갑니다.
-- **실습 칸** — 수강생 PC 의 IDE(Jupyter 기본, VS Code·code-server 선택)를 강의 화면 안에 엽니다. 수강생 PC 는 바깥으로 연결 하나만 열고, 들어오는 포트는 열지 않습니다.
-- **자리 화면** — 강사가 수강생 PC 의 연결 상태·자원 사용량을 보고 실습 환경을 열어 볼 수 있습니다.
-- **퀴즈** — 서버 채점, 정답 비공개, 임시 저장, 마감 시 자동 제출.
-- **자료실** — 파일 올리기·내려받기, 제출함.
-- **실시간 소통** — 채널·DM·스레드·반응.
-- **입장 방법** — 강사가 알려 준 PIN·입장 비밀번호 + 닉네임(계정 없이), 강사가 등록한 명단 계정(CSV), 운영자가 설정한 외부 로그인(OIDC/OAuth2 — 공개 도메인 필요).
-- **운영 설정** — 운영자 정보·약관/개인정보 처리방침 링크·가입 동의·최소 나이·로그인 공지를 설정 파일 하나로.
+![강사 강의 화면 — 교안 위에 판서하고 수강생에게 쪽을 공유하는 중](docs/images/lecture.png)
 
-화면은 지금 한국어만 지원합니다.
+## 빠른 시작
 
-## 요구 사항
-
-| 항목 | 내용 |
-|---|---|
-| 강사 PC(서버) | Windows 10 이상(x64), macOS 13 이상(Apple Silicon·Intel), Linux(glibc, x64·arm64) |
-| 수강생 PC(실습 연결) | Windows·macOS·Linux 에서 Python 3.11~3.14 가 돌아가면 됩니다 — 한 줄 명령이 [uv](https://docs.astral.sh/uv/) 와 Python 을 알아서 준비합니다 |
-| 브라우저 | 최신 Chrome·Edge·Safari(Chrome 125·Safari 18 이상) |
-| 네트워크 | 강사·수강생이 같은 망(같은 Wi-Fi·유선 LAN). 서버 포트 3000, 실습 포트 3100~3999(자리마다 하나) |
-| 권한 | 관리자 권한 필요 없음. 처음 실행할 때 운영체제가 묻는 **방화벽 허용 창에서 "허용"** 을 누릅니다 |
-
-musl Linux(Alpine 등), Windows arm64, 32비트에서는 설치 패키지가 없습니다 — [Docker](#docker-로-실행) 나 소스 실행([CONTRIBUTING.md](CONTRIBUTING.md))을 쓰세요.
-
-## 빠른 시작 — 강사 PC
-
-명령 한 줄로 설치하고 바로 실행합니다. 설치 도구는 [uv](https://docs.astral.sh/uv/)(공식 설치 프로그램)입니다.
+강사 PC에서 명령 한 줄로 설치하고 실행합니다. 관리자 권한은 필요 없습니다.
 
 ```bash
-# uv 가 이미 있으면
-uvx --python ">=3.11,<3.15" "axlab[server]==0.2.0"
-
-# macOS·Linux, uv 가 없으면
-curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11,<3.15" "axlab[server]==0.2.0"
+# macOS·Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11,<3.15" "axlab[server]==1.0.0"
 ```
 
 ```powershell
-# Windows(PowerShell), uv 가 없으면 — 설치 프로그램이 지금 창의 PATH 를 바꾸지 않아 uvx 를 전체 경로로 부른다
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11,<3.15" "axlab[server]==0.2.0"
+# Windows(PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11,<3.15" "axlab[server]==1.0.0"
 ```
 
-`--python ">=3.11,<3.15"` 은 오래된 Python(예: macOS 기본 3.9)이나 아직 지원하지 않는 새 Python 을 고르지 않게 합니다 — 맞는 것이 없으면 uv 가 사용자 폴더에 받아 씁니다.
+```bash
+# uv가 이미 있으면
+uvx --python ">=3.11,<3.15" "axlab[server]==1.0.0"
+```
 
-서버가 뜨면 터미널 배너에 **접속 주소**(LAN IPv4), **첫 설정 코드**, **수강생용 한 줄 명령**이 나옵니다. 다음에도 같은 명령으로 실행합니다. 끄려면 터미널에서 Ctrl+C.
+그다음은 세 단계입니다.
 
-- 포트 바꾸기: `... "axlab[server]==0.2.0" server --port 4000`
-- 데이터 폴더 바꾸기: `--data-dir <폴더>` 또는 환경 변수 `AXLAB_DATA_DIR`
+1. 터미널에 나온 **첫 설정 링크**를 열어 강사 계정을 만듭니다. 운영체제가 방화벽 허용을 물으면 **허용**합니다.
+2. 과정을 만들고 입장 비밀번호를 정한 뒤, 수강생에게 **접속 주소·PIN·입장 비밀번호**를 알려 줍니다.
+3. 실습까지 하려면 수강생이 자기 PC에서 강사 화면에 나온 한 줄을 실행합니다.
 
-## 처음 설정
+```bash
+curl -fsSL http://<강사 PC 주소>:3000/join | sh        # macOS·Linux
+```
 
-1. **서버를 띄운 PC 의 브라우저**에서 `http://localhost:3000/setup` 을 엽니다. 이때는 설정 코드를 묻지 않습니다.
-   다른 PC 에서 `http://<접속 주소>/setup` 으로 열 때만 터미널 배너의 **설정 코드**를 넣습니다.
-2. 이름·이메일·비밀번호를 넣으면 그 계정이 첫 강사가 됩니다.
+```powershell
+irm http://<강사 PC 주소>:3000/join.ps1 | iex           # Windows PowerShell
+```
 
-<!-- screenshot: 첫 설정 화면 -->
+자세한 순서는 [강사 빠른 시작](docs/wiki/강사-빠른-시작.md)에, 수강생에게 보낼 안내는 [수강생 가이드](docs/wiki/수강생-가이드.md)에 있습니다.
 
-## 수업 열기
+> 위의 PyPI 배지가 1.0.0보다 낮으면 아직 패키지가 올라오지 않은 것입니다. 그동안 서버는 [Docker](#docker로-실행)나 [소스](CONTRIBUTING.md)로 띄울 수 있습니다. 수강생 PC를 연결하는 한 줄은 패키지가 올라온 뒤에 됩니다.
 
-1. **과정 만들기** — 강사 화면에서 과정을 만들고 입장 PIN·입장 비밀번호를 정합니다. 필요하면 명단(CSV)으로 수강생 계정을 만들고 보조강사를 추가합니다.
-2. **수강생 입장** — 수강생은 브라우저로 배너의 접속 주소(`http://<강사 PC IPv4>:3000`)를 열고 PIN·입장 비밀번호와 닉네임으로 들어옵니다(명단 계정이면 아이디·비밀번호).
-3. **실습 연결** — 수강생 PC 터미널에서 배너(또는 학습 화면 실습 칸)에 나온 한 줄을 그대로 실행합니다.
+## 할 수 있는 일
 
-   ```bash
-   curl -fsSL http://<강사PC주소>:3000/join | sh             # macOS·Linux
-   ```
-
-   ```powershell
-   irm http://<강사PC주소>:3000/join.ps1 | iex                # Windows PowerShell
-   ```
-
-   스크립트에 서버 주소와 버전이 들어 있어 따로 입력할 것이 없습니다. uv 가 없으면 설치하고, 서버와 같은 버전의 client 를 설치한 뒤 브라우저를 엽니다 → 로그인하고 **이 자리에 앉기** → 강의 화면 실습 칸에 이 PC 의 IDE 가 나타납니다. 터미널 창은 수업 동안 켜 둡니다. IDE 고르기·문제 해결은 [`cli/python/README.md`](cli/python/README.md).
-4. **실습 보기** — 강사는 자리 화면에서 자리마다 연결 상태를 보고, 열기를 눌러 그 수강생의 실습 환경을 엽니다(수강생 화면에 "강사가 보고 있음" 띠가 보입니다).
-
-<!-- screenshot: 수강생 학습 화면(실습 칸에 Jupyter) -->
-<!-- screenshot: 강사 자리 화면 -->
-
-## 데이터·백업·업그레이드·삭제
-
-- **데이터 위치**: `~/axlab-data`(Windows `%USERPROFILE%\axlab-data`) — `axlab.db`(SQLite), `files/`(올린 파일), `secret`(세션 서명 키), `axlab.yaml`(운영 설정).
-- **백업**: 서버를 끄고 이 폴더를 통째로 복사합니다. 켠 채로 뜨려면 `sqlite3 axlab.db ".backup backup.db"` 와 `files/` 복사.
-- **업그레이드**: 같은 한 줄에서 버전 번호(`==` 뒤)만 새 버전으로 바꿔 실행합니다. 데이터 폴더는 그대로 쓰고, 필요한 DB 변경은 시작할 때 자동으로 적용됩니다(앞으로만 — 되돌리려면 업그레이드 전 백업으로). 수강생은 강사 화면의 한 줄을 다시 실행하면 서버와 같은 버전이 설치됩니다.
-- **삭제**: 서버를 끄고 데이터 폴더를 지운 뒤 `uv cache clean`(uv 캐시 전체)으로 받아 둔 패키지를 지웁니다(uv 자체도 지우려면 [uv 문서](https://docs.astral.sh/uv/getting-started/installation/#uninstallation)). 수강생 PC 는 `~/.axlab/`(자리 정보)와 `~/axlab/`(실습 작업 폴더)을 지우고 `uv cache clean`.
-
-## 수강생이 접속하지 못할 때
-
-| 증상 | 확인할 것 |
+| | |
 |---|---|
-| 브라우저에서 접속 주소가 열리지 않음 | 강사·수강생이 **같은 Wi-Fi** 인지. 주소를 `http://` 포함해 배너 그대로 입력했는지 |
-| 같은 Wi-Fi 인데 안 열림 | **게스트 Wi-Fi·AP 격리**(클라이언트 격리)가 켜진 망은 기기끼리 통신이 막힙니다 — 일반 Wi-Fi 를 쓰거나 공유기에서 격리를 끕니다 |
-| 강사 PC 에서만 열림 | 강사 PC **방화벽**: 처음 실행 때 묻는 창에서 허용했는지(macOS "들어오는 연결 허용", Windows "액세스 허용" — 공용/개인 네트워크 둘 다). 이미 거부했다면 방화벽 설정에서 이 프로그램(node)을 허용 |
-| 어제는 됐는데 오늘 안 됨 | 강사 PC **IP 가 바뀌었을 수** 있습니다 — 서버를 다시 켜고 배너의 새 주소와 새 한 줄을 알려 줍니다 |
-| 서버가 시작하지 않고 포트 오류 | **포트가 사용 중**입니다 — 다른 프로그램을 끄거나 `server --port 4000` 처럼 다른 포트로 |
-| 배너 주소가 172.x·VPN 주소 | 배너에 나온 다른 후보 중 교육장 Wi-Fi 의 주소를 알려 줍니다(VPN 은 수업 중 끄는 것을 권장) |
-| 실습 칸이 "연결되지 않음" | 수강생 PC 의 한 줄 터미널이 켜져 있는지, **이 자리에 앉기**를 눌렀는지 |
+| **교안과 판서** | PDF·HTML 교안 위에 펜, 형광펜, 도형, 텍스트로 판서합니다. 그리는 도중의 획까지 실시간으로 보입니다. 수강생은 자기만 보는 필기를 남기고, 판서를 순서대로 다시 볼 수 있습니다 |
+| **실습 칸** | 수강생 PC의 Jupyter나 VS Code를 강의 화면 안에 엽니다. 수강생 PC에 포트를 열지 않습니다 |
+| **자리 화면** | 연결 상태, 자원 사용량, 패키지 설치 상태를 한눈에 보고 수강생의 실습 환경을 열어 도와줍니다. 누가 열었는지 수강생도 볼 수 있습니다 |
+| **실습 준비물** | 실습 자료, 패키지, 환경 변수를 모든 수강생 PC에 한 번에 나눠 줍니다. 사람마다 한도가 있는 OpenRouter 키도 발급합니다 |
+| **RunPod 실습(선택)** | 수강생 PC 대신 클라우드 GPU에서 실습합니다. 유휴 자동 정지와 과정 예산으로 비용을 지킵니다 |
+| **퀴즈** | 객관식·단답형, 서버 채점, 임시 저장, 마감 때 자동 제출, 응시 현황 |
+| **자료와 소통** | 자료실과 과제 제출, 채널, 1:1 메시지, 스레드 |
+| **입장과 기록** | PIN·명단(CSV)·외부 로그인(OIDC), 보조강사 권한, 감사 기록 |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/learn.png" alt="수강생 학습 화면 — 왼쪽은 교안, 오른쪽은 내 PC의 Jupyter"></td>
+<td width="50%"><img src="docs/images/seats.png" alt="강사의 자리 화면"></td>
+</tr>
+<tr>
+<td align="center">수강생 화면: 강사를 따라가는 교안과 내 PC의 Jupyter</td>
+<td align="center">강사의 자리 화면</td>
+</tr>
+</table>
+
+## 어떻게 돌아가나
+
+```mermaid
+flowchart LR
+  T["강사 브라우저"] --> S
+  L["수강생 브라우저"] --> S
+  S["강사 PC — axlab[server]<br/>교안 · 판서 · 퀴즈 · 채팅 · 실습 중계"]
+  C["수강생 PC — axlab[client]<br/>Jupyter · VS Code"] -- "바깥으로 나가는 연결 하나" --> S
+  S --- D[("데이터 폴더 하나")]
+  S -. "선택" .-> R["RunPod<br/>클라우드 실습"]
+```
+
+실습 방식은 과정마다 고릅니다.
+
+| | 교육생 PC(기본) | RunPod |
+|---|---|---|
+| 실습이 도는 곳 | 수강생 각자의 PC | 강사의 RunPod 계정 |
+| 수강생이 할 일 | 한 줄 명령 실행 | 브라우저에서 **실습 열기** |
+| 비용 | 없음 | 켜 둔 시간만큼 |
+| GPU | 그 PC에 있으면 | NVIDIA GPU 선택 |
+
+## 요구 사항
+
+| | |
+|---|---|
+| 강사 PC(서버) | Windows 10 이상(x64), macOS 13 이상(Apple Silicon·Intel), Linux(glibc, x64·arm64) |
+| 수강생 PC(실습) | Python 3.11~3.14가 도는 Windows·macOS·Linux. Python은 한 줄 명령이 준비합니다 |
+| 브라우저 | Chrome·Edge 125 이상, Safari 18 이상 |
+| 네트워크 | 강사와 수강생이 같은 Wi-Fi나 유선망. 서버 포트 3000, 실습 포트 3100~3999 |
+
+Alpine Linux, Windows arm64, 32비트용 설치 패키지는 없습니다. Docker나 소스로 실행하세요.
+
+## Docker로 실행
+
+```bash
+git clone https://github.com/DDOK-AI/axlab.git && cd axlab
+docker compose -f deploy/compose.yml up -d --build
+docker compose -f deploy/compose.yml logs axlab      # 첫 설정 코드
+```
+
+이미지는 그 PC에서 만듭니다. 공개 주소, 프록시, 백업, 업그레이드는 [설치와 운영](docs/wiki/설치와-운영.md)에 있습니다.
+
+## RunPod 실습
+
+과정 설정에서 RunPod API 키를 넣고 실습 방식을 바꾸면, 수강생마다 Jupyter와 VS Code가 든 클라우드 컴퓨터가 하나씩 열립니다. 요금은 강사의 RunPod 계정에서 나갑니다.
+
+**파드 주소에는 비밀번호가 없습니다.** 주소를 아는 사람은 그 파드와 환경 변수를 볼 수 있으니 중요한 비밀값은 넣지 마세요. 서버가 꺼져 있으면 자동 정지도 멈추므로 수업이 끝나면 **모두 종료**를 누릅니다. 설정 순서와 작업 보존 방식은 [RunPod 실습](docs/wiki/RunPod-실습.md)에 있습니다.
 
 ## 보안 안내
 
-- **교육장 LAN 은 평문 http 입니다.** 같은 Wi-Fi 에 있는 누구나(Wi-Fi 비밀번호를 아는 사람 포함) 강사 세션 쿠키(강사 계정 전체), 실습 쿠키(12시간 — 강사가 본 자리의 IDE·터미널), 자리 토큰(그 자리 사칭)을 엿볼 수 있고 `/join` 스크립트를 바꿔칠 수 있습니다. 믿을 수 있는(격리된) 망에서 쓰고, 민감한 수업은 리버스 프록시 뒤 https(`AXLAB_PUBLIC_URL`)로 운영하세요.
-- **강사·보조강사는 수강생의 실습 환경을 열 수 있습니다** — 그 수강생 PC 의 OS 계정 권한으로 코드·터미널을 쓰는 것과 같습니다. 수업 전에 수강생에게 알려 주세요. 여러 수강생이 같은 OS 계정을 쓰는 공용 PC 에는 사람 사이 보안 경계가 없습니다.
-- **만 14세 미만 수강생의 개인정보 동의는 운영자 책임입니다.** `axlab.yaml` 의 `legal.min_age` 는 스스로 계정을 만드는 화면(첫 설정·강사 가입·외부 로그인 첫 로그인)에만 나이 확인 칸을 띄웁니다 — 강사가 만든 명단 계정과 PIN 입장은 대상이 아닙니다. 저장 항목은 [`docs/privacy-data-inventory.md`](docs/privacy-data-inventory.md), 처리방침 초안은 [`docs/privacy-notice-template.md`](docs/privacy-notice-template.md).
-- 취약점 신고: [SECURITY.md](SECURITY.md).
+- **교육장 LAN은 평문 http입니다.** 같은 Wi-Fi의 다른 사람이 로그인 정보를 엿보거나 설치 스크립트를 바꿀 수 있습니다. 믿을 수 있는 망에서 쓰고, 민감한 수업은 https 프록시 뒤에서 운영하세요.
+- **강사와 보조강사는 수강생의 실습 환경을 열 수 있습니다.** 그 PC의 계정으로 코드를 실행하는 것과 같으니 수업 전에 알려 주세요.
+- **여럿이 같은 PC 계정을 쓰면 사람 사이의 보안 경계가 없습니다.**
+- 만 14세 미만을 포함해, 강사가 만든 계정과 PIN으로 들어온 수강생의 개인정보 동의는 운영자가 받아야 합니다.
 
-## 설정
+자세한 내용은 [보안과 개인정보](docs/wiki/보안과-개인정보.md), 취약점 신고는 [SECURITY.md](SECURITY.md)를 보세요.
 
-- 운영 설정 파일 `axlab.yaml`(데이터 폴더, 처음 실행 때 주석 처리된 예시가 생깁니다): 운영자 정보·약관/처리방침 주소·최소 나이·로그인 공지·공개 주소·실습 포트 범위·외부 로그인 — 항목 설명은 [`axlab.example.yaml`](axlab.example.yaml).
-- 환경 변수(`.env`): [`.env.example`](.env.example). 같은 설정이 둘 다 있으면 환경 변수가 이깁니다.
-- 외부 로그인: [`docs/oss-external-login.md`](docs/oss-external-login.md). 리버스 프록시·자기 도메인 운영과 실습 화면 출처: [`docs/okf/operations.md`](docs/okf/operations.md).
+## 문서
 
-## Docker 로 실행
+| 강사 | 수강생 | 운영자 | 개발자 |
+|---|---|---|---|
+| [빠른 시작](docs/wiki/강사-빠른-시작.md) | [수강생 가이드](docs/wiki/수강생-가이드.md) | [설치와 운영](docs/wiki/설치와-운영.md) | [개발자 가이드](docs/wiki/개발자-가이드.md) |
+| [수업 운영](docs/wiki/수업-운영-가이드.md) | [문제 해결](docs/wiki/문제-해결.md) | [보안과 개인정보](docs/wiki/보안과-개인정보.md) | [기여 안내](CONTRIBUTING.md) |
+| [실습 환경 준비](docs/wiki/실습-환경-준비.md) | | [외부 로그인](docs/oss-external-login.md) | [설계 문서](docs/okf/index.md) |
+| [RunPod 실습](docs/wiki/RunPod-실습.md) | | [설정 예시](axlab.example.yaml) | [알려진 제약](docs/okf/known-limits.md) |
 
-```bash
-docker compose -f deploy/compose.yml up -d --build
-docker compose -f deploy/compose.yml logs -f axlab      # 배너(첫 설정 코드)
-```
+## 지금 버전의 범위
 
-이미지는 [`deploy/Dockerfile`](deploy/Dockerfile) 로 이 PC 에서 만듭니다(미리 만든 공개 이미지는 아직 없습니다). 실습 포트 범위·LAN 주소 설정은 [`deploy/compose.yml`](deploy/compose.yml) 주석을 보세요.
+화면은 한국어만 지원하고 시각은 한국 시각입니다. 평가는 퀴즈까지이고 AI 튜터와 순위표는 없습니다. RunPod 실습 칸은 Chrome·Edge에서 확인했고 Safari·Firefox는 아직입니다. 나머지는 [알려진 제약](docs/okf/known-limits.md)에 있습니다.
 
-## 라이선스
+## 기여와 라이선스
 
-[Apache License 2.0](LICENSE) — Copyright 2026 주식회사 똑똑한청년들 (DDOK Inc.). [`NOTICE`](NOTICE), 서드파티 고지 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)(앱에서는 로그인 화면 아래 "오픈소스 라이선스").
+버그 신고와 제안은 [이슈](https://github.com/DDOK-AI/axlab/issues)로, 코드는 풀 리퀘스트로 보내 주세요. 먼저 [기여 안내](CONTRIBUTING.md)와 [행동 강령](CODE_OF_CONDUCT.md)을 읽어 주세요.
 
-개발 환경·테스트·구조·기여 방법은 [CONTRIBUTING.md](CONTRIBUTING.md), 보안 문제 신고는 [SECURITY.md](SECURITY.md), 행동 강령은 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+[Apache License 2.0](LICENSE) — Copyright 2026 주식회사 똑똑한청년들(DDOK Inc.). [NOTICE](NOTICE), [서드파티 고지](THIRD_PARTY_NOTICES.md).

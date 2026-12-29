@@ -1,0 +1,2 @@
+# torch for the cpu flavor. Compile with --index-url pytorch cpu (see Dockerfile / report).
+torch==2.11.0+cpu

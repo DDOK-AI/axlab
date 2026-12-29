@@ -37,7 +37,7 @@ const quiz: Quiz = {
 function makeStore() {
   const store = createCourseStore({
     viewerRole: 'staff', initialTab: 'settings', courseId: 'c 1',
-    course: { name: '과정', start: '2026-11-02', end: '2026-11-20', features: { slides: true, practice: true, quiz: true, files: true, chat: true, tutor: true }, entry: { pin: '', enabled: true, account: true, pwSet: false } },
+    course: { name: '과정', start: '2026-11-02', end: '2026-11-20', features: { slides: true, practice: true, quiz: true, files: true, chat: true }, entry: { pin: '', enabled: true, account: true, pwSet: false } },
     members: { students: [], assists: [] },
     quiz: { role: 'staff', canManage: true, quizzes: [quiz], learners: [], subs: {} },
     files: { files: [], canManage: true, maxMb: 5 },
@@ -61,18 +61,24 @@ test('공개 상태·동작 이름이 그대로다', () => {
       "addPdf",
       "addPending",
       "addStudent",
-      "aiCancelEdit",
-      "aiRemoveKey",
-      "aiRunTest",
-      "aiSaveKey",
-      "aiSaveSettings",
-      "aiStartEdit",
+      "applyInkClear",
+      "applyInkErase",
+      "applyInkLive",
+      "applyInkStroke",
+      "applyLabBackend",
       "applyLabMine",
+      "applyRunpodAlert",
+      "applyRunpodMine",
+      "applyRunpodStartAll",
+      "applyRunpodStarted",
+      "applyRunpodUpdate",
       "applySeatUpdate",
+      "applySlidePage",
       "askCancel",
       "askOk",
       "askThen",
       "attachFile",
+      "auditCsvUrl",
       "backToList",
       "blankQ",
       "closeSeatView",
@@ -104,31 +110,43 @@ test('공개 상태·동작 이름이 그대로다', () => {
       "goTab",
       "guardLeave",
       "ide",
+      "inkClear",
+      "inkCommit",
+      "inkErase",
+      "inkLive",
+      "inkLiveCancel",
+      "inkMove",
+      "inkRedo",
+      "inkReplace",
+      "inkUndo",
       "insertText",
+      "joinInk",
       "keyCancelEdit",
       "keyRemove",
       "keyRunTest",
       "keySaveKey",
       "keyStartEdit",
+      "keysLoad",
       "labDenied",
       "labFrameLoaded",
       "labObserved",
       "labObservedEnd",
+      "liveInk",
+      "loadAudit",
       "loadChannel",
+      "loadInk",
       "loadMyLab",
       "logout",
       "manageQuiz",
       "modalEscape",
       "mutateMsg",
       "myId",
-      "newTutor",
       "nextPage",
       "onEscape",
       "onOutsidePointer",
       "openAssist",
       "openDm",
       "openExcel",
-      "openFab",
       "openFile",
       "openHelp",
       "openMsgFile",
@@ -144,6 +162,7 @@ test('공개 상태·동작 이름이 그대로다', () => {
       "pickXlFile",
       "post",
       "prevPage",
+      "previewFile",
       "qeSet",
       "qeValid",
       "qmError",
@@ -159,6 +178,29 @@ test('공개 상태·동작 이름이 그대로다', () => {
       "removeStudent",
       "resetStudentPw",
       "revokeSeat",
+      "rpClearPyproject",
+      "rpDeleteOrphanVolume",
+      "rpDeleteVolume",
+      "rpDeleteVolumes",
+      "rpLoadMine",
+      "rpLoadOptions",
+      "rpLoadPods",
+      "rpLoadSettings",
+      "rpOpen",
+      "rpOpenPod",
+      "rpRevert",
+      "rpSave",
+      "rpSaveSchedule",
+      "rpSetBackend",
+      "rpSetDraft",
+      "rpSetSchedule",
+      "rpStartAll",
+      "rpStartLab",
+      "rpStopAll",
+      "rpStopMine",
+      "rpStopPod",
+      "rpTestS3",
+      "rpUploadPyproject",
       "saveBasic",
       "saveDraft",
       "saveQ",
@@ -166,31 +208,33 @@ test('공개 상태·동작 이름이 그대로다', () => {
       "saveRuntime",
       "sendMsg",
       "sendReply",
-      "sendTutor",
-      "setAi",
       "setAnswer",
+      "setAuditFilter",
       "setFeature",
       "setForm",
       "setKey",
       "setMode",
       "setMyLab",
+      "setOpenaiCompat",
       "setResetPw",
-      "setRuntimeEnv",
+      "setRuntimeDraft",
+      "setRuntimeIde",
       "setSeats",
       "setVisible",
       "showToast",
       "sortBy",
       "startDrag",
-      "startEnvJob",
       "startQuiz",
       "stopTimer",
       "submitQuiz",
       "takeKey",
       "tick",
+      "toggleLabOpens",
       "toggleNav",
       "toggleReact",
       "toggleShare",
       "trySubmit",
+      "uploadMaterials",
       "viewResult",
       "viewSeat",
       "zoomIn",
@@ -200,6 +244,8 @@ test('공개 상태·동작 이름이 그대로다', () => {
   expect(vals.length).toBeGreaterThan(90);
   expect(vals).toContain('csSlide');
   expect(vals).toContain('toast');
+  expect(vals).toEqual(expect.arrayContaining(['audit', 'auditFilter', 'auditActors', 'labOpens', 'ink', 'inkCanWrite', 'inkHistory']));
+  expect(vals).toEqual(expect.arrayContaining(['rp', 'rpOptions', 'rpDelivery', 'rpPyproject', 'rpS3Test', 'rpSchedule', 'rpMine', 'rpPods']));
 });
 
 test('과정 설정 저장 실패 → 문구(입장 비밀번호 먼저·PIN 중복·권한·그 밖), 응답에 과정이 없어도 실패로', async () => {
@@ -229,6 +275,19 @@ test('과정 설정 저장 실패 → 문구(입장 비밀번호 먼저·PIN 중
   store.getState().patch({ toast: '' });
   await store.getState().saveBasic();
   expect(toasts.at(-1)).toBe('저장하지 못했어요. 잠시 후 다시 시도해 주세요');
+});
+
+test('새 PIN: 입장 비밀번호 칸에 새 4자리가 있으면 같이 보내 첫 PIN 을 한 번에 정한다(QA 2026-11-02)', async () => {
+  const { store, toasts } = makeStore();
+  reply = () => Response.json({ course: { name: '과정', startDate: '2026-11-02', endDate: '2026-11-20', pin: '654321', pinEnabled: true, accountEnabled: true, hasEntryPassword: true, features: {}, ide: 'jupyter' } });
+  store.getState().setForm('entry', { pwDraft: '2468' });
+  await store.getState().entryRegenPin();
+  expect(calls.at(-1)).toEqual({ method: 'PATCH', url: '/api/courses/c%201', body: { entry: { regenPin: true, password: '2468' } } });
+  expect(store.getState().entry).toMatchObject({ pin: '654321', pinDraft: '654321', pw: '2468', pwSet: true });
+  expect(toasts.at(-1)).toBe('과정 PIN을 654321(으)로 정하고 입장 비밀번호를 저장했어요');
+  // 이미 저장한 비밀번호 그대로면 PIN 만
+  await store.getState().entryRegenPin();
+  expect(calls.at(-1)!.body).toEqual({ entry: { regenPin: true } });
 });
 
 test('명단 실패 → 문구(남의 아이디는 서버 문구 그대로), 연타는 한 번만 보낸다', async () => {
@@ -329,4 +388,24 @@ test('교안 지우기: 404 는 이미 없는 것으로 보고 지운다, 403·�
   expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: '/api/courses/c%201/files/f9' });
   expect(store.getState().uploads).toEqual([]);
   expect(toasts.at(-1)).toBe('‘a.csv’ 파일을 삭제했어요');
+});
+
+test('관리 키: RunPod 카드는 /keys/runpod, OpenRouter 는 /keys 로 보내고, keysLoad 가 두 카드 상태를 채운다', async () => {
+  const { store } = makeStore();
+  reply = () => Response.json({ management: { hasKey: true, last4: 'OR00', savedAt: null, unreadable: false }, runpod: { hasKey: true, last4: 'RP00', savedAt: null, unreadable: false }, openaiCompat: false, learners: [] });
+  await store.getState().keysLoad();
+  expect(store.getState().keys.runpod).toMatchObject({ hasKey: true, last4: 'RP00' });
+  expect(store.getState().keys.openrouter).toMatchObject({ hasKey: true, last4: 'OR00' });
+  store.getState().setKey('runpod', { draft: 'rpa_DRAFT0000000000000000' });
+  reply = () => Response.json({ ok: true });
+  await store.getState().keyRunTest('runpod');
+  expect(calls.at(-1)).toMatchObject({ method: 'POST', url: '/api/courses/c%201/keys/runpod' });
+  reply = () => Response.json({ management: { hasKey: true, last4: '0000', savedAt: null, unreadable: false } });
+  await store.getState().keySaveKey('runpod');
+  expect(calls.at(-1)).toMatchObject({ method: 'PUT', url: '/api/courses/c%201/keys/runpod', body: { key: 'rpa_DRAFT0000000000000000' } });
+  expect(store.getState().keys.runpod).toMatchObject({ hasKey: true, last4: '0000', draft: '' });
+  store.getState().setKey('openrouter', { draft: 'sk-or-v1-draft-000000' });
+  reply = () => Response.json({ ok: true });
+  await store.getState().keyRunTest('openrouter');
+  expect(calls.at(-1)).toMatchObject({ method: 'POST', url: '/api/courses/c%201/keys' });
 });

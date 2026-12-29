@@ -1,6 +1,6 @@
 {
   "name": "axlab",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
@@ -11,26 +11,28 @@
     "design:css": "node scripts/extract-design.mjs",
     "test": "vitest run",
     "export:public": "node scripts/export-public.mjs",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "e2e": "playwright test"
   },
   "dependencies": {
-    "better-auth": "1.7.14",
+    "better-auth": "1.7.30",
     "better-sqlite3": "13.0.3",
     "busboy": "1.6.0",
     "drizzle-orm": "0.45.4",
     "js-yaml": "4.3.2",
-    "next": "16.4.2",
+    "next": "16.4.6",
     "pdfjs-dist": "6.4.299",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "socket.io": "4.8.4",
     "socket.io-client": "4.8.4",
     "tsx": "4.23.15",
-    "ws": "8.22.0",
+    "ws": "8.23.2",
     "yauzl": "3.4.0",
     "zustand": "5.0.15"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.1",
     "@types/better-sqlite3": "9.6.0",
     "@types/busboy": "1.5.5",
     "@types/node": "22.20.5",
@@ -41,11 +43,11 @@
     "drizzle-kit": "0.31.11",
     "esbuild": "0.28.2",
     "eslint": "10.13.0",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.4.6",
     "postcss": "8.5.30",
     "postcss-prefix-selector": "2.2.1",
     "typescript": "6.0.3",
-    "vite": "8.3.4",
+    "vite": "8.3.8",
     "vitest": "5.0.5"
   },
   "engines": {
@@ -53,11 +55,15 @@
   },
   "packageManager": "pnpm@10.34.7",
   "pnpm": {
-    "onlyBuiltDependencies": [
+    "ignoredBuiltDependencies": [
       "better-sqlite3"
     ],
     "overrides": {
-      "@esbuild-kit/core-utils>esbuild": "0.25.12"
+      "@esbuild-kit/core-utils>esbuild": "0.25.12",
+      "engine.io": "6.6.13",
+      "ws@8": "8.23.2",
+      "semver@6": "6.3.2",
+      "semver@7": "7.8.6"
     }
   }
 }

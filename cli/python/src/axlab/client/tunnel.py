@@ -92,6 +92,15 @@ class TunnelClient:
         self.connected = asyncio.Event()
         self.connects = 0
         self._stop = asyncio.Event()
+        # 실습 패키지·자료 상태가 바뀌면(SeatIde.report_listener) 다음 주기를 기다리지 않고 바로 보고 — 30초 안에 끝나는 설치도
+        # 대시보드에 '설치 중'이 보이게(2026-11-02 QA)
+        self._stats_wake = asyncio.Event()
+        if hasattr(ide, "report_listener"):
+            ide.report_listener = self.wake_stats  # type: ignore[attr-defined]
+
+    def wake_stats(self) -> None:
+        """과정 상태가 바뀌었다 — stats 를 곧(최소 간격 안에서) 다시 보낸다"""
+        self._stats_wake.set()
 
     def stop(self) -> None:
         self._stop.set()
@@ -224,7 +233,14 @@ class TunnelClient:
             if was is not None and seat is None and self.on_unseated:
                 await self.on_unseated()
 
-        link = Link(ws, self.proxy, on_config, on_seat, request_idle=self.request_idle)
+        async def on_course(frame: dict) -> None:
+            if self.seat is None:
+                return  # 앉은 사람이 없으면 받을 사람도 없다(server 는 착석한 자리에만 보낸다)
+            handler = getattr(self.ide, "on_course", None)
+            if handler is not None:
+                await handler(frame)
+
+        link = Link(ws, self.proxy, on_config, on_seat, on_course=on_course, request_idle=self.request_idle)
         self.connects += 1
         self.connected.set()
         # 연결됐다는 한 줄(교육생 확인용 — CI 설치 시험도 이 줄로 연결을 확인한다: scripts/ci/install-e2e.mjs)
@@ -259,6 +275,9 @@ class TunnelClient:
                 await self.seated.wait()
             try:
                 cur = await self.sampler(self.ide.status())
+                report = getattr(self.ide, "course_report", None)
+                if cur is not None and callable(report):
+                    cur = {**cur, **report()}  # 실습 패키지 상태·자료 결과(SeatIde)
             except Exception:
                 log.debug("stats sample failed", exc_info=True)
                 cur = None
@@ -268,4 +287,12 @@ class TunnelClient:
                     last, sent_at = cur, time.monotonic()
                 except FrameTooLarge:
                     log.debug("stats frame too large — skipped")
-            await asyncio.sleep(self.stats_interval)
+            try:
+                await asyncio.wait_for(self._stats_wake.wait(), self.stats_interval)
+            except asyncio.TimeoutError:
+                continue
+            self._stats_wake.clear()
+            # 깨웠어도 server 가 버리는 최소 간격보다 자주는 보내지 않는다 — 남은 만큼 기다렸다 보낸다
+            wait = self.stats_min_interval - (time.monotonic() - sent_at)
+            if wait > 0:
+                await asyncio.sleep(wait)

@@ -11,5 +11,7 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts'],
     globalSetup: ['tests/helpers/global-tmp.ts'],
+    // 실서버·비밀번호 해시를 쓰는 시험이 많아 바쁜 PC·CI 러너에서 5초 기본값을 넘는다(2026-11-02 부하 중 간헐 시간 초과)
+    testTimeout: 20000,
   },
 });

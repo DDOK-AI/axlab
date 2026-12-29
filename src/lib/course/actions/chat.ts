@@ -80,7 +80,9 @@ export function chatActions(ctx: StoreCtx): ChatActions {
       const selfId = st0.chatSelfId;
       sock.client = openChatSocket({
         onConnect: () => {
-          void sock.client?.send('course:join', { courseId: courseId }).then(() => {
+          void sock.client?.send('course:join', { courseId: courseId }).then((r) => {
+            // 끊긴 동안 바뀐 실습 방식 맞추기
+            if (r.ok && (r.labBackend === 'runpod' || r.labBackend === 'client')) get().applyLabBackend({ courseId, labBackend: r.labBackend });
             set({ chatLoaded: {} });
             const cur = get().channel;
             if (cur) void get().loadChannel(cur);
@@ -89,16 +91,33 @@ export function chatActions(ctx: StoreCtx): ChatActions {
           void sock.client?.send('lab:mine', { courseId: courseId }).then((r) => {
             if (r.ok) get().setMyLab((r.lab as MyLab | null) ?? null);
           });
+          if (get().labBackend === 'runpod' && get().rpMine.status !== 'idle') void get().rpLoadMine();
           if (get().props.viewerRole === 'staff') {
             void sock.client?.send('seats:watch', { courseId: courseId }).then((r) => {
               if (r.ok && Array.isArray(r.seats)) get().setSeats(r.seats as SeatDto[]);
+              // RunPod 과정: 끊긴 동안 놓친 파드 변화를 맞춘다(자리 대시보드를 본 적 있을 때)
+              if (get().labBackend === 'runpod' && get().rpPods.status !== 'idle') void get().rpLoadPods();
             });
           }
+          // 판서: 판서 방에 들어가 지금 쪽 판서·강사 쪽을 다시 받는다(끊긴 동안 놓친 획 맞추기)
+          void get().joinInk();
         },
+        onInkStroke: (e) => get().applyInkStroke(e),
+        onInkErase: (e) => get().applyInkErase(e),
+        onInkClear: (e) => get().applyInkClear(e),
+        onInkLive: (e) => get().applyInkLive(e),
+        onSlidePage: (e) => get().applySlidePage(e),
+        onInkRejoin: (id) => { if (id === courseId) void get().joinInk(); },
         onLabMine: (e) => get().applyLabMine(e),
         onLabObserved: (e) => get().labObserved(e),
         onLabObservedEnd: (e) => get().labObservedEnd(e),
         onSeatsUpdate: (u) => get().applySeatUpdate(u),
+        onRunpodUpdate: (u) => get().applyRunpodUpdate(u),
+        onRunpodStartAll: (p) => get().applyRunpodStartAll(p),
+        onRunpodAlert: (a) => get().applyRunpodAlert(a),
+        onRunpodMine: (e) => get().applyRunpodMine(e),
+        onRunpodStarted: (e) => get().applyRunpodStarted(e),
+        onLabBackend: (e) => get().applyLabBackend(e),
         onMessage: (m) => {
           const st = get();
           const all = st.channels.concat(st.dms);
@@ -254,10 +273,10 @@ export function chatActions(ctx: StoreCtx): ChatActions {
     },
     // renderVals view().openFile — 첨부(서버 파일)는 내려받고, 아니면 자료에 있는 파일을 자료 탭에서 검색
     openMsgFile: (file, fileId) => {
-      if (fileId) { get().downloadFile({ id: fileId, name: file }); return; }
+      if (fileId) { void get().previewFile({ id: fileId, name: file }); return; }
       const known = get().uploads.concat(FILES).some((f) => f.name === file);
       if (known) set({ tab: 'files', q: file });
-      else get().showToast(file + ' 미리보기는 준비 중이에요');
+      else get().showToast('자료에서 ‘' + file + '’ 파일을 찾지 못했어요');
     },
     // renderVals onDraft — @ 멘션 감지 + 입력창 높이 자동 조절
     composerInput: (el) => {

@@ -1,6 +1,6 @@
 [project]
 name = "axlab-server"
-version = "0.2.0"
+version = "1.0.0"
 description = "AXLAB 서버 번들(Next standalone + 서버 실행 파일) — `uvx \"axlab[server]\"` 가 함께 설치한다"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
@@ -27,7 +27,6 @@ classifiers = [
 # 런타임 의존성 없음(Node 는 axlab[server] 의 nodejs-wheel-binaries). OS·아키텍처별 wheel — 태그는 hatch_build.py
 
 [project.urls]
-# 공개 저장소 주소(소유자 확정 전 가정값 — 릴리스 전에 확인)
 Homepage = "https://github.com/DDOK-AI/axlab"
 Repository = "https://github.com/DDOK-AI/axlab"
 Issues = "https://github.com/DDOK-AI/axlab/issues"

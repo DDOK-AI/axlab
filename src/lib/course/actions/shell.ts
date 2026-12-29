@@ -1,13 +1,12 @@
-// 셸(공통 동작·확인 창·탭·분할·교안 쪽 넘기기)과 AI 튜터.
-import type { TutorSession } from '../types';
-import { ME_ID, SLIDES, ZOOMS, hhmm, tutorReply } from '../data';
+// 셸(공통 동작·확인 창·탭·분할·교안 쪽 넘기기).
+import { ME_ID, SLIDES, ZOOMS } from '../data';
 import type { CourseActions, CourseState } from '../store';
 import type { StoreCtx } from './ctx';
 
 // 모달·창을 모두 닫는 패치 (Esc, modalKey)
-const CLOSE_MODALS: Partial<CourseState> = { uploadOpen: false, confirmOpen: false, pending: [], chModal: null, qm: null, qe: null, prefsOpen: false, csModal: null };
+const CLOSE_MODALS: Partial<CourseState> = { uploadOpen: false, confirmOpen: false, pending: [], chModal: null, qm: null, qe: null, prefsOpen: false, csModal: null, filePreview: null };
 
-export type ShellActions = Pick<CourseActions, 'patch' | 'dispose' | 'onOutsidePointer' | 'onEscape' | 'ide' | 'showToast' | 'askThen' | 'guardLeave' | 'myId' | 'goTab' | 'toggleNav' | 'setMode' | 'toggleShare' | 'setForm' | 'askOk' | 'askCancel' | 'modalEscape' | 'openHelp' | 'logout' | 'startDrag' | 'dividerKey' | 'zoomIn' | 'zoomOut' | 'prevPage' | 'nextPage' | 'goInstructor' | 'newTutor' | 'sendTutor' | 'openFab'>;
+export type ShellActions = Pick<CourseActions, 'patch' | 'dispose' | 'onOutsidePointer' | 'onEscape' | 'ide' | 'showToast' | 'askThen' | 'guardLeave' | 'myId' | 'goTab' | 'toggleNav' | 'setMode' | 'toggleShare' | 'setForm' | 'askOk' | 'askCancel' | 'modalEscape' | 'openHelp' | 'logout' | 'startDrag' | 'dividerKey' | 'zoomIn' | 'zoomOut' | 'prevPage' | 'nextPage' | 'goInstructor'>;
 
 export function shellActions(ctx: StoreCtx): ShellActions {
   const { set, get, props, tm, sock, focusLater } = ctx;
@@ -17,9 +16,6 @@ export function shellActions(ctx: StoreCtx): ShellActions {
     dispose: () => {
       clearTimeout(tm.toastT);
       if (tm.tick) clearInterval(tm.tick);
-      clearTimeout(tm.tutorT);
-      clearInterval(tm.jobT);
-      clearTimeout(tm.aiT);
       clearTimeout(tm.kT.runpod);
       clearTimeout(tm.kT.openrouter);
       clearTimeout(tm.draftT);
@@ -41,6 +37,7 @@ export function shellActions(ctx: StoreCtx): ShellActions {
     onEscape: () => {
       const st = get();
       if (st.ask) { set({ ask: null }); return; }
+      if (st.filePreview) { set({ filePreview: null }); return; }
       if (st.seatView) { set({ seatView: null }); return; }
       if (st.uploadOpen || st.confirmOpen || st.chModal || st.qm || st.qe || st.prefsOpen || st.csModal) {
         set(CLOSE_MODALS);
@@ -89,8 +86,21 @@ export function shellActions(ctx: StoreCtx): ShellActions {
     }),
     toggleNav: () => set({ navOpen: !get().navOpen }),
     setMode: (m) => set({ mode: m }),
+    // 강사: 학습자에게 지금 쪽 공유 켬/끔 · 학습자: 강사 따라가기 켬/끔(켤 때 강사가 지금 공유 중이면 그 쪽으로 — src/lib/course/actions/ink.ts)
     toggleShare: () => {
       const v = !get().sharing;
+      if (props.viewerRole !== 'staff') {
+        const p: Partial<CourseState> = { sharing: v };
+        const st = get();
+        if (v && ctx.ink.instructorSharing) {
+          const n = st.csSlide?.pages || 0;
+          const ip = n ? Math.min(Math.max(1, st.instructorPage), n) : Math.max(1, st.instructorPage);
+          if (ip !== st.page) p.page = ip;
+        }
+        set(p);
+        get().showToast(v ? '강사 따라가기를 켰어요 · 강사가 공유하는 쪽으로 넘어가요' : '강사 따라가기를 껐어요 · 쪽을 자유롭게 넘길 수 있어요');
+        return;
+      }
       set({ sharing: v });
       get().showToast(v ? '학습자 교안을 지금 쪽(' + get().page + '쪽)에 맞췄어요' : '교안 공유를 멈췄어요');
     },
@@ -98,7 +108,7 @@ export function shellActions(ctx: StoreCtx): ShellActions {
     askOk: () => { const r = get().ask && get().ask!.run; set({ ask: null }); if (r) r(); },
     askCancel: () => set({ ask: null }),
     modalEscape: () => set(CLOSE_MODALS),
-    openHelp: () => { set({ meMenu: false }); get().showToast('도움말 페이지는 준비 중이에요'); },
+    openHelp: () => { set({ meMenu: false }); get().showToast('도움이 필요하면 담당 강사에게 물어봐 주세요'); },
     logout: () => { set({ meMenu: false }); get().showToast('프로토타입에서는 로그아웃할 수 없어요'); },
 
     // ---- 분할 드래그 ----
@@ -137,34 +147,5 @@ export function shellActions(ctx: StoreCtx): ShellActions {
       if (get().page !== p) { set({ page: p }); get().showToast('강사가 보는 ' + p + '쪽으로 이동했어요'); }
     },
 
-    // ---- AI 튜터 ----
-    newTutor: () => {
-      const st = get();
-      const cur = st.tutorSessions.find((x) => x.id === st.tutorActive);
-      if (cur && cur.msgs.length === 0) return;
-      const id = 's' + Date.now();
-      set({ tutorSessions: [{ id: id, title: '새 대화', time: hhmm(), group: '오늘', msgs: [] } as TutorSession].concat(st.tutorSessions), tutorActive: id, tutorDraft: '' });
-    },
-    sendTutor: (text) => {
-      const t = String(text != null ? text : get().tutorDraft).trim();
-      if (!t || get().tutorTyping) return;
-      // 대화가 하나도 없거나 선택된 대화가 없으면 새 대화부터 만든다
-      if (!get().tutorSessions.some((x) => x.id === get().tutorActive)) get().newTutor();
-      const id = get().tutorActive;
-      const now = hhmm();
-      set({
-        tutorSessions: get().tutorSessions.map((x) => (x.id === id ? Object.assign({}, x, { title: x.msgs.length ? x.title : t.slice(0, 24), time: now, group: '오늘', msgs: x.msgs.concat([{ role: 'user', time: now, text: t }]) }) : x)),
-        tutorDraft: '', tutorTyping: true
-      });
-      clearTimeout(tm.tutorT);
-      tm.tutorT = setTimeout(() => {
-        set({
-          tutorSessions: get().tutorSessions.map((x) => (x.id === id ? Object.assign({}, x, { msgs: x.msgs.concat([{ role: 'ai', time: hhmm(), text: tutorReply(t) }]) }) : x)),
-          tutorTyping: false
-        });
-      }, 1100);
-    },
-    // renderVals fab.open
-    openFab: () => { set({ fabOpen: true }); focusLater('fab-input', 40); },
   };
 }

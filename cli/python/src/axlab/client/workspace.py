@@ -4,8 +4,7 @@
   않는다. 형식이 다르면 거부(경로 넘어가기 방지).
 - 폴더는 0700. 과정·사람 폴더 단계가 심볼릭 링크면 거부 — 다음 사람 IDE 의 루트가 앞사람 폴더나
   바깥으로 이어지지 않게.
-- 실습 자료·.env "없는 파일만" 풀기는 server 에 과정 자료 패키지·환경 변수 API 가 아직 없어 미룬다
-  (SeatIde 의 materials 자리 — IDE 시작 전에 사람 폴더로 부른다).
+- 실습 자료("없는 파일만")·.env 는 course 프레임으로 이 폴더에 반영한다(course_apply.py — SeatIde 가 IDE 시작 전 한 번 + 이후 갱신).
 """
 
 from __future__ import annotations
@@ -42,6 +41,21 @@ def _mkdir_no_link(path: Path) -> None:
         st = path.lstat()
     if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
         raise WorkspaceError(f"작업 폴더 자리에 폴더가 아닌 것(링크 등)이 있어요: {path}")
+
+
+def workspace_path(seat: Mapping[str, str], root: Path | None = None) -> Path | None:
+    """착석의 작업 폴더 경로 — 만들지 않는다(형식이 다르면 None). 착석이 끝난 사람 폴더 정리용."""
+    try:
+        course = _check_slug(seat.get("courseSlug", ""), "c-")
+        user = _check_slug(seat.get("userSlug", ""), "u-")
+    except WorkspaceError:
+        return None
+    root = root or workspace_root()
+    try:
+        root = root.resolve()
+    except OSError:
+        return None
+    return root / course / user
 
 
 def workspace_for(seat: Mapping[str, str], root: Path | None = None) -> Path:

@@ -16,6 +16,9 @@ def test_constants_match_server():
     assert fx["constants"] == {
         "maxFrameBytes": p.MAX_FRAME_BYTES,
         "streamWindow": p.STREAM_WINDOW,
+        "maxWsSingleBytes": p.MAX_WS_SINGLE_BYTES,
+        "wsPartBytes": p.WS_PART_BYTES,
+        "maxWsMessageBytes": p.MAX_WS_MESSAGE_BYTES,
         "chunkBytes": p.CHUNK_BYTES,
         "maxStreams": p.MAX_STREAMS,
         "maxWsStreams": p.MAX_WS_STREAMS,

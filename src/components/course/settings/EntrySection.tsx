@@ -2,7 +2,6 @@
 
 // 과정 설정 · 입장 설정
 import { useCourse } from '@/lib/course/CourseStoreContext';
-import { TAKEN_PINS } from '@/lib/course/data';
 
 const digits4 = (v: string) => String(v || '').replace(/\D/g, '').slice(0, 4);
 
@@ -15,10 +14,11 @@ export default function EntrySection() {
   const entryRegenPin = useCourse((s) => s.entryRegenPin);
   const entrySave = useCourse((s) => s.entrySave);
 
-  const pinErr = !/^\d{6}$/.test(en.pinDraft) ? '숫자 6자리를 입력해 주세요'
-    : (TAKEN_PINS.indexOf(en.pinDraft) >= 0 ? '이미 다른 과정에서 쓰는 PIN이에요' : '');
+  // 다른 과정과 겹치는지는 서버가 저장할 때 본다(409 → '이미 다른 과정에서 쓰는 PIN이에요')
+  const pinErr = !/^\d{6}$/.test(en.pinDraft) ? '숫자 6자리를 입력해 주세요' : '';
+  const pinFresh = en.pin === '' && en.pinDraft === '';
   const pinBad = pinErr ? ('true' as const) : undefined;
-  const pinCls = 'field mono' + (pinErr ? ' is-bad' : '');
+  const pinCls = 'field mono' + (pinErr && !pinFresh ? ' is-bad' : '');
   const pinMsg = pinErr || (en.pinDraft !== en.pin ? '쓸 수 있는 PIN이에요' : '다른 과정과 겹치지 않아야 해요');
   // 서버는 저장된 입장 비밀번호를 돌려주지 않는다 — 이미 저장돼 있으면(pwSet) 칸을 비워 둔 채 PIN 만 바꿀 수 있다
   const pwKeep = en.pwDraft === '' && !!en.pwSet;
@@ -42,11 +42,12 @@ export default function EntrySection() {
               <label htmlFor="cs-entry-pin" className="k">과정 PIN</label>
               <div className="v" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <input id="cs-entry-pin" className={pinCls} type="text" inputMode="numeric" maxLength={6} autoComplete="off" value={en.pinDraft} onChange={(e) => setForm('entry', { pinDraft: String(e.target.value || '').replace(/\D/g, '').slice(0, 6) })} aria-invalid={pinBad} style={{ letterSpacing: '.2em', fontWeight: 600, maxWidth: 180 }} />
+                  <input id="cs-entry-pin" className={pinCls} type="text" inputMode="numeric" maxLength={6} autoComplete="off" value={en.pinDraft} onChange={(e) => setForm('entry', { pinDraft: String(e.target.value || '').replace(/\D/g, '').slice(0, 6) })} aria-invalid={pinFresh ? undefined : pinBad} style={{ letterSpacing: '.2em', fontWeight: 600, maxWidth: 180 }} />
                   <button type="button" className="btn tip" data-tip="새 PIN" style={{ width: 40, padding: 0 }} onClick={entryRegenPin} aria-label="새 PIN 생성"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg></button>
                   <button type="button" className="btn tip" data-tip="복사" style={{ width: 40, padding: 0 }} onClick={entryCopyPin} aria-label="PIN 복사"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button>
                 </div>
-                {pinBad && <span className="serr">{pinMsg}</span>}
+                {/* 아직 PIN 이 없는 새 과정: 빈 칸을 오류로 보이지 않고 안내만(저장은 그대로 막힘) */}
+                {pinBad && (pinFresh ? <span className="muted" style={{ fontSize: 12 }}>입장 비밀번호를 넣고 새 PIN 단추를 누르거나, 숫자 6자리를 직접 넣으세요</span> : <span className="serr">{pinMsg}</span>)}
               </div>
             </div>
             <div className="srow">

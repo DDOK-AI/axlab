@@ -4,10 +4,14 @@ import { APIError } from 'better-auth/api';
 import { EMAIL_RE, MIN_PW } from '@/lib/course/data';
 import type { Assist, PermKey, Student } from '@/lib/course/types';
 import { PLACEHOLDER_EMAIL_DOMAIN, cleanDisplayName, createLearnerAccount, getAuth, isValidUsername, normalizeUsername } from './auth';
+import { auditIf, type AuditBy } from './audit';
 import { CourseError, type CourseRole } from './courses';
 import { getDb } from './db';
 import { closeLabStreamsForMember, endSeatsForUser } from './devices';
 import { accounts, courseMembers, sessions, users } from './db/schema';
+import { removeUserInk } from './ink';
+import { revokeOnRemoval } from './learner-keys';
+import { stopPodsForMember } from './runpod/pods';
 import { disconnectUser, evictFromCourse } from './realtime';
 
 // 명단: 강사가 등록하는 수강생(강사가 정한 비밀번호)·보조강사, CSV 일괄 등록, 비밀번호 초기화.
@@ -230,7 +234,7 @@ export interface AddResult {
 }
 
 // actorId: 등록하는 사람(강사 또는 교육생 관리 보조강사) — 이미 있는 아이디를 붙일 수 있는지 판단한다.
-export async function addLearner(courseId: string, input: { name?: unknown; email?: unknown; password: unknown }, actorId: string): Promise<AddResult> {
+export async function addLearner(courseId: string, input: { name?: unknown; email?: unknown; password: unknown }, actorId: string, by?: AuditBy): Promise<AddResult> {
   const password = checkPassword(input.password);
   const name = str(input.name);
   const r = resolveLoginId(name, input.email);
@@ -247,6 +251,7 @@ export async function addLearner(courseId: string, input: { name?: unknown; emai
   const userId = found ? found.id : await createAccount({ id: r.id, name: name || r.email, password, courseId });
   getDb().insert(courseMembers).values({ courseId, userId, role: 'learner' }).run();
   const student = studentById(userId);
+  auditIf(by, { courseId, action: 'roster.add', targetType: 'user', targetId: userId, summary: `교육생 ${student.name} 님을 명단에 넣었어요`, meta: { role: 'learner', existing: !!found } });
   return found ? { student, existing: true } : { student: { ...student, pw: password }, existing: false };
 }
 
@@ -395,6 +400,7 @@ export async function importLearners(
   rows: Array<{ row?: number; name: unknown; email: unknown }>,
   password: unknown,
   actorId: string,
+  by?: AuditBy,
 ): Promise<{ rows: ImportRow[]; added: Student[] }> {
   const pw = checkPassword(password);
   const checked = checkImportRows(courseId, rows, actorId);
@@ -402,7 +408,7 @@ export async function importLearners(
   for (const r of checked) {
     if (!r.ok) continue;
     try {
-      added.push((await addLearner(courseId, { name: r.name, email: r.email, password: pw }, actorId)).student);
+      added.push((await addLearner(courseId, { name: r.name, email: r.email, password: pw }, actorId, by)).student);
     } catch (e) {
       if (!(e instanceof CourseError)) throw e;
       r.ok = false;
@@ -417,7 +423,7 @@ export async function importLearners(
 // 이 과정 learner 인 수강생 계정만. 강사 계정이거나 어느 과정에서든 강사·보조강사인 계정은 403.
 // 그리고 actor 가 그 계정의 소유 과정(createdByCourseId)에서 강사이거나 교육생 관리 보조강사여야 한다 —
 // 이 과정 소속이라는 것만으로는 안 된다(다른 강사의 수강생 계정을 가로채지 못하게).
-export async function resetLearnerPassword(courseId: string, userId: string, password: unknown, actorId: string): Promise<Student> {
+export async function resetLearnerPassword(courseId: string, userId: string, password: unknown, actorId: string, by?: AuditBy): Promise<Student> {
   const pw = checkPassword(password);
   const m = memberOf(courseId, userId);
   if (!m) throw new CourseError(404, 'Not a member');
@@ -437,13 +443,14 @@ export async function resetLearnerPassword(courseId: string, userId: string, pas
   disconnectUser(userId);
   // 옛 비밀번호로 앉아 있던 자리 착석도 끝낸다(로그아웃과 같게)
   endSeatsForUser(userId);
+  auditIf(by, { courseId, action: 'auth.password_reset', targetType: 'user', targetId: userId, summary: `${u.name} 님의 비밀번호를 초기화했어요` });
   return { ...studentById(userId), pw };
 }
 
 // ── 내보내기 ───────────────────────────────────────────────────────────────
 
 // 강사는 내보낼 수 없다. 보조강사는 instructor 만 내보낸다. 기록(제출 등)은 남는다.
-export function removeMember(courseId: string, userId: string, actorRole: CourseRole): void {
+export function removeMember(courseId: string, userId: string, actorRole: CourseRole, by?: AuditBy): void {
   const m = memberOf(courseId, userId);
   if (!m) throw new CourseError(404, 'Not a member');
   if (m.role === 'instructor') throw new CourseError(403, 'Instructors cannot be removed');
@@ -452,12 +459,23 @@ export function removeMember(courseId: string, userId: string, actorRole: Course
     .delete(courseMembers)
     .where(and(eq(courseMembers.courseId, courseId), eq(courseMembers.userId, userId)))
     .run();
+  // 그 사람의 교안 개인 필기도 지운다(공유 판서는 남김)
+  removeUserInk(courseId, userId);
+  // 학습자 OpenRouter 키 자동 회수(최선 노력 — 실패하면 키 목록에 '회수 대기'로 남는다). 바로 .env 로 더 나가지 않게 상태부터 바꾼다
+  void revokeOnRemoval(courseId, userId, by);
+  // RunPod 파드도 끈다(파드에는 인증이 없어 주소만 알면 계속 쓸 수 있다 — 기다리지 않음, 실패하면 정리기가 다시)
+  void stopPodsForMember(courseId, userId, by?.actor ?? 'system');
   // 열려 있는 소켓도 과정·채널 방에서 뺀다(더는 메시지를 받지 않게)
   evictFromCourse(courseId, userId);
   // 그 과정으로 앉아 있던 자리 착석도 끝낸다(실습 접근 즉시 차단·client 에 알림)
   endSeatsForUser(userId, { courseId });
   // 강사·보조강사였다면 그 과정 교육생 자리에 열어 둔 실습 WS 도 닫는다(HTTP 는 요청마다 권한을 다시 본다)
   closeLabStreamsForMember(courseId, userId);
+  if (by) {
+    const name = getDb().select({ name: users.name }).from(users).where(eq(users.id, userId)).get()?.name ?? '';
+    const who = m.role === 'assistant' ? '보조강사' : '교육생';
+    auditIf(by, { courseId, action: 'roster.remove', targetType: 'user', targetId: userId, summary: `${who} ${name} 님을 명단에서 뺐어요`, meta: { role: m.role } });
+  }
 }
 
 // ── 보조강사 ───────────────────────────────────────────────────────────────
@@ -471,6 +489,7 @@ export async function addAssistant(
   courseId: string,
   input: { name?: unknown; email?: unknown; perms?: unknown; password?: unknown },
   actorId: string,
+  by?: AuditBy,
 ): Promise<{ assist: Assist; existing: boolean }> {
   const name = cleanDisplayName(input.name);
   if (!name) throw new CourseError(400, 'Invalid name');
@@ -493,5 +512,6 @@ export async function addAssistant(
   const userId = found ? found.id : await createAccount({ id: { email }, name, password: checkPassword(input.password), courseId });
   getDb().insert(courseMembers).values({ courseId, userId, role: 'assistant', perms }).run();
   const u = getDb().select().from(users).where(eq(users.id, userId)).get()!;
+  auditIf(by, { courseId, action: 'roster.add', targetType: 'user', targetId: userId, summary: `보조강사 ${u.name} 님을 넣었어요`, meta: { role: 'assistant', perms, existing: !!found } });
   return { assist: toAssist(u, perms), existing: !!found };
 }

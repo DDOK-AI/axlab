@@ -27,13 +27,14 @@ timestamp: 2026-11-01
 - **SemVer**: 1.0.0 부터 MAJOR = 호환되지 않는 변화(설정·데이터·client 규약), MINOR = 호환되는 기능, PATCH = 수정. (0.x 동안은 MINOR 가 호환성 변화도 담았다.)
 - 배포 단위와 이름: PyPI `axlab`(실행기·client, 순수 Python — extras `client`·`server`·`all`)·`axlab-server`(서버 번들, OS·아키텍처별 wheel — `axlab[server]` 가 끌어옴), npm `@axlab/cli`(안내만 — v1 은 게시하지 않음, `"private": true`). 서버·client·CLI 는 **같은 버전 번호를 함께 올린다**(한 레포 한 버전 — `cli/python/tests/test_install.py` 가 확인, 올릴 파일 목록은 `operations.md` "설치 패키지 빌드").
 - 호환성: 서버가 `/api/version` 으로 `{ version, protocol, minClient }` 를 알려 주고, client 는 터널 연결 시 `protocol` 을 맞춘다. 수강생 설치 스크립트는 서버 버전과 같은 client 버전을 고정 설치.
+- **릴리스 체크리스트**: ① 버전을 한 번에 — `package.json`·`cli/python/pyproject.toml`·`cli/python-server/pyproject.toml`·`cli/npm/package.json`(+ lock·`/join` 고정 목록) ② 터널 규약이 바뀌었으면 `src/server/version.ts` `MIN_CLIENT_VERSION` ③ CHANGELOG `[Unreleased]` → 새 번호와 날짜 ④ `docker build -f deploy/Dockerfile .` 뒤 `/login`·HEALTHCHECK ⑤ `node scripts/third-party-notices.mjs --check`·`pnpm export:public` 유출 검사 ⑥ 태그 → `release.yml` 승인(`operations.md` "릴리스 게시").
 - 릴리스: `CHANGELOG.md`(Keep a Changelog 형식) 갱신 → 플랫폼마다 `node scripts/build-server-bundle.mjs`(기동 시험 포함) → 태그 `vX.Y.Z` → 패키지 게시(게시 전 사용자 확인). Node: 개발·Docker 22, 설치 패키지 24(engines `22.x || 24.x`, 두 버전에서 TS 스위트). DB 마이그레이션은 앞으로만, 릴리스 노트에 명시.
 
 # 라이선스
 
 - AXLAB OSS = **Apache-2.0**(Copyright 2026 주식회사 똑똑한청년들 / DDOK Inc.). 정본은 레포 루트 `LICENSE`(원문)·`NOTICE`. 메타데이터: 루트·`cli/npm` package.json `"license": "Apache-2.0"`, `cli/python`·`cli/python-server` pyproject `license = "Apache-2.0"` + `license-files`(PEP 639 — wheel 의 `dist-info/licenses/`).
 - **SPDX 머리글 정책**: 파일마다 `SPDX-License-Identifier` 를 붙이지 않는다 — 레포 전체가 한 라이선스이고 루트 `LICENSE`·`NOTICE` 와 패키지 메타데이터가 근거다. 다른 라이선스의 코드를 옮겨 올 때만 그 파일 맨 위에 출처·SPDX 식별자·저작권을 적고 `NOTICE` 에 한 줄 더한다.
-- **서드파티 고지**: `THIRD_PARTY_NOTICES.md` 는 `node scripts/third-party-notices.mjs` 가 만든다(손으로 고치지 않음) — npm 운영 의존성(`pnpm licenses list --prod`)·Python `axlab[client]`·`axlab[server]`(uv.lock)·글꼴·pdf.js 자산, 이름·버전·라이선스·주소·원문(패키지 파일, 없으면 SPDX 표준 문구), copyleft·알 수 없음·주의 표시. 사본을 `cli/python`·`cli/python-server`(wheel)·`cli/npm`(LICENSE·NOTICE)에 둔다. 서버 번들·Docker 이미지에 담기고 앱 `/licenses` 가 보여 준다.
+- **서드파티 고지**: `THIRD_PARTY_NOTICES.md` 는 `node scripts/third-party-notices.mjs` 가 만든다(손으로 고치지 않음) — npm 배포 트리(`pnpm licenses list --prod` 중 `scripts/prod-tree.mjs` 규칙에 드는 것 — 선택 peer 로만 닿는 패키지는 뺌, Docker 이미지가 같은 규칙으로 지운 node_modules 를 담음)·Python `axlab[client]`·`axlab[server]`(uv.lock)·글꼴·pdf.js 자산, 이름·버전·라이선스·주소·원문(패키지 파일, 없으면 SPDX 표준 문구), copyleft·알 수 없음·주의 표시. 사본을 `cli/python`·`cli/python-server`(wheel)·`cli/npm`(LICENSE·NOTICE)에 둔다. 서버 번들·Docker 이미지에 담기고 앱 `/licenses` 가 보여 준다.
 - **의존성을 바꾸면** 다시 만들어 같은 커밋에 넣는다. `pnpm test`(`tests/third-party-notices.test.ts` — npm 목록·사본, uv 가 있으면 Python 도)와 pytest(`cli/python/tests/test_licenses.py`)가 lock 과 어긋나면 실패. 확인만: `node scripts/third-party-notices.mjs --check`(네트워크 없음). 만들기는 Python wheel 메타데이터를 uv 캐시/PyPI 에서 읽는다(플랫폼 표식 패키지는 macOS·Linux·Windows × Python 3.11·3.14).
 - 새 의존성이 **copyleft(GPL·LGPL·AGPL·MPL…)·알 수 없음**으로 표시되면 넣기 전에 검토한다(서버 번들에 GPL·AGPL 금지, MPL·LGPL 은 고치지 않고 동적으로만, 원문 고지).
 
@@ -42,7 +43,7 @@ timestamp: 2026-11-01
 - 브랜치: `main` 은 리뷰 통과분만. 작업은 계획(기능) 단위 브랜치에서, 끝나면 최종 리뷰 후 `main` 병합.
 - 커밋: `type(scope): 한국어 요약` + 본문, 작은 단위.
 - 리뷰: 작업마다 명세·품질 리뷰 → 수정 라운드 → 브랜치 전체 최종 리뷰(subagent-driven-development). 보안 민감 작업은 최상위 모델 리뷰.
-- 테스트: 전체 스위트가 **종료 코드 0**이어야 커밋(경고·누수 타이머 포함). 리팩토링은 특성화 테스트 먼저.
+- 테스트: 전체 스위트가 **종료 코드 0**이어야 커밋(경고·누수 타이머 포함). 리팩토링은 특성화 테스트 먼저. 사용자 흐름을 바꾸면 `pnpm e2e`(브라우저 스모크 — `operations.md` "E2E 스모크")도 통과시킨다.
 - 의존성: 정확한 버전 고정, `pnpm install --frozen-lockfile` 통과, pnpm 공개 기간 검사(공급망 계획 `docs/supply-chain-security.md`).
 
 # 공개 배포 (GitHub)

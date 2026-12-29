@@ -71,6 +71,90 @@
       "when": 1793520962775,
       "tag": "0009_slow_hemingway",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1793532398216,
+      "tag": "0010_daily_kronos",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1793532892259,
+      "tag": "0011_audit_target_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1793534635316,
+      "tag": "0012_course_env_practice",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1793535775054,
+      "tag": "0013_course_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1793536492157,
+      "tag": "0014_course_materials",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1793545290164,
+      "tag": "0015_annotations",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1793578579644,
+      "tag": "0016_runpod",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1793579057972,
+      "tag": "0017_runpod_pyproject",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1793581159427,
+      "tag": "0018_runpod_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1793582074352,
+      "tag": "0019_runpod_pod_cloud",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1793587555728,
+      "tag": "0020_runpod_ready_watchdog",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1793590706528,
+      "tag": "0021_runpod_orphan_volumes",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,7 @@ vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 const { buildAuth, withAuthClientIp, AUTH_IP_HEADER, createLearnerAccount } = await import('@/server/auth');
 const { markPeerHeaderSet } = await import('@/server/peer');
+const { loginThrottle } = await import('@/server/login-throttle');
 const auth = buildAuth({ rateLimit: true });
 
 afterEach(() => {
@@ -24,6 +25,7 @@ afterAll(() => {
 });
 
 function post(path: string, body: unknown, headers: Record<string, string>) {
+  loginThrottle.clear(); // 이 파일은 IP 단위 제한을 본다 — 계정 단위 잠금(login-throttle.test.ts)은 끈다
   const req = new Request(`${BASE}/api/auth${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: BASE, ...headers },

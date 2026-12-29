@@ -26,16 +26,19 @@ from .protocol import (
     MAX_CONN_INFLIGHT,
     MAX_FRAME_BYTES,
     MAX_STREAMS,
+    MAX_WS_MESSAGE_BYTES,
     MAX_WS_STREAMS,
     REQUEST_IDLE_MS,
     SERVER_FRAME_KINDS,
     STREAM_WINDOW,
     ProtocolError,
+    UnknownFrame,
     control_limit,
     decode_control,
     decode_data,
     encode_control,
     encode_data,
+    ws_parts,
 )
 
 log = logging.getLogger("axlab.client")
@@ -86,18 +89,29 @@ class Outbox:
 class Link:
     """연결 하나의 스트림 표·흐름 제어·프레임 분배"""
 
-    def __init__(self, ws: ClientConnection, proxy: LocalProxy, on_config: Callable[[dict], Awaitable[None]], on_seat: Callable[[Optional[dict]], Awaitable[None]], *, request_idle: float = REQUEST_IDLE_MS / 1000):
+    def __init__(
+        self,
+        ws: ClientConnection,
+        proxy: LocalProxy,
+        on_config: Callable[[dict], Awaitable[None]],
+        on_seat: Callable[[Optional[dict]], Awaitable[None]],
+        *,
+        on_course: Optional[Callable[[dict], Awaitable[None]]] = None,
+        request_idle: float = REQUEST_IDLE_MS / 1000,
+    ):
         self.ws = ws
         self.proxy = proxy
+        self._unknown_kinds: set[str] = set()
         self.outbox = Outbox(ws)
         self.streams: dict[int, Stream] = {}
         self.inflight = 0  # 연결 전체: 보냈지만 credit 받지 못한 바이트
         self.inflight_changed = asyncio.Event()
         self.on_config = on_config
         self.on_seat = on_seat
+        self.on_course = on_course
         self.request_idle = request_idle
         self.closed = False
-        self._events: asyncio.Queue = asyncio.Queue()  # cfg·seat 를 순서대로 처리
+        self._events: asyncio.Queue = asyncio.Queue()  # cfg·seat·course 를 받은 순서대로 처리(course 는 늘 그 사람의 seat 다음)
 
     # ── 보내기 ──
 
@@ -128,14 +142,20 @@ class Link:
                     w.cancel()
         await self.outbox.wait_room()
 
-    async def send_body(self, s: Stream, payload: bytes, text: bool = False) -> None:
-        """바디 조각 하나(HTTP 는 CHUNK_BYTES 이하, WS 는 메시지 하나). 창·연결 한도를 기다린 뒤 보낸다."""
+    async def send_message(self, s: Stream, payload: bytes, text: bool) -> None:
+        """WS 메시지 하나 — 프레임보다 크면 조각으로 나눠 보낸다"""
+        parts = ws_parts(payload, text)
+        for i, part in enumerate(parts):
+            await self.send_body(s, part, text=text, more=i < len(parts) - 1)
+
+    async def send_body(self, s: Stream, payload: bytes, text: bool = False, more: bool = False) -> None:
+        """바디 조각 하나(HTTP 는 CHUNK_BYTES 이하, WS 는 메시지 하나 또는 그 조각). 창·연결 한도를 기다린 뒤 보낸다."""
         n = len(payload)
         await self.wait_window(s, n)
         if self.closed or self.streams.get(s.id) is not s:
             raise StreamGone
-        if text:
-            self.send({"t": "ws-msg", "id": s.id, "binary": False})
+        if text or more:
+            self.send({"t": "ws-msg", "id": s.id, "binary": not text, **({"more": True} if more else {})})
         self.outbox.put(encode_data(s.id, payload))
         s.send_window -= n
         s.unacked += n
@@ -209,12 +229,35 @@ class Link:
         if s.unconsumed > STREAM_WINDOW + (CHUNK_BYTES if s.kind == "http" else MAX_FRAME_BYTES):
             raise ProtocolError("window exceeded")
         text = s.next_text
-        s.next_text = False
+        more = s.next_more
+        s.next_text = s.next_more = False
         s.last_active = time.monotonic()
-        s.inbox.put_nowait((bytes(payload), text))
+        if s.kind == "ws" and (more or s.parts):
+            # 큰 메시지의 조각 — 모아서 메시지 하나로 IDE 에 준다. 모은 만큼 바로 credit(그래야 창보다 큰 메시지가 끝까지 온다)
+            if s.parts and s.parts_text != text:
+                raise ProtocolError("mixed ws parts")
+            s.parts.append(bytes(payload))
+            s.parts_text = text
+            s.parts_bytes += n
+            if s.parts_bytes > MAX_WS_MESSAGE_BYTES:
+                raise ProtocolError("ws message too large")
+            self.consumed(s, n)
+            if more:
+                return
+            s.inbox.put_nowait((b"".join(s.parts), text, 0))
+            s.parts, s.parts_bytes = [], 0
+            return
+        s.inbox.put_nowait((bytes(payload), text, n) if s.kind == "ws" else (bytes(payload), text))
 
     def on_text(self, text: str) -> None:
-        f = decode_control(text)
+        try:
+            f = decode_control(text)
+        except UnknownFrame as e:
+            # 더 새 server 가 더한 종류 — 끊지 않고 버린다(규약 2). 로그는 연결마다 종류당 한 번
+            if e.kind not in self._unknown_kinds and len(self._unknown_kinds) < 32:
+                self._unknown_kinds.add(e.kind)
+                log.info("ignoring unknown server frame kind %r (server is newer than this client)", e.kind)
+            return
         t = f["t"]
         if t not in SERVER_FRAME_KINDS:
             raise ProtocolError("wrong direction")
@@ -222,7 +265,10 @@ class Link:
             return self._start(f)
         if t == "ping":
             return
-        if t in ("cfg", "seat"):
+        if t == "course":
+            # 내용엔 비밀값이 있어 로그엔 크기만. 적용(.env·실습 자료)은 IDE 쪽(SeatIde.on_course) — seat 와 같은 줄에서 순서대로
+            log.debug("course frame received (%d bytes)", len(text.encode("utf-8")))
+        if t in ("cfg", "seat", "course"):
             self._events.put_nowait(f)
             return
         s = self.streams.get(f["id"])
@@ -245,6 +291,7 @@ class Link:
             self._forget(s, cancel=True)
         elif t == "ws-msg":
             s.next_text = not f["binary"]
+            s.next_more = f.get("more", False)
         elif t == "ws-close":
             # 로컬 WS 를 그 코드로 닫는다(1008 = 그 브라우저의 실습 권한 끝 — 스트림만 닫고 터널은 유지)
             s.remote_closed = True
@@ -259,8 +306,10 @@ class Link:
             try:
                 if f["t"] == "cfg":
                     await self.on_config(f)
-                else:
+                elif f["t"] == "seat":
                     await self.on_seat(f["seat"])
+                elif self.on_course is not None:
+                    await self.on_course(f)
             except Exception:
                 log.exception("%s handler failed", f["t"])
 

@@ -38,6 +38,7 @@ export const LEAK_RULES = [
   { id: 'token-github', re: /\bgh[pousr]_[A-Za-z0-9]{30,}/g, why: 'GitHub 토큰 모양', secret: true },
   { id: 'token-openrouter', re: /\bsk-or-[A-Za-z0-9_-]{20,}/g, why: 'OpenRouter 키 모양', secret: true },
   { id: 'token-anthropic', re: /\bsk-ant-[A-Za-z0-9_-]{20,}/g, why: 'Anthropic 키 모양', secret: true },
+  { id: 'token-runpod', re: /\brpa_[A-Za-z0-9]{30,}/g, why: 'RunPod 키 모양', secret: true },
   { id: 'token-aws', re: /\bAKIA[0-9A-Z]{16}\b/g, why: 'AWS 액세스 키 모양', secret: true },
 ];
 // 파일 이름 규칙(내용과 별개)

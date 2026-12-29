@@ -7,8 +7,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
 import type { RawData, WebSocket } from 'ws';
 import { plainError, rejectSocket, requestHeadersForClient, responseHeadersForBrowser, sendableCode } from './headers';
-import { CHUNK_BYTES, CLIENT_FRAME_KINDS, CLOSE, MAX_CONTROL_BYTES, MAX_FRAME_BYTES, MAX_STATS_BYTES, MAX_STREAM_ID, decodeControl, decodeData, encodeControl, encodeData, outgoingProblem } from './protocol';
-import type { ControlFrame, FrameHeaders } from './protocol';
+import { CHUNK_BYTES, CLIENT_FRAME_KINDS, CLOSE, MAX_CONTROL_BYTES, MAX_FRAME_BYTES, MAX_STATS_BYTES, MAX_STREAM_ID, MAX_WS_MESSAGE_BYTES, decodeControl, decodeData, encodeControl, encodeData, outgoingProblem, wsParts } from './protocol';
+import type { ControlFrame, FrameHeaders, Seat } from './protocol';
 import { CHOSEN_PROTOCOL, END, toBuffer, type ConnHost, type DeviceAuth, type HttpStream, type Limits, type Stream, type WsStream } from './streams';
 
 export { CHOSEN_PROTOCOL, type ConnHost, type DeviceAuth, type Limits, type UpgradeReq } from './streams';
@@ -21,9 +21,16 @@ export class Connection {
   private closed = false;
   private alive = true;
   private congested = false;
-  /** 지금 누가 앉아 있는가(허브가 연결 직후·착석이 바뀔 때 정한다) — 앉지 않은 자리는 stats 를 버리고 텍스트 프레임을 작게 묶는다 */
-  seated = false;
+  /** 지금 누가 앉아 있는가(허브가 연결 직후·착석이 바뀔 때 정한다) — 앉지 않은 자리는 stats 를 버리고 텍스트 프레임을 작게 묶는다.
+   *  course 프레임(비밀값)은 이 착석의 사람 몫으로만 보낸다. */
+  seat: Seat | null = null;
+  get seated(): boolean {
+    return this.seat !== null;
+  }
   private readonly pingTimer: NodeJS.Timeout;
+  // 최소 간격보다 일찍 온 stats — 마지막 하나만 들고 있다가 간격이 차면 반영(버리면 client 는 보낸 줄 알고 다시 안 보내 대시보드가 옛 값에 멈춘다)
+  private heldStats: { stats: Record<string, unknown>; seat: Seat } | null = null;
+  private statsTimer?: NodeJS.Timeout;
   private readonly limits: Limits;
 
   constructor(
@@ -56,6 +63,8 @@ export class Connection {
   private onClose(): void {
     this.closed = true;
     clearInterval(this.pingTimer);
+    clearTimeout(this.statsTimer);
+    this.heldStats = null;
     this.failAll();
   }
 
@@ -72,6 +81,11 @@ export class Connection {
 
   sendControl(frame: ControlFrame): void {
     this.send(encodeControl(frame));
+  }
+
+  /** 이미 인코딩한 제어 프레임(허브가 크기를 먼저 잰 course 프레임) */
+  sendText(text: string): void {
+    this.send(text);
   }
 
   private send(data: string | Buffer): void {
@@ -109,7 +123,7 @@ export class Connection {
         this.sendControl({ t: 'end', id: s.id });
         continue;
       }
-      if (item.text) this.sendControl({ t: 'ws-msg', id: s.id, binary: false });
+      if (item.text || item.more) this.sendControl({ t: 'ws-msg', id: s.id, binary: !item.text, ...(item.more ? { more: true as const } : {}) });
       this.send(encodeData(s.id, item.payload));
       s.sendWindow -= item.payload.byteLength;
     }
@@ -203,7 +217,7 @@ export class Connection {
     if (bad) return rejectSocket(socket, bad);
     const id = this.wsCount >= this.limits.maxWsStreams ? null : this.allocId();
     if (id === null) return rejectSocket(socket, 503);
-    const s: WsStream = { kind: 'ws', id, req, socket, head, owner, nextText: false, sendWindow: this.limits.window, queue: [], inflight: 0, pendingCredit: 0 };
+    const s: WsStream = { kind: 'ws', id, req, socket, head, owner, nextText: false, nextMore: false, partial: null, sendWindow: this.limits.window, queue: [], inflight: 0, pendingCredit: 0 };
     this.streams.set(id, s);
     this.wsCount++;
     this.sendControl({ t: 'ws-open', id, path, headers });
@@ -248,7 +262,8 @@ export class Connection {
       // ws.pause() 는 이미 읽은 메시지까지 막지는 못한다 — 창이 없으면 대기열에 쌓았다가 credit 에 보낸다
       browser.on('message', (data: RawData, isBinary: boolean) => {
         if (this.streams.get(s.id) !== s) return;
-        s.queue.push({ payload: toBuffer(data), text: !isBinary });
+        const parts = wsParts(toBuffer(data), !isBinary);
+        parts.forEach((payload, i) => s.queue.push({ payload, text: !isBinary, more: i < parts.length - 1 }));
         this.flush(s);
       });
       browser.on('close', (code: number) => {
@@ -306,9 +321,36 @@ export class Connection {
     }
     if (!s.browser) throw new Error('ws data before accept');
     const text = s.nextText;
+    const more = s.nextMore;
     s.nextText = false;
+    s.nextMore = false;
+    if (s.partial && s.partial.text !== text) throw new Error('mixed ws parts');
     if (text && !isUtf8(payload)) throw new Error('bad utf8');
-    s.browser.send(payload, { binary: !text }, () => this.consumed(s, n));
+    const bytes = (s.partial?.bytes ?? 0) + n;
+    if (bytes > MAX_WS_MESSAGE_BYTES) throw new Error('ws message too large');
+    s.partial = more ? { text, bytes } : null;
+    // 조각은 모으지 않고 WebSocket 조각(fin:false)으로 바로 흘린다 — 브라우저가 메시지 하나로 합친다
+    s.browser.send(payload, { binary: !text, fin: !more }, () => this.consumed(s, n));
+  }
+
+  // 앉은 자리의 보고 하나. 간격이 안 찼으면 마지막 것만 들고 있다가 찼을 때 반영한다(그 사이 사람이 바뀌면 버린다)
+  private takeStats(stats: Record<string, unknown>, seat: Seat): void {
+    const wait = this.host.takeStatsSlot(this.device.deviceId);
+    if (wait <= 0) {
+      this.heldStats = null;
+      return this.host.emitStats(this.device.deviceId, stats);
+    }
+    if (this.heldStats) this.ignored();
+    this.heldStats = { stats, seat };
+    if (this.statsTimer) return;
+    this.statsTimer = setTimeout(() => {
+      this.statsTimer = undefined;
+      const h = this.heldStats;
+      this.heldStats = null;
+      if (!h || this.closed || this.seat?.userId !== h.seat.userId || this.seat.courseId !== h.seat.courseId) return;
+      this.takeStats(h.stats, h.seat);
+    }, wait);
+    this.statsTimer.unref?.();
   }
 
   private onControl(f: ControlFrame, bytes: number): void {
@@ -316,11 +358,11 @@ export class Connection {
     if (f.t === 'ping') return;
     if (f.t === 'stats') {
       if (bytes > MAX_STATS_BYTES) return this.tooBig();
-      // 앉지 않은 자리(대시보드에 없음)·너무 잦은 보고는 버린다
-      if (!this.seated || !this.host.takeStatsSlot(this.device.deviceId)) return this.ignored();
+      // 앉지 않은 자리(대시보드에 없음)의 보고는 버린다
+      if (!this.seat) return this.ignored();
       const stats: Record<string, unknown> = { ...f };
       delete stats.t;
-      return this.host.emitStats(this.device.deviceId, stats);
+      return this.takeStats(stats, this.seat);
     }
     if (f.t !== 'res' && f.t !== 'end' && f.t !== 'err' && f.t !== 'ws-msg' && f.t !== 'ws-close' && f.t !== 'credit') throw new Error('wrong direction');
     const s = this.streams.get(f.id);
@@ -358,6 +400,7 @@ export class Connection {
       case 'ws-msg':
         if (s.kind !== 'ws' || !s.browser) throw new Error('bad ws-msg');
         s.nextText = !f.binary;
+        s.nextMore = f.more === true;
         return;
       case 'ws-close':
         if (s.kind !== 'ws') throw new Error('bad ws-close');

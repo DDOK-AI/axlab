@@ -494,5 +494,8 @@ test('틀 넣기 막기: LMS 는 같은 출처만, /pair·/login 은 아무도, 
   for (const p of ['/pair', '/login']) expect(headersFor(p), p).toEqual(none);
   expect(headersFor('/api/courses/abc/deck/key/index.html')).toEqual({});
   const next = (await import('../next.config')).default;
-  expect(await next.headers!()).toEqual(frameHeaders());
+  // next.config 는 틀 넣기 방어(frameHeaders) 뒤에 모든 경로용 심층 방어 머리글(nosniff·Referrer-Policy)을 덧붙인다 — 틀 넣기 규칙은 그대로
+  const all = await next.headers!();
+  expect(all.slice(0, frameHeaders().length)).toEqual(frameHeaders());
+  expect(all.slice(frameHeaders().length)).toEqual([{ source: '/:path*', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }] }]);
 });

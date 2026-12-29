@@ -8,6 +8,7 @@ import { issueLabSession, labCookieName, LAB_SESSION_TTL_MS, readLabSession, red
 import { labBasePath, rejectSocket } from './tunnel/headers';
 import type { TunnelHub } from './tunnel/hub';
 import type { FrameHeaders } from './tunnel/protocol';
+import { log } from './log';
 
 // 실습 출처 프록시 — 교육생 IDE(터널 너머)를 LMS 와 다른 출처, 그것도 자리(lab)마다 다른 출처에서 서빙한다.
 // 왜 자리마다: 실습 화면은 교육생 노트북 출력(임의 스크립트)을 그대로 실행한다. 출처를 공유하면 강사가 A·B 를 함께 열었을 때
@@ -22,7 +23,7 @@ import type { FrameHeaders } from './tunnel/protocol';
 //   1) Host·경로가 그 자리 것인지(아니면 404)  2) 다른 출처가 보낸 요청이 아닌지(Origin·Sec-Fetch-Site, 아니면 403)
 //   3) 실습 쿠키(서명·labId·만료)  4) canOpenLab 을 매번 다시(착석이 바뀌면 바로 403)  5) 자리가 붙어 있는지(아니면 503)
 // 입장: ?t=<티켓>(60초·한 번) → 쿠키를 심고 t 를 뺀 같은 경로로 302.
-// 응답: X-Frame-Options 제거, CSP 는 IDE 것에서 frame-ancestors 만 빼고 우리 것(LMS 출처만)을 붙인다, nosniff, Referrer-Policy no-referrer.
+// 응답: X-Frame-Options 제거, CSP 는 IDE 것에서 frame-ancestors 만 빼고 우리 것(LMS 출처 + 'self' — VS Code 웹뷰는 자기 출처의 틀)을 붙인다, nosniff, Referrer-Policy no-referrer.
 // 강사·보조강사가 보면 교육생에게 lab:observed / 다 보면 lab:observed-end — ./lab-observers.ts, 20초마다 확인(sweepObservers).
 // 열린 브라우저 WS: 착석이 바뀌면 devices 가 허브로 닫고(1008), 그 밖의 권한 변화는 20초마다 canOpenLab 을 다시 봐서 닫는다.
 
@@ -130,7 +131,7 @@ export class LabProxy {
       try {
         ok = this.canOpen(userId, labId);
       } catch (e) {
-        console.error('[lab] recheck', e);
+        log.error('[lab] recheck', { err: e });
       }
       if (!ok) n += this.opts.hub.closeBrowserStreams(labId, userId);
     }
@@ -162,7 +163,7 @@ export class LabProxy {
       try {
         cb(labId);
       } catch (e) {
-        console.error('[lab] origin listener', e);
+        log.error('[lab] origin listener', { err: e });
       }
     }
   }
@@ -193,7 +194,8 @@ export class LabProxy {
     return `${scheme}//${String(req.headers.host ?? '').toLowerCase()}`;
   }
 
-  // frame-ancestors 에 넣을 LMS 출처: AXLAB_PUBLIC_URL, LAN 은 실습을 연 호스트의 LMS 포트도.
+  // frame-ancestors: LMS 출처(AXLAB_PUBLIC_URL, LAN 은 실습을 연 호스트의 LMS 포트도) + 'self'. VS Code 는 노트북 출력·미리보기(웹뷰)를
+  // 같은 출처의 틀로 연다 — 조상 전부를 검사하므로 LMS 밖의 화면이 끼면 여전히 막힌다. 실습 출처는 자리마다 달라 다른 자리는 'self' 가 아니다.
   private frameAncestors(req: IncomingMessage): string {
     const list = new Set<string>();
     const pub = publicUrl(process.env);
@@ -202,7 +204,7 @@ export class LabProxy {
       const h = splitHost(req.headers.host);
       if (h) list.add(`http://${h.hostname}:${this.opts.mainPort}`);
     }
-    return list.size ? [...list].join(' ') : "'none'";
+    return list.size ? ["'self'", ...list].join(' ') : "'none'";
   }
 
   // 다른 출처(다른 자리의 실습 화면 포함)가 보낸 요청은 거부. 화면 이동(navigate)은 받는다 — LMS 의 iframe 이 여는 길.

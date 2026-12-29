@@ -1,0 +1,2 @@
+# torch for the gpu flavor (CUDA 12.8 wheels). Compile with --index-url pytorch cu128.
+torch==2.11.0+cu128

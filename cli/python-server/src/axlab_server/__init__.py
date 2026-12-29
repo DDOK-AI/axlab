@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-__version__ = "0.2.0"
+__version__ = "1.0.0"
 
 
 def bundle_dir() -> Path:
@@ -14,5 +14,5 @@ def bundle_dir() -> Path:
 
 
 def platform_info() -> dict:
-    """번들을 만든 플랫폼(예 {"platform": "darwin-arm64", "node": "24.19.0", "version": "0.2.0"})"""
+    """번들을 만든 플랫폼(예 {"platform": "darwin-arm64", "node": "24.19.0", "version": "1.0.0"})"""
     return json.loads((bundle_dir() / "platform.json").read_text(encoding="utf-8"))

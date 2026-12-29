@@ -4,7 +4,9 @@
 // sandbox 에 allow-same-origin 을 넣지 않는다 — 교안 스크립트는 불투명 출처에서 돌아 앱 쿠키·API 에 닿지 못한다(서버도 CSP sandbox 를 붙인다).
 // 쪽 맞추기(선택 규약): 앱 → 교안 {type:'axlab:goto', page}, 교안 → 앱 {type:'axlab:state', page, total}.
 // 교안이 state 를 알려 오면 앱의 쪽 이동 막대·강사 따라가기·공유가 그 값을 쓰고, 알려 오지 않으면 막대를 숨기고 교안이 스스로 넘긴다.
-import { useEffect, useEffectEvent, useRef } from 'react';
+// 판서(overlay)는 iframe 위 투명 층 — 판서 도구를 골랐을 때만 포인터를 받고, 아니면 pointer-events:none 이라 교안 클릭·스크롤이 그대로 된다.
+// 판서 쪽은 state 의 page, 규약을 따르지 않는 교안은 한 쪽(0)으로 본다(앱 쪽이 1 에 머문다).
+import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
 import { frameStyle } from './PdfPage';
 
 export const DECK_SANDBOX = 'allow-scripts allow-popups allow-forms';
@@ -29,6 +31,8 @@ export interface HtmlDeckProps {
   onState(page: number, total: number): void;
   onPrev(): void;
   onNext(): void;
+  /** iframe 위에 겹칠 것(판서) */
+  children?: ReactNode;
 }
 
 const isPage = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_PAGES;
@@ -41,7 +45,17 @@ export function parseDeckState(data: unknown): { page: number; total: number } |
   return { page: d.page, total: d.total };
 }
 
-export default function HtmlDeck({ url, page, synced, zoom, ratio, label, onState, onPrev, onNext }: HtmlDeckProps) {
+/**
+ * 아직 state 를 받지 못했을 때 교안에 보낼 '알려 달라' 메시지(그 밖에는 null). 규약에 state 요청은 없어 지금 쪽으로 goto 를 보낸다 —
+ * 규약대로 만든 교안은 goto 를 받으면 쪽을 맞추고 state 를 다시 보낸다(docs/html-decks.md).
+ * 까닭: 서버 렌더 페이지에서 iframe 은 hydration 전에 불러와지고, 교안이 처음 보낸 state 는 앱 리스너가 붙기 전에 사라진다 —
+ * 그러면 쪽 이동 막대·쪽 공유·강사 따라가기가 끝까지 나타나지 않았다(새로 고침·바로 열기, 2026-11-02 QA).
+ */
+export function deckStateProbe(reported: number, page: number): { type: 'axlab:goto'; page: number } | null {
+  return reported > 0 ? null : { type: 'axlab:goto', page: Math.max(1, Math.floor(page) || 1) };
+}
+
+export default function HtmlDeck({ url, page, synced, zoom, ratio, label, onState, onPrev, onNext, children }: HtmlDeckProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   // 교안이 마지막으로 알려 온 쪽 — 같은 쪽을 다시 goto 로 보내지 않는다
   const reported = useRef(0);
@@ -62,6 +76,10 @@ export default function HtmlDeck({ url, page, synced, zoom, ratio, label, onStat
   useEffect(() => {
     reported.current = 0;
   }, [url]);
+  const probe = useEffectEvent(() => {
+    const m = deckStateProbe(reported.current, page);
+    if (m) frameRef.current?.contentWindow?.postMessage(m, '*');
+  });
 
   // 교안 → 앱: 이 iframe 이 보낸 것만(event.source), 모양이 틀리면 무시
   useEffect(() => {
@@ -72,6 +90,8 @@ export default function HtmlDeck({ url, page, synced, zoom, ratio, label, onStat
       if (s) onDeckState(s);
     };
     window.addEventListener('message', onMsg);
+    // 리스너를 단 뒤 한 번: 이미 떠 있던 교안(첫 state 를 놓친 경우)에 다시 알려 달라고 한다
+    probe();
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
@@ -104,8 +124,13 @@ export default function HtmlDeck({ url, page, synced, zoom, ratio, label, onStat
         title={label}
         sandbox={DECK_SANDBOX}
         referrerPolicy="no-referrer"
+        onLoad={() => {
+          const m = deckStateProbe(reported.current, page);
+          if (m) frameRef.current?.contentWindow?.postMessage(m, '*');
+        }}
         style={{ display: 'block', width: '100%', height: '100%', border: 0 }}
       />
+      {children}
     </article>
   );
 }

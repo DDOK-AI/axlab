@@ -6,11 +6,15 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { selectLabPane } from '@/lib/course/store';
 import { useCourse } from '@/lib/course/CourseStoreContext';
 import { isLabDeniedMessage, joinCommand, LAB_SANDBOX, seatIdeName } from '@/lib/seats';
+import { auditStamp } from '@/lib/audit';
+import { runpodImageInfo } from '@/lib/runpod';
+import RunpodLab from './RunpodLab';
 
 // 브라우저에서만 아는 값(바뀌지 않음) — 서버 렌더·하이드레이션 때는 빈 값, 그 뒤 브라우저 값으로 다시 그린다
 const noSubscribe = () => () => {};
 const browserOrigin = () => window.location.origin;
 const isWindows = () => /windows/i.test(navigator.userAgent);
+const isInsecure = () => !window.isSecureContext;
 
 export default function IdePane({ style, iframeUrl }: { style: CSSProperties; iframeUrl?: string }) {
   const ide = useCourse((s) => s.ide());
@@ -24,12 +28,19 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
   const [pinned, setPinned] = useState<{ frame: number; src: string } | null>(() => (labUrl ? { frame: labFrame, src: labUrl } : null));
   if (labUrl && pinned?.frame !== labFrame) setPinned({ frame: labFrame, src: labUrl });
   const observers = useCourse((s) => s.labObservers);
+  // 내 실습 칸을 연 기록(착석 고지와 짝 — 강사·보조강사가 내 자리를 연 일, 누가·언제). 앉아 있을 때만 보인다
+  const seated = useCourse((s) => s.labBackend === 'client' && !!s.labMine);
+  const labOpens = useCourse((s) => s.labOpens);
+  const toggleLabOpens = useCourse((s) => s.toggleLabOpens);
   const loadMyLab = useCourse((s) => s.loadMyLab);
   const labFrameLoaded = useCourse((s) => s.labFrameLoaded);
   const labDenied = useCourse((s) => s.labDenied);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const showToast = useCourse((s) => s.showToast);
-  const ideName = seatIde ? seatIdeName(seatIde) : ide === 'jupyter' ? 'Jupyter' : 'VS Code';
+  // RunPod: 켜진 파드의 이미지가 IDE 를 정한다
+  const podImage = useCourse((s) => (s.labBackend === 'runpod' ? s.rpMine.data?.pod?.image : undefined));
+  const podVariant = podImage ? runpodImageInfo(podImage)?.variant : undefined;
+  const ideName = seatIde ? seatIdeName(seatIde) : podVariant ? 'Jupyter + VS Code' : ide === 'jupyter' ? 'Jupyter' : 'VS Code';
   const ideAria = '실습 환경 ' + ideName + ' (iframe 영역)';
   // 원본 자리표시 문구 (실제 URL이 아니다)
   const ideUrl = ide === 'jupyter' ? '[JUPYTER_URL]' : '[VSCODE_SERVER_URL]';
@@ -53,6 +64,9 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
   const origin = useSyncExternalStore(noSubscribe, browserOrigin, () => '');
   // Windows 면 PowerShell 명령(irm …/join.ps1 | iex), 아니면 curl …/join | sh
   const windows = useSyncExternalStore(noSubscribe, isWindows, () => false);
+  // VS Code 웹뷰(노트북 출력·미리보기)는 브라우저가 https·localhost 에서만 허용한다(crypto.subtle·서비스 워커) — 평문 http 면 안내
+  const insecure = useSyncExternalStore(noSubscribe, isInsecure, () => false);
+  const webviewBlocked = insecure && view === 'iframe' && !!seatIde && seatIde !== 'jupyter';
   const cmd = joinCommand(origin || '<서버 주소>', windows);
   const copy = () => {
     void navigator.clipboard?.writeText(cmd).then(
@@ -70,7 +84,9 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
   );
 
   let body: ReactNode;
-  if (view === 'url') {
+  if (view === 'runpod') {
+    body = <RunpodLab title={ideAria} box={box} />;
+  } else if (view === 'url') {
     body = iframeUrl ? (
       // LAB_IFRAME_URL: 과정 실습 주소를 그대로(원본에 없는 마크업 — iframeUrl이 들어올 때만 쓰인다)
       <iframe src={iframeUrl} title={ideAria} allow="clipboard-read; clipboard-write" style={{ flex: 1, width: '100%', height: '100%', border: 0 }} />
@@ -109,6 +125,30 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
         </div>
       )}
       {body}
+      {webviewBlocked && (
+        <p className="shint" role="note" style={{ flex: 'none', margin: 0, borderTop: '1px solid #E6E8EC', background: '#fff', padding: '6px 12px', fontSize: 12 }}>
+          http 주소에서는 VS Code 의 노트북 출력과 미리보기가 보이지 않아요. 노트북 실습은 Jupyter 로 연결하거나 https 주소로 열어 주세요.
+        </p>
+      )}
+      {seated && (
+        <div style={{ flex: 'none', borderTop: '1px solid #E6E8EC', background: '#fff', padding: '4px 12px', fontSize: 12 }}>
+          <button type="button" className="btn btn-sm" style={{ minHeight: 28, fontSize: 12 }} aria-expanded={labOpens.open} aria-controls="lab-opens" onClick={() => void toggleLabOpens()}>내 실습 칸을 연 기록</button>
+          {labOpens.open && (
+            <div id="lab-opens" role="region" aria-label="내 실습 칸을 연 기록" style={{ maxHeight: 160, overflowY: 'auto', padding: '6px 0' }}>
+              {labOpens.status === 'loading' && <p className="shint" role="status" style={{ margin: 0 }}>불러오는 중이에요…</p>}
+              {labOpens.status === 'error' && <p className="shint" style={{ margin: 0 }}>기록을 불러오지 못했어요. 다시 눌러 주세요.</p>}
+              {labOpens.status === 'ready' && labOpens.items.length === 0 && <p className="shint" style={{ margin: 0 }}>강사·보조강사가 내 실습 칸을 연 기록이 없어요.</p>}
+              {labOpens.status === 'ready' && labOpens.items.length > 0 && (
+                <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  {labOpens.items.map((o, i) => (
+                    <li key={o.at + ':' + i}><strong style={{ fontWeight: 600 }}>{o.by || '—'}</strong> 님이 열었어요 · <span className="mono muted">{auditStamp(o.at)}</span></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

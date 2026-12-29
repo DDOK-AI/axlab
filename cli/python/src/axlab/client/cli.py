@@ -18,9 +18,13 @@ from typing import Callable, Optional
 
 import aiohttp
 
+from axlab.console import safe_console
+
 from . import config as cfgmod
 from .config import ClientConfig, ConfigError, normalize_server
 from . import ide_codeserver, ide_jupyter, ide_vscode
+from . import log as logmod
+from .course_apply import CourseSync
 from .ide_base import ENV_NAME, IdeAdapter
 from .localproxy import IdeProvider, StaticIde
 from .register import Api, IncompatibleServer, ServerError, Unauthorized, check_version
@@ -116,8 +120,13 @@ def _open(url: str, enabled: bool) -> None:
             pass
 
 
-def setup_logging(verbose: bool = False) -> None:
+def setup_logging(verbose: bool = False, *, log_file: bool = False) -> None:
+    """화면(stderr) 로그 + (join) 회전 파일 ~/axlab/.logs/client.log — 둘 다 비밀값 가림(log.py)"""
+    safe_console()
     logging.basicConfig(level=logging.DEBUG if verbose else logging.INFO, format="%(message)s", stream=sys.stderr)
+    logmod.redact_handlers()
+    if log_file:
+        logmod.add_file_log(level=logging.DEBUG if verbose else logging.INFO)
     # websockets·aiohttp 의 DEBUG 로그에는 요청 머리글(Authorization)이 찍힌다 — 항상 막는다
     for name in ("websockets", "aiohttp"):
         logging.getLogger(name).setLevel(logging.WARNING)
@@ -177,6 +186,8 @@ async def join(
         _say(f"서버에 연결하지 못했어요({server}): {e}")
         return EXIT_ERROR
 
+    logmod.register_secret(cfg.token)
+    log.info("서버 %s · 자리 %s · IDE %s", server, cfg.lab_id, ide)
     _say(f"자리 {cfg.lab_id} 를 {server} 에 등록했어요.")
     _open(url, open_browser)
 
@@ -184,11 +195,13 @@ async def join(
     if ide_port is not None or ide_factory is None:
         provider = StaticIde(ide_port)
     else:
-        provider = SeatIde(ide_factory, cfg.lab_id, root=workspace_root)
+        # .env·실습 자료(course 프레임) — 토큰은 부를 때마다 지금 값(다시 등록하면 바뀐다)
+        provider = SeatIde(ide_factory, cfg.lab_id, root=workspace_root, course=CourseSync(server, lambda: tunnel.cfg.token), ide_name=ide)
 
     async def reregister() -> ClientConfig:
         async with Api(server) as api:
             new, new_url = await api.register(name=name or cfg.name or None, ide=ide)
+        logmod.register_secret(new.token)
         cfgmod.save(new, path)
         if isinstance(provider, SeatIde):
             provider.set_lab_id(new.lab_id)
@@ -289,8 +302,8 @@ async def leave(path: Optional[Path] = None) -> int:
 
 
 def run(args: argparse.Namespace) -> int:
-    setup_logging(getattr(args, "verbose", False))
     cmd = getattr(args, "client_cmd", None) or "join"
+    setup_logging(getattr(args, "verbose", False), log_file=cmd == "join")
     try:
         if cmd == "join":
             return asyncio.run(

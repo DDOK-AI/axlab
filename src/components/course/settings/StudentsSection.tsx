@@ -27,7 +27,7 @@ export default function StudentsSection() {
         <div className="shead">
           <input className="field" type="search" aria-label="교육생 검색" placeholder="검색" value={stQuery} onChange={(e) => patch({ stQuery: e.target.value })} style={{ maxWidth: 260, minHeight: 32, fontSize: 13 }} />
           <span style={{ display: 'flex', gap: 6 }}>
-            <button type="button" className="btn btn-sm" onClick={openExcel}>엑셀 등록</button>
+            <button type="button" className="btn btn-sm" onClick={openExcel}>CSV 등록</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={openStudent}><PlusIcon /> 등록</button>
           </span>
         </div>

@@ -331,6 +331,36 @@ async def test_ws_relay_text_binary_and_policy_close_keeps_tunnel(server, ide):
         assert client.connects == 1 and not conn.closed.is_set()
 
 
+async def test_ws_message_larger_than_frame_is_split_and_joined(server, ide):
+    # 1MB 넘는 노트북 출력·VS Code 확장 호스트 시작 메시지 — 예전에는 1009 로 끊겼다(현장 시험 2026-12-29)
+    client, _ = client_for(server, ide)
+    async with running(client):
+        conn = await server.next_conn()
+        await conn.send({"t": "ws-open", "id": 7, "path": "/lab/x/ws", "headers": {}})
+        await conn.recv_until(lambda f: isinstance(f, dict) and f.get("t") == "res")
+        text = "a" + "가나다" * 300_000
+        parts = p.ws_parts(text.encode(), True)
+        assert len(parts) > 1 and all(x.decode() for x in parts)
+        window = p.STREAM_WINDOW
+        for i, part in enumerate(parts):
+            while window <= 0:
+                window += (await conn.recv_until(lambda f: isinstance(f, dict) and f.get("t") == "credit"))["bytes"]
+            await conn.send({"t": "ws-msg", "id": 7, "binary": False, **({"more": True} if i < len(parts) - 1 else {})})
+            await conn.send_data(7, part)
+            window -= len(part)
+        got, more = b"", True
+        while more:
+            head = await conn.recv_until(lambda f: isinstance(f, dict) and f.get("t") == "ws-msg")
+            assert head["binary"] is False
+            more = head.get("more", False)
+            sid, body = await conn.recv_until(lambda f: isinstance(f, tuple))
+            body.decode()  # 조각마다 올바른 UTF-8
+            got += body
+            await conn.send({"t": "credit", "id": sid, "bytes": len(body)})
+        assert got.decode() == "echo:" + text
+        assert client.connects == 1 and not conn.closed.is_set()
+
+
 async def test_ws_local_close_sends_ws_close(server, ide):
     client, _ = client_for(server, ide)
     async with running(client):
@@ -503,10 +533,10 @@ async def test_cfg_latest_wins_null_ok_and_reset_on_reconnect(server, ide):
                 break
             await asyncio.sleep(0.01)
         assert client.lab_config["labOrigin"] == "http://127.0.0.1:3001"
-        await conn.send({"t": "cfg", "labOrigin": "http://127.0.0.1:3002", "ide": "jupyter", "protocol": 1})
-        await conn.send({"t": "cfg", "labOrigin": None, "ide": None, "protocol": 1})
+        await conn.send({"t": "cfg", "labOrigin": "http://127.0.0.1:3002", "ide": "jupyter", "protocol": 3})
+        await conn.send({"t": "cfg", "labOrigin": None, "ide": None, "protocol": 3})
         await asyncio.sleep(0.1)
-        assert client.lab_config == {"labOrigin": None, "ide": None, "protocol": 1}
+        assert client.lab_config == {"labOrigin": None, "ide": None, "protocol": 3}
         assert client.ide.config == client.lab_config
         res, body = await http_get(conn, 1, "/lab/x/hello")  # labOrigin 이 없어도 죽지 않는다
         assert body == b"hello"
@@ -515,16 +545,38 @@ async def test_cfg_latest_wins_null_ok_and_reset_on_reconnect(server, ide):
         conn2 = await server.next_conn()
         await asyncio.sleep(0.05)
         assert client.lab_config is None  # 지난 연결의 값을 쓰지 않는다
-        await conn2.send({"t": "cfg", "labOrigin": "http://127.0.0.1:3005", "ide": None, "protocol": 1})
+        await conn2.send({"t": "cfg", "labOrigin": "http://127.0.0.1:3005", "ide": None, "protocol": 3})
         await asyncio.sleep(0.05)
         assert client.lab_config["labOrigin"] == "http://127.0.0.1:3005"
+
+
+async def test_course_frame_and_unknown_server_frames_do_not_drop_tunnel(server, ide, caplog):
+    """규약 2: course 는 받고(적용은 Task 8), 모르는 server→client 종류는 끊지 않고 버린다(로그는 연결마다 종류당 한 번). 깨진 프레임은 여전히 1002."""
+    caplog.set_level(logging.DEBUG, logger="axlab.client")
+    client, _ = client_for(server, ide)
+    async with running(client):
+        conn = await server.next_conn()
+        await conn.send({"t": "course", "env": {"K": "v"}, "materials": None, "practice": {"preset": "base", "packages": ["ipykernel==7.4.0"]}})
+        await conn.send({"t": "course", "env": None, "materials": None, "practice": None})
+        for _ in range(3):
+            await conn.send({"t": "from-the-future", "x": 1})
+        await conn.ws.send_str('{"t":"another-new-kind"}')
+        res, body = await http_get(conn, 1, "/lab/x/hello")
+        assert body == b"hello"
+        assert client.connects == 1
+        unknown = [r.getMessage() for r in caplog.records if "unknown server frame" in r.getMessage()]
+        assert len(unknown) == 2 and any("from-the-future" in m for m in unknown) and any("another-new-kind" in m for m in unknown)
+        assert not any("'K'" in r.getMessage() or "'v'" in r.getMessage() for r in caplog.records)
+        await conn.ws.send_str('{"t":"course","env":[]}')  # 아는 종류의 형식 위반은 끊는다
+        await asyncio.wait_for(conn.closed.wait(), 5)
+        assert conn.ws.close_code == p.CLOSE.protocolError
 
 
 async def test_cfg_protocol_mismatch_stops(server, ide):
     client, _ = client_for(server, ide)
     task = asyncio.create_task(client.run())
     conn = await server.next_conn()
-    await conn.send({"t": "cfg", "labOrigin": None, "ide": None, "protocol": 2})
+    await conn.send({"t": "cfg", "labOrigin": None, "ide": None, "protocol": p.PROTOCOL_VERSION + 1})
     assert await asyncio.wait_for(task, 5) == "protocol"
 
 
@@ -590,6 +642,29 @@ async def test_stats_respect_min_interval(server, ide):
         conn = await server.next_conn()
         await asyncio.sleep(0.3)
         assert len([f for f in conn.pending() if isinstance(f, dict) and f.get("t") == "stats"]) == 1
+
+
+async def test_stats_sent_right_away_when_course_state_changes(server, ide):
+    # 과정 상태(설치 중·준비됨)가 바뀌면 30초 주기를 기다리지 않고 바로 보고 — 짧은 설치도 대시보드에 '설치 중'(QA 2026-11-02)
+    state = {"practice": {"state": "installing"}}
+
+    async def sampler(_s):
+        return {"cpu": 1, "ide": "running", **state}
+
+    server.seat = SEAT
+    provider = StaticIde(ide.port, {"Authorization": "token ide-secret"})
+    provider.report_listener = None  # SeatIde 처럼 듣는 칸이 있는 IDE
+    dev = register_device(server, paired=True)
+    client = TunnelClient(make_cfg(server, dev), provider, backoff_min=0.01, backoff_max=0.05, jitter=0, sampler=sampler, stats_interval=60, stats_min_interval=0)
+    assert provider.report_listener == client.wake_stats
+    async with running(client):
+        conn = await server.next_conn()
+        first = await conn.recv_until(lambda f: isinstance(f, dict) and f.get("t") == "stats")
+        assert first["practice"] == {"state": "installing"}
+        state["practice"] = {"state": "ready"}
+        provider.report_listener()
+        nxt = await asyncio.wait_for(conn.recv_until(lambda f: isinstance(f, dict) and f.get("t") == "stats"), 2)
+        assert nxt["practice"] == {"state": "ready"}
 
 
 async def test_oversized_stats_not_sent(server, ide):

@@ -1,0 +1,118 @@
+/* 손으로 관리하는 판서 CSS — 자동 생성 아님(scripts/extract-design.mjs 는 screens/{login,courses,main}.css 만 쓴다).
+   판서 도구 팔레트·색/굵기 팝오버·판서 다시보기는 원본 디자인(design/source/Main.dc.html)에 없어 여기 둔다(docs/design-notes.md).
+   src/app/layout.tsx 에서 screens/main.css 다음에 불러온다 — 같은 .s-main 범위, 뒤에 와서 같은 우선순위면 이긴다.
+   tests/ink-css.test.ts 가 screens/*.css 에 판서 규칙이 다시 들어가지 않는지, 생성기가 이 파일을 건드리지 않는지 본다. */
+/* 판서 도구 팔레트(원본에 없음 — docs/design-notes.md "판서 도구 팔레트"): 쪽 이동 막대(.pager)와 같은 어두운 반투명 띠를 교안 칸 위에 띄운다.
+   .inkbar-wrap = 팔레트가 움직일 수 있는 칸(쪽 이동 막대 위까지), .inkbar 는 그 안 비율 자리(left/top % + 자기 크기만큼 translate). */
+.s-main .inkbar-wrap{position:absolute;inset:8px;z-index:3;pointer-events:none}
+.s-main .inkbar-wrap.has-pager{bottom:72px}
+.s-main .inkbar{position:absolute;pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:2px;width:max-content;max-width:100%;max-height:100%;padding:4px;background:rgba(22,24,29,.84);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:12px;color:#fff;box-shadow:0 6px 20px rgba(22,24,29,.22);touch-action:none}
+.s-main .inkbar.is-v{flex-direction:column}
+.s-main .inkbar.is-drag{box-shadow:0 10px 28px rgba(22,24,29,.32);opacity:.94}
+.s-main .ink-group{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.s-main .inkbar.is-v .ink-group{flex-direction:column}
+.s-main .ink-sep{flex:none;width:1px;height:20px;background:rgba(255,255,255,.2);margin:0 3px}
+.s-main .inkbar.is-v .ink-sep{width:20px;height:1px;margin:3px 0}
+.s-main .inkbar .icon-btn{width:34px;height:34px;color:#fff;border-radius:8px}
+.s-main .inkbar .icon-btn:hover{background:rgba(255,255,255,.14)}
+.s-main .inkbar .icon-btn:disabled{color:rgba(255,255,255,.3);background:transparent}
+.s-main .inkbar .icon-btn.is-on{background:#2F5BEA;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.s-main .inkbar .ink-danger:not(:disabled):hover{background:rgba(217,63,33,.3);color:#FFC2B5}
+.s-main .inkbar :focus-visible{outline:2px solid #fff;outline-offset:1px}
+.s-main .ink-grip{display:grid;place-items:center;width:20px;height:34px;color:rgba(255,255,255,.55);cursor:grab;border-radius:6px}
+.s-main .inkbar.is-v .ink-grip{width:34px;height:20px}
+.s-main .inkbar.is-v .ink-grip svg{transform:rotate(90deg)}
+.s-main .ink-grip:hover{color:#fff;background:rgba(255,255,255,.1)}
+.s-main .inkbar.is-drag .ink-grip{cursor:grabbing}
+.s-main .ink-anchor{position:relative;display:flex}
+.s-main .ink-color{display:block;width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.s-main .ink-size-dot{display:block;border-radius:50%;background:#fff}
+.s-main .ink-chip[aria-expanded="true"]{background:rgba(255,255,255,.14)}
+.s-main .ink-chip[aria-expanded="true"]::after{display:none}
+.s-main .ink-opts{display:grid;grid-template-columns:repeat(4,auto);gap:6px}
+.s-main .ink-pop{position:absolute;z-index:5;display:block;padding:8px;background:rgba(22,24,29,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:10px;box-shadow:0 8px 24px rgba(22,24,29,.28)}
+.s-main .ink-pop.pop-below{top:calc(100% + 8px);left:50%;transform:translateX(-50%)}
+.s-main .ink-pop.pop-above{bottom:calc(100% + 8px);left:50%;transform:translateX(-50%)}
+.s-main .ink-pop.pop-right{left:calc(100% + 8px);top:50%;transform:translateY(-50%)}
+.s-main .ink-pop.pop-left{right:calc(100% + 8px);top:50%;transform:translateY(-50%)}
+.s-main .ink-swatch{width:24px;height:24px;flex:none;border:2px solid rgba(255,255,255,.35);border-radius:50%;padding:0}
+.s-main .ink-swatch:hover{border-color:rgba(255,255,255,.8)}
+.s-main .ink-swatch[aria-checked="true"]{border-color:#fff;box-shadow:0 0 0 2px #2F5BEA}
+.s-main .ink-size{width:32px;height:32px;flex:none;border:0;border-radius:8px;background:transparent;display:grid;place-items:center}
+.s-main .ink-size:hover{background:rgba(255,255,255,.14)}
+.s-main .ink-size span{display:block;border-radius:50%;background:rgba(255,255,255,.7)}
+.s-main .ink-size[aria-checked="true"]{background:rgba(47,91,234,.45)}
+.s-main .ink-size[aria-checked="true"] span{background:#fff}
+.s-main .ink-pop:has(.ink-preview){width:max-content;min-width:156px}
+.s-main .ink-preview{position:relative;display:flex;align-items:center;justify-content:center;height:48px;margin-bottom:8px;border-radius:8px;background:#fff;overflow:hidden}
+.s-main .ink-preview-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#16181D;letter-spacing:.02em}
+.s-main .ink-preview svg{position:relative}
+.s-main .ink-pop-label{display:block;margin:10px 0 6px;font-size:11px;font-weight:600;color:rgba(255,255,255,.62)}
+.s-main .ink-custom{display:flex;align-items:center;gap:6px}
+.s-main .ink-color-input{width:32px;height:28px;flex:none;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:transparent;cursor:pointer}
+.s-main .ink-color-input::-webkit-color-swatch-wrapper{padding:2px}
+.s-main .ink-color-input::-webkit-color-swatch{border:0;border-radius:4px}
+.s-main .ink-color-input::-moz-color-swatch{border:0;border-radius:4px}
+.s-main .ink-hex{width:84px;height:28px;padding:0 8px;border:1px solid rgba(255,255,255,.25);border-radius:6px;background:rgba(255,255,255,.08);color:#fff;font-size:12px;text-transform:uppercase}
+.s-main .ink-hex:focus-visible,.s-main .ink-color-input:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.s-main .ink-hex[aria-invalid="true"]{border-color:#FF8A73}
+.s-main .ink-hex-err{display:block;margin-top:6px;font-size:11px;color:#FFB4A6}
+.s-main .ink-slider{display:flex;align-items:center;gap:8px;margin-top:8px}
+.s-main .ink-slider input[type=range]{flex:1;min-width:96px;accent-color:#2F5BEA}
+.s-main .ink-slider output{min-width:40px;text-align:right;font-size:12px;color:rgba(255,255,255,.9)}
+.s-main .ink-size-text{width:34px;font-size:12px;font-weight:600;color:rgba(255,255,255,.85)}
+.s-main .ink-size-text[aria-checked="true"]{color:#fff}
+.s-main .ink-switches{display:flex;flex-wrap:wrap;gap:2px 10px;padding:0 6px}
+.s-main .inkbar.is-v .ink-switches{flex-direction:column;padding:4px 2px}
+.s-main .ink-switch{display:flex;align-items:center;gap:6px;min-height:34px;font-size:12px;font-weight:500;color:rgba(255,255,255,.9);white-space:nowrap;cursor:pointer}
+.s-main .inkbar .switch{width:32px;height:18px;border-radius:9px;background:rgba(255,255,255,.28)}
+.s-main .inkbar .switch::before{top:2px;left:2px;width:14px;height:14px}
+.s-main .inkbar .switch:checked{background:#3BC46F}
+.s-main .inkbar .switch:checked::before{transform:translateX(14px)}
+.s-main .inkbar .ink-switch:focus-within{outline:0}
+.s-main .inkbar .switch:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.s-main .inkbar.is-collapsed{padding:3px;border-radius:50%}
+.s-main .inkbar .ink-open{width:40px;height:40px;border-radius:50%}
+.s-main .ink-dot{position:absolute;right:6px;bottom:6px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 2px rgba(22,24,29,.9)}
+/* 말풍선 방향: 위쪽 절반이면 아래로, 세로로 붙으면 칸 안쪽으로 */
+.s-main .inkbar.tip-below .tip::after{bottom:auto;top:calc(100% + 10px)}
+.s-main .inkbar.tip-right .tip::after,.s-main .inkbar.tip-left .tip::after{bottom:auto;top:50%;transform:translateY(-50%) translateX(4px)}
+.s-main .inkbar.tip-right .tip::after{left:calc(100% + 10px)}
+.s-main .inkbar.tip-left .tip::after{left:auto;right:calc(100% + 10px);transform:translateY(-50%) translateX(-4px)}
+.s-main .inkbar.tip-right .tip:hover::after,.s-main .inkbar.tip-right .tip:focus-visible::after,.s-main .inkbar.tip-left .tip:hover::after,.s-main .inkbar.tip-left .tip:focus-visible::after{transform:translateY(-50%)}
+/* 터치 화면: 누르기 40px */
+@media (pointer:coarse){
+  .s-main .inkbar .icon-btn{width:40px;height:40px}
+  .s-main .ink-grip{width:28px;height:40px}
+  .s-main .inkbar.is-v .ink-grip{width:40px;height:28px}
+  .s-main .ink-swatch{width:40px;height:40px}
+  .s-main .ink-size{width:40px;height:40px}
+  .s-main .ink-switch{min-height:40px}
+}
+
+/* 판서 다시보기 (판서 Task 5 — 원본에 없음): 교안 칸 위에 떠 있는 띠(.inkbar 와 같은 모양) */
+.s-main .replay-dock{position:absolute;left:8px;right:8px;bottom:72px;z-index:3;display:flex;justify-content:center;pointer-events:none}
+.s-main .replay-dock:not(.has-pager){bottom:16px}
+.s-main .replay-dock.is-fab{justify-content:flex-end}
+.s-main .replay-dock .inkbar.replay-bar{position:relative;width:min(640px,100%);pointer-events:auto;padding:4px 6px;gap:4px 6px}
+.s-main .replay-dock.is-fab .inkbar.replay-bar{width:max-content}
+.s-main .replay-play{background:#2F5BEA;border-radius:50%}
+.s-main .inkbar .replay-play:hover{background:#2548C0}
+.s-main .replay-clock{flex:none;font-size:12px;min-width:76px;text-align:center;color:rgba(255,255,255,.9)}
+.s-main .replay-seek{flex:1;min-width:80px;accent-color:#2F5BEA;cursor:pointer}
+.s-main .replay-speed{flex:none;height:28px;padding:0 6px;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:12px}
+.s-main .replay-speed option{color:#16181D}
+.s-main .replay-msg{flex:1;padding:0 8px;font-size:13px;color:rgba(255,255,255,.92)}
+.s-main .replay-note{flex-basis:100%;padding:0 6px 2px;font-size:11px;color:rgba(255,255,255,.62);line-height:1.4}
+
+/* 팝오버가 열려 있는 동안 팔레트 말풍선은 숨긴다(팝오버를 가리지 않게) — 팝오버는 말풍선(z 40)보다 위 */
+.s-main .inkbar:has(.ink-pop) .tip::after{display:none}
+.s-main .ink-pop{z-index:41}
+/* 흰색처럼 밝은 색은 밝은 미리보기 칸에서 안 보이니 칸을 어둡게 */
+.s-main .ink-preview.is-dark{background:#2B2F38}
+.s-main .ink-preview.is-dark .ink-preview-text{color:#fff}
+/* 흰색 동그라미는 테두리가 보이게 */
+.s-main .ink-swatch.is-light{border-color:rgba(255,255,255,.75);box-shadow:inset 0 0 0 1px rgba(22,24,29,.35)}
+.s-main .ink-swatch.is-light[aria-checked="true"]{box-shadow:inset 0 0 0 1px rgba(22,24,29,.35),0 0 0 2px #2F5BEA}
+/* 세로로 붙은 팔레트: 팝오버가 칸 밖으로 넘치지 않게(세로 가운데 대신 위에 맞춤, 칸 높이 안에서 스크롤) */
+.s-main .inkbar.is-v .ink-pop{max-height:min(70vh,460px);overflow:auto}

@@ -51,7 +51,7 @@ AXLAB_OIDC_PROVIDERS='[{"id":"keycloak","name":"사내 계정","type":"oidc","di
 ```
 
 예: `https://lms.example.com/api/auth/callback/kakao`, `https://lms.example.com/api/auth/callback/keycloak`.
-(Better Auth 1.7.14 에서 확인 — 일반 OAuth 플러그인도 별도 경로 없이 이 `callback/:id` 를 씁니다.)
+(Better Auth 1.7 에서 확인 — 일반 OAuth 플러그인도 별도 경로 없이 이 `callback/:id` 를 씁니다.)
 
 | 공급자 | `id` | 메모 |
 |---|---|---|

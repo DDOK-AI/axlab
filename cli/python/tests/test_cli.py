@@ -90,7 +90,8 @@ async def test_join_to_other_server_registers_new_seat(server, axlab_home):
 
 
 async def test_join_rejects_incompatible_server(server, axlab_home, capsys):
-    server.version = {"version": "0.9.0", "protocol": 2, "minClient": "0.9.0"}
+    # client(지금 1.x)보다 높은 minClient 를 요구하는 서버 — 버전을 올려도 시험이 깨지지 않게 아주 높은 번호
+    server.version = {"version": "99.0.0", "protocol": 3, "minClient": "99.0.0"}
     assert await cli.join(server.url, open_browser=False) == cli.EXIT_INCOMPATIBLE
     assert f"curl -fsSL {server.url}/join | sh" in capsys.readouterr().out
     assert server.registrations == 0
@@ -177,12 +178,12 @@ def test_tunnel_url():
 
 
 def test_check_version():
-    assert check_version({"version": axlab.__version__, "protocol": 1, "minClient": "0.1.0"}) is None
-    assert "버전이 달라요" in check_version({"version": "9.9.9", "protocol": 1, "minClient": "0.1.0"})
+    assert check_version({"version": axlab.__version__, "protocol": 3, "minClient": "0.1.0"}) is None
+    assert "버전이 달라요" in check_version({"version": "9.9.9", "protocol": 3, "minClient": "0.1.0"})
     with pytest.raises(IncompatibleServer):
         check_version({"version": "0.1.0", "protocol": True, "minClient": "0.1.0"})
     with pytest.raises(IncompatibleServer):
-        check_version({"version": "9.0.0", "protocol": 1, "minClient": "9.0.0"})
+        check_version({"version": "9.0.0", "protocol": 3, "minClient": "9.0.0"})
 
 
 def test_top_level_cli_routes_join(monkeypatch):
@@ -283,7 +284,7 @@ def test_vscode_app_without_shell_command_is_detected(monkeypatch, tmp_path):
     # macOS 앱 번들·Windows 기본 설치 위치: `code` 셸 명령을 켜지 않았어도 찾는다
     app_code = tmp_path / "Visual Studio Code.app" / "Contents" / "Resources" / "app" / "bin" / "code"
     app_code.parent.mkdir(parents=True)
-    app_code.write_text("#!/bin/sh\n")
+    app_code.write_text("#!/bin/sh\n", encoding="utf-8")
     app_code.chmod(0o755)
     monkeypatch.setattr(cli.ide_vscode, "which", lambda name: None)
     monkeypatch.setattr(cli.ide_vscode, "_default_locations", lambda: [str(tmp_path / "missing" / "code"), str(app_code)])

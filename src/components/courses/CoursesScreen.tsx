@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import type { ViewerRole } from '@/lib/course/store';
 import CourseCard, { type CourseCardVals } from './CourseCard';
 import NewCourseModal from './NewCourseModal';
+import MyInfoModal from '@/components/me/MyInfoModal';
 import { PLATFORM_NAME } from '@/lib/brand';
 
 type TabId = 'all' | CourseState;
@@ -25,14 +26,16 @@ interface State {
   courses: CourseListItem[];
   learners: Record<string, number>;
   nc: NewCourseDraft | null;
+  info: boolean;
+  name: string;
   flash: string;
 }
 
 // viewerRole: 계정 종류(강사 계정 = 'staff') — '과정 만들기'·상단 문구에 쓴다. 카드마다의 강사/학습자 문구는 그 과정의 내 역할(role)로 정한다.
-export default function CoursesScreen({ viewerRole = 'student', viewerName = '', initialCourses = [] }: { viewerRole?: ViewerRole; viewerName?: string; initialCourses?: CourseListItem[] }) {
+export default function CoursesScreen({ viewerRole = 'student', viewerName = '', initialCourses = [], isOwner = false, canEditName = false, anonymous = false, hasPassword = false }: { viewerRole?: ViewerRole; viewerName?: string; initialCourses?: CourseListItem[]; /** 서버 관리자 — 메뉴에 서버 감사 기록 */ isOwner?: boolean; /** 표시 이름을 스스로 바꿀 수 있는 계정 */ canEditName?: boolean; /** PIN 익명 사용자(별명만 바꿀 수 있다) */ anonymous?: boolean; /** 비밀번호가 있는 계정(PIN 익명 사용자는 아님) */ hasPassword?: boolean }) {
   const [s, setS] = useState<State>(() => ({
     tab: 'all', page: 1, menuOpen: false, toast: '', courses: initialCourses.slice(),
-    learners: Object.fromEntries(initialCourses.map((c) => [c.id, c.learners])), nc: null, flash: '',
+    learners: Object.fromEntries(initialCourses.map((c) => [c.id, c.learners])), nc: null, info: false, name: viewerName, flash: '',
   }));
   const creating = useRef(false);
   const setState = useCallback((patch: Partial<State> | ((prev: State) => Partial<State>)) => {
@@ -119,7 +122,7 @@ export default function CoursesScreen({ viewerRole = 'student', viewerName = '',
     };
   });
 
-  const me = meOf(isStaff, viewerName);
+  const me = meOf(isStaff, s.name);
   const subtitle = isStaff ? '담당 과정 ' + s.courses.length + '개 · 과정에 들어가 수업과 설정을 관리하세요.' : '배정된 과정 ' + s.courses.length + '개 · 들어갈 과정을 선택하세요.';
   const notEmpty = courses.length > 0;
   const empty = courses.length === 0;
@@ -129,9 +132,9 @@ export default function CoursesScreen({ viewerRole = 'student', viewerName = '',
   const prev = () => setState({ page: Math.max(1, pg - 1) });
   const next = () => setState({ page: Math.min(pageCount, pg + 1) });
   const toggleMenu = () => setState((p) => ({ menuOpen: !p.menuOpen }));
-  const openSettings = () => { setState({ menuOpen: false }); toastMsg('내 정보 화면은 준비 중이에요'); };
+  const openSettings = () => setState({ menuOpen: false, info: true });
   const openNew = () => {
-    setState({ nc: { title: '', start: '', end: '', ide: 'Jupyter' }, menuOpen: false });
+    setState({ nc: { title: '', start: '', end: '', ide: 'Jupyter', pin: '' }, menuOpen: false });
     setTimeout(() => { const el = document.getElementById('nc-name'); if (el) el.focus(); }, 40);
   };
 
@@ -141,11 +144,11 @@ export default function CoursesScreen({ viewerRole = 'student', viewerName = '',
     const n = s.nc;
     if (!n || creating.current) return;
     creating.current = true;
-    const r = await api<{ course: CourseListItem }>('POST', '/api/courses', { name: n.title.trim(), startDate: n.start, endDate: n.end, ide: n.ide });
+    const r = await api<{ course: CourseListItem }>('POST', '/api/courses', { name: n.title.trim(), startDate: n.start, endDate: n.end, ...(n.pin ? { pin: n.pin } : {}) });
     creating.current = false;
     const c = r.data?.course;
     if (!r.ok || !c) {
-      toastMsg(r.status === 403 ? '과정은 강사 계정만 만들 수 있어요' : '과정을 만들지 못했어요. 잠시 후 다시 시도해 주세요');
+      toastMsg(r.status === 403 ? '과정은 강사 계정만 만들 수 있어요' : r.status === 409 ? '이미 쓰는 PIN 이에요. 다른 번호를 넣거나 비워 두세요' : '과정을 만들지 못했어요. 잠시 후 다시 시도해 주세요');
       return;
     }
     const id = c.id;
@@ -187,6 +190,13 @@ export default function CoursesScreen({ viewerRole = 'student', viewerName = '',
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>
                     오픈소스 라이선스
                   </Link>
+                  {/* 원본에 없음 — 서버 감사 기록(서버 관리자만, docs/design-notes.md "v1 과정 기능") */}
+                  {isOwner && (
+                    <Link className="menu-item" role="menuitem" href="/admin/audit" prefetch={false}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path><path d="M9 12h6M9 15h4"></path></svg>
+                      서버 감사 기록
+                    </Link>
+                  )}
                   <Link className="menu-item" role="menuitem" href="/login" prefetch={false} onClick={async (e) => { e.preventDefault(); await authClient.signOut().catch(() => {}); window.location.href = '/login'; }}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"></path></svg>
                     로그아웃
@@ -248,6 +258,9 @@ export default function CoursesScreen({ viewerRole = 'student', viewerName = '',
         </main>
         {s.nc && (
           <NewCourseModal nc={s.nc} courses={s.courses} setNc={setNc} close={closeNc} submit={submitNc} />
+        )}
+        {s.info && (
+          <MyInfoModal name={s.name} canEditName={canEditName} anonymous={anonymous} hasPassword={hasPassword} close={() => setState({ info: false })} renamed={(n) => setState({ name: n })} toast={toastMsg} />
         )}
         {!!s.toast && (
           <div className="toast" role="status">{s.toast}</div>

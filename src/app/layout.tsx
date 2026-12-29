@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "@/styles/screens/login.css";
+import "@/styles/login-extra.css";
 import "@/styles/screens/courses.css";
 import "@/styles/screens/main.css";
+import "@/styles/ink.css";
 import { PLATFORM_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {

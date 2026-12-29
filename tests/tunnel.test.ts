@@ -16,7 +16,11 @@ import {
   MAX_STATS_BYTES,
   MAX_PATH,
   MAX_STREAMS,
+  MAX_WS_MESSAGE_BYTES,
+  MAX_WS_SINGLE_BYTES,
   MAX_WS_STREAMS,
+  WS_PART_BYTES,
+  wsParts,
   MAX_STREAM_ID,
   PING_INTERVAL_MS,
   PROTOCOL_VERSION,
@@ -63,6 +67,9 @@ describe('터널 프로토콜 — 골든 프레임', () => {
     expect(fixtures.constants).toEqual({
       maxFrameBytes: MAX_FRAME_BYTES,
       streamWindow: STREAM_WINDOW,
+      maxWsSingleBytes: MAX_WS_SINGLE_BYTES,
+      wsPartBytes: WS_PART_BYTES,
+      maxWsMessageBytes: MAX_WS_MESSAGE_BYTES,
       chunkBytes: CHUNK_BYTES,
       maxStreams: MAX_STREAMS,
       maxWsStreams: MAX_WS_STREAMS,
@@ -322,6 +329,35 @@ describe('TunnelHub — 연결 인증', () => {
     expect(f).toEqual({ t: 'seat', seat: null });
   });
 
+  it('course 제공자: 앉은 자리에만 seat 다음에, refreshCourse 는 그 과정 자리만, 인코딩이 제어 프레임 상한을 넘으면 env: null 로 보낸다', async () => {
+    const env: Record<string, string> = { A: '1' };
+    const seatA = { userId: 'u1', courseId: 'c1', userSlug: 'u-1', courseSlug: 'c-1' };
+    const { hub, port } = await startHub({
+      seat: (d) => (d.deviceId === 'dev-a' ? seatA : null),
+      course: (s) => ({ t: 'course', env: { ...env, WHO: s.userId }, materials: null, practice: { preset: 'base', packages: ['ipykernel==7.4.0'] } }),
+    });
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/tunnel`, { headers: { authorization: 'Bearer tok-a' }, perMessageDeflate: false });
+    open.push({ close: () => ws.terminate() });
+    const a = new FakeClient(ws);
+    await a.next('course');
+    expect(a.controls.map((f) => f.t)).toEqual(['cfg', 'seat', 'course']);
+    const b = await connectClient(port, 'tok-b');
+    await tick(20);
+    expect(b.controls.map((f) => f.t)).toEqual(['cfg', 'seat']);
+    expect(hub.refreshCourse('c2')).toBe(0);
+    env.A = '2';
+    const next = a.next('course');
+    expect(hub.refreshCourse('c1')).toBe(1);
+    expect((await next)[0].env).toEqual({ A: '2', WHO: 'u1' });
+    // 64KB 원문이라도 JSON 이스케이프(\n → 2바이트, 제어 문자 → 6바이트)로 128KB 를 넘을 수 있다
+    env.A = '\u0001'.repeat(30_000);
+    const big = a.next('course');
+    expect(hub.refreshCourse('c1')).toBe(1);
+    const [f] = await big;
+    expect(f).toEqual({ t: 'course', env: null, materials: null, practice: { preset: 'base', packages: ['ipykernel==7.4.0'] } });
+    expect(hub.isOnline('dev-a')).toBe(true);
+  });
+
   it('disconnect 는 그 자리 연결을 4001(revoked) 로 끊는다', async () => {
     const { hub, port } = await startHub();
     const c = await connectClient(port, 'tok-a');
@@ -480,6 +516,7 @@ describe('TunnelHub — 위조·형식 위반', () => {
     ['모르는 t', (c: FakeClient) => c.ws.send('{"t":"bogus"}')],
     ['server 전용 프레임(req)', (c: FakeClient) => c.control({ t: 'req', id: 1, method: 'GET', path: '/', headers: {} })],
     ['server 전용 프레임(seat)', (c: FakeClient) => c.control({ t: 'seat', seat: null })],
+    ['server 전용 프레임(course)', (c: FakeClient) => c.control({ t: 'course', env: {}, materials: null, practice: null })],
     ['짧은 바이너리', (c: FakeClient) => c.ws.send(Buffer.from([0, 0]))],
     ['헤더 값에 CRLF', (c: FakeClient) => c.ws.send('{"t":"res","id":1,"status":200,"headers":{"x":"a\\r\\nSet-Cookie: s=1"}}')],
   ])('%s → 1002 로 끊는다', async (_name, act) => {
@@ -595,6 +632,41 @@ describe('TunnelHub — WebSocket', () => {
     const closedP = once(c, 'closed');
     bw.close(1000);
     expect((await closedP)[0]).toBe(1000);
+  });
+
+  it('프레임(1MB)보다 큰 메시지는 조각으로 오가고 양 끝에서는 메시지 하나(텍스트는 글자 경계)', async () => {
+    const { port } = await startHub();
+    const c = await connectClient(port, 'tok-a');
+    c.on('ws-open', (f: Extract<ControlFrame, { t: 'ws-open' }>) => c.control({ t: 'res', id: f.id, status: 101, headers: {} }));
+    const bw = new WebSocket(`ws://127.0.0.1:${port}/lab/dev-a/ws`, { perMessageDeflate: false });
+    open.push({ close: () => bw.terminate() });
+    await once(bw, 'open');
+    const id = (c.controls.find((f) => f.t === 'ws-open') as Extract<ControlFrame, { t: 'ws-open' }>).id;
+    const big = 'a' + '가나다'.repeat(300_000); // 2.7MB, 조각 경계가 글자 가운데에 걸린다
+    // 브라우저 → client
+    const parts: Buffer[] = [];
+    c.on('data', (_s: Stream, p: Buffer) => {
+      parts.push(p);
+    });
+    bw.send(big);
+    while (parts.reduce((n, p) => n + p.byteLength, 0) < Buffer.byteLength(big)) await tick();
+    expect(parts.length).toBeGreaterThan(1);
+    for (const p of parts) expect(p.toString('utf8')).not.toContain('\ufffd');
+    expect(Buffer.concat(parts).toString()).toBe(big);
+    const heads = c.controls.filter((f) => f.t === 'ws-msg');
+    expect(heads.at(-1)).toEqual({ t: 'ws-msg', id, binary: false });
+    expect(heads.slice(0, -1).every((f) => (f as { more?: true }).more === true)).toBe(true);
+    // client → 브라우저(창만큼씩)
+    const got = once(bw, 'message');
+    const out = wsParts(Buffer.from(big), true);
+    for (const [i, p] of out.entries()) {
+      while (c.streams.get(id)!.window <= 0) await tick();
+      c.control({ t: 'ws-msg', id, binary: false, ...(i < out.length - 1 ? { more: true as const } : {}) });
+      c.data(id, p);
+    }
+    const [d, isBinary] = await got;
+    expect(isBinary).toBe(false);
+    expect((d as Buffer).toString()).toBe(big);
   });
 
   it('브라우저가 제시하지 않은 하위 프로토콜은 고르지 않는다', async () => {
@@ -850,7 +922,7 @@ describe('TunnelHub — 제어 프레임 한도(최종 리뷰 I3)', () => {
     expect(got).toEqual([{ cpu: 3 }]);
   });
 
-  it(`stats 는 자리마다 ${STATS_MIN_INTERVAL_MS}ms 에 하나 — 그 사이 것은 버린다(다시 붙어도 같은 자리)`, async () => {
+  it(`stats 는 자리마다 ${STATS_MIN_INTERVAL_MS}ms 에 하나 — 그 사이 것은 마지막 하나만(다시 붙어도 같은 자리)`, async () => {
     const { hub, port } = await startHub({ seat: () => SEAT });
     const got: unknown[] = [];
     hub.onStats((_d, s) => got.push(s));
@@ -862,6 +934,18 @@ describe('TunnelHub — 제어 프레임 한도(최종 리뷰 I3)', () => {
     c2.control({ t: 'stats', cpu: 3 });
     await tick();
     expect(got).toEqual([{ cpu: 1 }]);
-    expect(hub.counters.ignoredFrames).toBe(2);
+  });
+
+  it('간격보다 일찍 온 stats 는 버리지 않고 마지막 것을 간격이 찬 뒤 반영 — 대시보드가 옛 값에 멈추지 않게', async () => {
+    const { hub, port } = await startHub({ seat: () => SEAT, statsMinIntervalMs: 150 });
+    const got: unknown[] = [];
+    hub.onStats((_d, s) => got.push(s));
+    const c = await connectClient(port, 'tok-a');
+    for (const cpu of [1, 2, 3]) c.control({ t: 'stats', cpu });
+    await tick();
+    expect(got).toEqual([{ cpu: 1 }]);
+    await new Promise((r) => setTimeout(r, 250));
+    expect(got).toEqual([{ cpu: 1 }, { cpu: 3 }]);
+    expect(hub.counters.ignoredFrames).toBe(1); // 2 만 건너뜀
   });
 });

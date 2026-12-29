@@ -1,5 +1,5 @@
 import { pairPath, registerDevice } from '@/server/devices';
-import { errorResponse, json, readJson, rejectCrossOrigin } from '@/server/http';
+import { errorResponse, json, JSON_BODY_MAX_PUBLIC, readJson, rejectCrossOrigin } from '@/server/http';
 import { clientIp } from '@/server/peer';
 
 // 자리 등록: 교육생 PC 의 client(Python, 브라우저 아님 — Origin 없음)가 처음 한 번 부른다. 로그인 없음.
@@ -8,7 +8,7 @@ import { clientIp } from '@/server/peer';
 export async function POST(req: Request) {
   const xo = rejectCrossOrigin(req);
   if (xo) return xo;
-  const body = await readJson(req);
+  const body = await readJson(req, JSON_BODY_MAX_PUBLIC);
   if (!body) return json({ error: 'Invalid body' }, 400);
   try {
     const r = registerDevice(body, { ip: clientIp(req.headers) });

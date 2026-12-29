@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { io as ioc, type Socket as ClientSocket } from 'socket.io-client';
 import { withTempDb } from './helpers/db';
-import { fmtSeatStats } from '@/lib/seats';
+import { fmtSeatEnv, fmtSeatMaterials, fmtSeatPractice, fmtSeatStats } from '@/lib/seats';
 
 // 강사 자리 대시보드·학습 화면 실습 칸의 서버 쪽: seats API(HTTP)·소켓 seats:watch/seats:update·lab:mine, seat feed(델타·묶기).
 // 실제 HTTP 서버 + attachSocket + Better Auth 쿠키, 터널 허브는 리스너만 있는 대역.
@@ -207,6 +207,71 @@ test('자원 보고 거르기: 알려진 숫자 필드만, 범위 밖·NaN·문�
   expect(S.sanitizeStats({ diskPct: 91.6, diskFreeMb: 2048.2 })).toEqual({ diskPct: 92, diskFreeMb: 2048 });
   expect(S.sanitizeStats({ cpu: Number.NaN, gpu: Array.from({ length: 12 }, () => ({ util: 5 })) }).gpu).toHaveLength(8);
   expect(S.sanitizeStats({ gpu: [{ util: 'a' }, null, { util: 50, memUsedMb: 1e12 }] })).toEqual({ gpu: [{ util: 50 }] });
+});
+
+test('자원 보고 거르기: practice(알려진 상태·오류 한 줄 200자·제어 문자)·materials(정수만)', () => {
+  expect(S.sanitizeStats({ practice: { state: 'installing' }, materials: { version: 4, skipped: 2, failed: 1 } })).toEqual({
+    practice: { state: 'installing' },
+    materials: { version: 4, skipped: 2, failed: 1 },
+  });
+  expect(S.sanitizeStats({ practice: { state: 'ready', error: 'x' } })).toEqual({ practice: { state: 'ready' } }); // 오류는 실패일 때만
+  const long = '패키지를 설치하지 못했어요 — ' + 'a'.repeat(500);
+  const failed = S.sanitizeStats({ practice: { state: 'failed', error: '첫 줄\n둘째\u0007 줄', extra: 1 } }).practice;
+  expect(failed).toEqual({ state: 'failed', error: '첫 줄 둘째  줄' });
+  expect(S.sanitizeStats({ practice: { state: 'failed', error: long } }).practice?.error).toHaveLength(200);
+  expect(S.sanitizeStats({ practice: { state: 'failed', error: '   ' } }).practice).toEqual({ state: 'failed' });
+  for (const bad of [{ state: 'hacked' }, { state: 1 }, 'ready', ['ready'], null]) expect(S.sanitizeStats({ practice: bad })).toEqual({});
+  expect(S.sanitizeStats({ materials: { version: 'x' } })).toEqual({});
+  expect(S.sanitizeStats({ materials: { version: 3, skipped: -1, failed: 'a' } })).toEqual({ materials: { version: 3, skipped: 0, failed: 0 } });
+  expect(S.sanitizeStats({ materials: [1] })).toEqual({});
+});
+
+test('자원 보고 거르기: practice 경고 한 줄(ready 일 때만)·200 은 코드 포인트로', () => {
+  expect(S.sanitizeStats({ practice: { state: 'ready', warning: 'VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요' } })).toEqual({
+    practice: { state: 'ready', warning: 'VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요' },
+  });
+  expect(S.sanitizeStats({ practice: { state: 'installing', warning: 'x' } })).toEqual({ practice: { state: 'installing' } });
+  const astral = '😀'.repeat(250);
+  const cut = S.sanitizeStats({ practice: { state: 'failed', error: astral } }).practice?.error ?? '';
+  expect(Array.from(cut)).toHaveLength(200);
+  expect(cut).toBe('😀'.repeat(200)); // 서로게이트 쌍을 반으로 자르지 않는다
+});
+
+test('대시보드 실습 패키지·자료 줄', () => {
+  expect(fmtSeatPractice(null)).toBeNull();
+  expect(fmtSeatPractice({ cpu: 1 })).toBeNull();
+  expect(fmtSeatPractice({ practice: { state: 'installing' } })).toEqual({ text: '실습 패키지 설치 중', failed: false });
+  expect(fmtSeatPractice({ practice: { state: 'ready' } })).toEqual({ text: '실습 패키지 준비됨', failed: false });
+  expect(fmtSeatPractice({ practice: { state: 'none' } })).toEqual({ text: '실습 패키지 설치 안 함', failed: false });
+  expect(fmtSeatPractice({ practice: { state: 'ready', warning: 'VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요' } })).toEqual({ text: 'VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요', failed: true });
+  expect(fmtSeatPractice({ practice: { state: 'failed', error: '패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요' } })).toEqual({ text: '패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요', failed: true });
+  expect(fmtSeatPractice({ practice: { state: 'failed' } })).toEqual({ text: '패키지를 설치하지 못했어요', failed: true });
+  expect(fmtSeatMaterials(null)).toBeNull();
+  expect(fmtSeatMaterials({ materials: { version: 4, skipped: 0, failed: 0 } })).toBe('실습 자료 v4');
+  expect(fmtSeatMaterials({ materials: { version: 4, skipped: 2, failed: 1 } })).toBe('실습 자료 v4 · 건너뜀 2 · 못 만듦 1');
+});
+
+test('교육생 .env 가 있어 .env.axlab 에 썼다는 줄 — 알려진 파일 이름만 받는다', () => {
+  expect(S.sanitizeStats({ env: { file: '.env.axlab' } })).toEqual({ env: { file: '.env.axlab' } });
+  expect(S.sanitizeStats({ env: { file: '../x' } })).toEqual({});
+  expect(S.sanitizeStats({ env: 'x' })).toEqual({});
+  expect(fmtSeatEnv({ env: { file: '.env.axlab' } })).toBe('내 .env 가 있어 과정 환경 변수는 .env.axlab 에 썼어요');
+  expect(fmtSeatEnv({ cpu: 1 })).toBeNull();
+  expect(fmtSeatEnv(null)).toBeNull();
+});
+
+test('seats API: client 가 보낸 practice·materials 가 대시보드 자리에 실린다', async () => {
+  const lab = seat(s1.id, courseA, '7번');
+  hub.report(lab, { cpu: 5, practice: { state: 'failed', error: '패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요' }, materials: { version: 2, skipped: 1, failed: 0 } });
+  as(t1);
+  const { seats } = (await (await getSeats(courseA)).json()) as { seats: SeatDto[] };
+  expect(seats.find((x) => x.labId === lab)?.stats).toEqual({
+    cpu: 5,
+    practice: { state: 'failed', error: '패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요' },
+    materials: { version: 2, skipped: 1, failed: 0 },
+  });
+  D.endSeatsForUser(s1.id);
+  await settle();
 });
 
 test('대시보드 자원 줄: CPU·메모리·디스크(남은 GB)·GPU', () => {

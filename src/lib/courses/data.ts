@@ -26,13 +26,8 @@ export type CourseRole = 'instructor' | 'assistant' | 'learner';
 // 목록 API·페이지가 넘기는 항목: 카드 모양 + 내 역할 + 학습자 수
 export type CourseListItem = CourseSummary & { role: CourseRole; learners: number };
 
-// 배정·담당 과정 목록 (서버에서 받는다 — 지금은 비어 있다)
-export const COURSES: readonly CourseSummary[] = [];
-
 export const PER_PAGE = 6;
 export const STAFF_TEXT: Record<CourseState, string> = { live: '교육 중', soon: '교육 예정', done: '교육 완료' };
-// 과정별 학습자 수 (서버에서 받는다)
-export const LEARNERS: Readonly<Record<string, number>> = {};
 export const STATE_TEXT: Record<CourseState, string> = { live: '수강 중', soon: '수강 예정', done: '수강 완료' };
 export const STATE_PILL: Record<CourseState, string> = { live: 'pill pill-blue', soon: 'pill', done: 'pill pill-ok' };
 
@@ -44,10 +39,10 @@ export function meOf(isStaff: boolean, name: string): Me {
 }
 
 /** 과정 만들기 폼 */
-export interface NewCourseDraft { title: string; start: string; end: string; ide: string }
+export interface NewCourseDraft { title: string; start: string; end: string; ide: string; pin: string }
 
 // 원본 submit: 상태 판정 기준 시각은 원본의 고정값(2026-10-28T15:00) 대신 지금, 담당 강사는 로그인한 사용자
-export function buildNewCourse(n: NewCourseDraft, id: string, teacher: string, now: Date = new Date()): CourseSummary {
+export function buildNewCourse(n: Omit<NewCourseDraft, 'pin'>, id: string, teacher: string, now: Date = new Date()): CourseSummary {
   // 과정 기간은 KST 날짜(src/lib/time.ts)
   const NOW = now.getTime();
   const st: CourseState = NOW < parseKst(n.start + 'T00:00') ? 'soon' : (NOW > parseKst(n.end + 'T23:59') ? 'done' : 'live');

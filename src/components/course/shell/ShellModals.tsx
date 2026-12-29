@@ -5,6 +5,7 @@
 import UploadModal from './UploadModal';
 import PrefsModal from './PrefsModal';
 import AskModal from './AskModal';
+import FilePreviewModal from './FilePreviewModal';
 
 export default function ShellModals() {
   return (
@@ -12,6 +13,7 @@ export default function ShellModals() {
       <UploadModal />
       <PrefsModal />
       <AskModal />
+      <FilePreviewModal />
     </>
   );
 }

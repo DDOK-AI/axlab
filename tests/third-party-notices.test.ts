@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { pruneUnreachable, prodReachable } from '../scripts/prod-tree.mjs';
 import { checkNotices, classify, obligationOf, platformFamily, readManifest } from '../scripts/third-party-notices.mjs';
 
 // THIRD_PARTY_NOTICES.md 가 지금 의존성(lock → node_modules, cli/python/uv.lock)과 맞는지.
@@ -66,4 +68,67 @@ test('서버 번들·Docker 이미지가 라이선스·고지·설정 예시를 
     expect(bundle).toContain(`'${f}'`);
     expect(docker).toContain(`/app/${f}`);
   }
+});
+
+describe('배포 트리 규칙(scripts/prod-tree.mjs) — 고지 목록과 Docker 이미지가 같은 규칙', () => {
+  // pnpm 꼴 가짜 트리: app → a(필수 dep b, 필수 peer c, 선택 peer p) · p 는 개발 의존성으로 설치돼 a 칸에 링크돼 있다
+  function fakeTree() {
+    const root = mkdtempSync(join(tmpdir(), 'axlab-prodtree-'));
+    const store = join(root, 'node_modules', '.pnpm');
+    const pkg = (id: string, name: string, json: Record<string, unknown> = {}) => {
+      const dir = join(store, id, 'node_modules', name);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, version: '1.0.0', ...json }));
+      return dir;
+    };
+    const link = (target: string, at: string) => {
+      mkdirSync(dirname(at), { recursive: true });
+      symlinkSync(target, at, 'junction');
+    };
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ dependencies: { a: '1' }, devDependencies: { '@x/p': '1' } }));
+    const a = pkg('a@1.0.0', 'a', { dependencies: { b: '1' }, peerDependencies: { c: '1', '@x/p': '1' }, peerDependenciesMeta: { '@x/p': { optional: true } } });
+    const b = pkg('b@1.0.0', 'b');
+    const c = pkg('c@1.0.0', 'c');
+    const p = pkg('@x+p@1.0.0', '@x/p', { dependencies: { q: '1' } });
+    const q = pkg('q@1.0.0', 'q');
+    link(b, join(store, 'a@1.0.0', 'node_modules', 'b'));
+    link(c, join(store, 'a@1.0.0', 'node_modules', 'c'));
+    link(p, join(store, 'a@1.0.0', 'node_modules', '@x', 'p'));
+    link(q, join(store, '@x+p@1.0.0', 'node_modules', 'q'));
+    link(a, join(root, 'node_modules', 'a'));
+    return { root, a, b, c, p, q, store };
+  }
+
+  test('선택 peer 와 그것으로만 닿는 패키지는 배포 트리 밖, 필수 dep·필수 peer 는 안', () => {
+    const t = fakeTree();
+    try {
+      const got = prodReachable(t.root) as Set<string>;
+      const real = (d: string) => realpathSync(d);
+      expect([...got].sort()).toEqual([real(t.a), real(t.b), real(t.c)].sort());
+    } finally {
+      rmSync(t.root, { recursive: true, force: true });
+    }
+  });
+
+  test('pruneUnreachable: 밖 패키지 칸과 그리로 가던 링크·빈 @범위 폴더를 지운다', () => {
+    const t = fakeTree();
+    try {
+      expect((pruneUnreachable(t.root) as string[]).sort()).toEqual(['@x+p@1.0.0', 'q@1.0.0']);
+      expect(existsSync(t.p)).toBe(false);
+      expect(existsSync(join(t.store, 'a@1.0.0', 'node_modules', '@x'))).toBe(false);
+      for (const d of [t.a, t.b, t.c]) expect(existsSync(join(d, 'package.json'))).toBe(true);
+    } finally {
+      rmSync(t.root, { recursive: true, force: true });
+    }
+  });
+
+  test('고지 목록에는 선택 peer·개발 도구가 없고, Docker 는 같은 규칙으로 지운 트리를 담는다', () => {
+    const m = readManifest(readFileSync(join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8'));
+    for (const name of ['@playwright/test@', 'playwright@', 'playwright-core@', 'vitest@', 'drizzle-kit@', 'typescript@', 'eslint@', 'vite@']) {
+      expect(m.npm.some((k: string) => k.startsWith(name))).toBe(false);
+    }
+    const docker = readFileSync(join(root, 'deploy/Dockerfile'), 'utf8');
+    expect(docker).toMatch(/pnpm prune --prod && node scripts\/prod-tree\.mjs --prune/);
+    expect(docker).toMatch(/COPY --from=prod-deps --chown=app:app \/app\/node_modules \.\/node_modules/);
+  });
 });

@@ -1,10 +1,18 @@
 'use client';
 
 // 원본: Main.dc.html 강의교안(PDF 영역) (612–643행) + renderVals slide/page*/follow*/share*
+// 판서(원본에 없음): 쪽 틀 안에 판서 층(InkLayer), 칸 위에 도구막대(InkToolbar) — 공유 판서 작성자는 공유 층, 학습자는 내 필기 층.
 import { useState, type CSSProperties } from 'react';
 import { useCourse, useCourseStore } from '@/lib/course/CourseStoreContext';
+import type { InkTool } from '@/lib/ink/strokes';
 import PdfPage from './PdfPage';
 import HtmlDeck from './HtmlDeck';
+import InkLayer from './ink/InkLayer';
+import InkToolbar, { INK_COLORS } from './ink/InkToolbar';
+import { clampSize, normalizeHex, pushRecent, styleKeyOf, type InkStyleKey } from '@/lib/ink/tool-style';
+import { useInkStyles } from './ink/useInkStyles';
+import { ReplayBar, ReplayOpen } from './ink/ReplayControls';
+import { useReplay } from './ink/useReplay';
 
 export default function SlidesPane({ style }: { style: CSSProperties }) {
   const store = useCourseStore();
@@ -28,6 +36,28 @@ export default function SlidesPane({ style }: { style: CSSProperties }) {
   const goInstructor = useCourse((s) => s.goInstructor);
   const toggleShare = useCourse((s) => s.toggleShare);
   const patch = useCourse((s) => s.patch);
+  const inkCanWrite = useCourse((s) => s.inkCanWrite);
+  // 판서 도구(null = 교안 조작) · 색 · 굵기 · 강사 판서 보기(학습자) — 쪽을 넘겨도 그대로
+  const [tool, setTool] = useState<InkTool | null>(null);
+  // 색·굵기는 도구마다(펜·형광펜·텍스트 — 직선·네모는 펜) 사람마다 이 브라우저에 기억(src/lib/ink/tool-style.ts).
+  // 서버 렌더와 첫 화면은 기본값, 붙은 뒤 저장값을 읽는다(하이드레이션 어긋남 없음).
+  const userId = useCourse((s) => s.chatSelfId);
+  const [styles, editStyles] = useInkStyles(userId);
+  const [lastKey, setLastKey] = useState<InkStyleKey>('pen');
+  const styleKey = styleKeyOf(tool) ?? lastKey;
+  const pickTool = (t: InkTool | null) => {
+    const k = styleKeyOf(t);
+    if (k) setLastKey(k);
+    setTool(t);
+  };
+  const setColor = (c: string) => { const v = normalizeHex(c); if (v) editStyles((s) => ({ ...s, [styleKey]: { ...s[styleKey], color: v } })); };
+  const setWidth = (w: number) => editStyles((s) => ({ ...s, [styleKey]: { ...s[styleKey], size: clampSize(styleKey, w) } }));
+  const addRecent = (c: string) => { if (!INK_COLORS.some((x) => x.c === c)) editStyles((s) => ({ ...s, recent: pushRecent(s.recent, c) })); };
+  const { color, size: width } = styles[styleKey];
+  const [showShared, setShowShared] = useState(true);
+  // 다시보기(교안 위에서 지금 쪽의 공유 판서 재생) — 쪽·교안이 바뀌면 그 쪽 것을 다시 받아 처음부터
+  const [replayOn, setReplayOn] = useState(false);
+  const [pdfMeasured, setPdfMeasured] = useState<{ url: string; r: [number, number] } | null>(null);
 
   const isStudent = !isStaff;
   const noDoc = !hasDoc;
@@ -53,6 +83,14 @@ export default function SlidesPane({ style }: { style: CSSProperties }) {
     if (!st.csSlide || st.csSlide.id !== docId) return;
     st.patch({ csSlide: Object.assign({}, st.csSlide, { pages: n }), page: p });
   };
+  // 판서 층: 강사·files/notice 보조강사 = 공유 판서, 학습자 = 내 필기, 그 밖의 스태프 = 보기만
+  const inkLayer = inkCanWrite ? 'shared' : 'mine';
+  const hasInkTools = inkCanWrite || isStudent;
+  const inkTool = hasInkTools && !replayOn ? tool : null;
+  const ratioNow = !htmlUrl && pdfMeasured && pdfMeasured.url === pdfUrl ? pdfMeasured.r : fallbackRatio;
+  const aspect = ratioNow[1] / ratioNow[0];
+  const replay = useReplay(courseId, page - 1, replayOn && canShow);
+  const ink = <InkLayer aspect={aspect} tool={inkTool} color={color} width={width} layer={inkLayer} showShared={isStaff || showShared} replay={replay} />;
   const pageLabel = page + ' / ' + pages;
   const pageAria = '교안 ' + page + '쪽';
   const isFirst = page <= 1;
@@ -79,10 +117,16 @@ export default function SlidesPane({ style }: { style: CSSProperties }) {
       )}
       {hasDoc && canShow && (
         <>
+          {hasInkTools && !replayOn && (
+            <InkToolbar layer={inkLayer} tool={inkTool} onTool={pickTool} styleKey={styleKey} color={color} onColor={setColor} width={width} onWidth={setWidth}
+              recent={styles.recent} onRecent={addRecent}
+              aspect={aspect} showShared={showShared} onShowShared={setShowShared} pager={hasPages} />
+          )}
+          {replay ? <ReplayBar session={replay} pager={hasPages} onClose={() => setReplayOn(false)} /> : <ReplayOpen pager={hasPages} onOpen={() => { setTool(null); setReplayOn(true); }} />}
           <div className="doc">
             {htmlUrl
-              ? <HtmlDeck url={htmlUrl} page={page} synced={hasPages} zoom={zoom} ratio={fallbackRatio} label={docName} onState={onDeckState} onPrev={prev} onNext={next} />
-              : <PdfPage url={pdfUrl} page={page} zoom={zoom} fallbackRatio={fallbackRatio} label={pageAria} onPages={onPages} onFail={onFail} />}
+              ? <HtmlDeck url={htmlUrl} page={page} synced={hasPages} zoom={zoom} ratio={fallbackRatio} label={docName} onState={onDeckState} onPrev={prev} onNext={next}>{ink}</HtmlDeck>
+              : <PdfPage url={pdfUrl} page={page} zoom={zoom} fallbackRatio={fallbackRatio} label={pageAria} onPages={onPages} onFail={onFail} onRatio={(r) => setPdfMeasured({ url: pdfUrl, r })}>{ink}</PdfPage>}
           </div>
           {hasPages && <div className="pager" role="group" aria-label="교안 쪽 이동">
             <button type="button" className="icon-btn tip" data-tip="첫 쪽으로" aria-label="첫 쪽으로" disabled={isFirst} onClick={goFirst}>

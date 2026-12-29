@@ -7,7 +7,8 @@ import prefixer from 'postcss-prefix-selector';
 
 const root = path.resolve(import.meta.dirname, '..');
 const srcDir = path.join(root, 'design/source');
-const outDir = path.join(root, 'src/styles/screens');
+// DESIGN_CSS_OUT: 다른 폴더에 뽑기(tests/ink-css.test.ts 가 생성 결과와 저장소 파일이 같은지 본다)
+const outDir = process.env.DESIGN_CSS_OUT ? path.resolve(process.env.DESIGN_CSS_OUT) : path.join(root, 'src/styles/screens');
 
 const SCREENS = { 'Login.dc.html': 'login', 'Courses.dc.html': 'courses', 'Main.dc.html': 'main' };
 
@@ -40,6 +41,37 @@ function dropShadowedDecls() {
   };
 }
 
+// 원본 디자인에는 있지만 이 제품에 없는 화면의 클래스 — 원본(design/source)은 그대로 두고 뽑을 때 뺀다.
+// main: AI 튜터(v1 범위 밖 — docs/design-notes.md "v1 범위 밖 — AI 튜터")의 떠 있는 버튼·대화 창·대화 목록·추천 질문·입력 중 표시.
+const DROP = {
+  main: { classes: ['fab', 'fab-panel', 'fab-head', 'av-ai', 'tsess', 'tsess-title', 'suggest', 'typing'], keyframes: ['blink'] },
+};
+
+function dropUnused(name) {
+  const d = DROP[name];
+  const classRe = d && new RegExp(`\\.(?:${d.classes.map((c) => c.replace(/-/g, '\\-')).join('|')})(?![\\w-])`);
+  return {
+    postcssPlugin: 'drop-unused',
+    OnceExit(root) {
+      if (!d) return;
+      const emptied = new Set();
+      root.walkRules((rule) => {
+        if (rule.parent?.type === 'atrule' && /keyframes$/.test(rule.parent.name)) return;
+        const keep = rule.selectors.filter((s) => !classRe.test(s));
+        if (!keep.length) {
+          if (rule.parent?.type === 'atrule') emptied.add(rule.parent);
+          rule.remove();
+        } else if (keep.length !== rule.selectors.length) rule.selectors = keep;
+      });
+      // 빼서 빈 @media 만 지운다(원본에 처음부터 빈 것은 그대로)
+      for (const at of emptied) if (!at.nodes.length) at.remove();
+      root.walkAtRules((at) => {
+        if (/keyframes$/.test(at.name) && d.keyframes.includes(at.params.trim())) at.remove();
+      });
+    },
+  };
+}
+
 fs.mkdirSync(outDir, { recursive: true });
 
 for (const [file, name] of Object.entries(SCREENS)) {
@@ -53,6 +85,7 @@ for (const [file, name] of Object.entries(SCREENS)) {
     // 글꼴은 전역 fonts.css 가 담당 — 디자인 도구의 /_blob 경로는 버린다
     { postcssPlugin: 'drop-font-face', AtRule: { 'font-face': (r) => r.remove() } },
     dropShadowedDecls(),
+    dropUnused(name),
     prefixer({
       prefix: scope,
       transform(prefix, selector, prefixed) {

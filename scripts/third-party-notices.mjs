@@ -4,9 +4,12 @@
 //   node scripts/third-party-notices.mjs --check  지금 lock 과 맞는지 확인(네트워크 없음) — 어긋나면 종료 코드 1
 //
 // 무엇을 담나
-// - npm: 운영(prod) 의존성 트리 — `pnpm licenses list --prod --json`(설치된 node_modules 기준). 서버 번들·Docker 이미지가 담는 범위의
-//   상한이다(번들은 Next standalone 추적 + esbuild 로 이보다 적게 담는다). OS·CPU 전용 바이너리 패키지(@esbuild/*, @img/sharp-* 등)는
-//   설치한 PC 마다 다르므로 "<계열>-*" 한 줄로 묶는다.
+// - npm: 배포 트리 — `pnpm licenses list --prod --json`(설치된 node_modules 기준) 중 scripts/prod-tree.mjs prodReachable 에 드는 것만.
+//   규칙: dependencies 에서 시작해 dependencies·optionalDependencies(설치된 것)·필수 peer 를 따라가고 **선택 peer 는 따라가지 않는다**
+//   (pnpm 이 lock 에 풀린 선택 peer — next → @playwright/test, better-auth → vitest·drizzle-kit — 을 --prod 에도 깔지만 앱은 읽지 않는다).
+//   Docker 이미지는 같은 규칙으로 지운 트리를 담는다(deploy/Dockerfile prod-deps: `pnpm prune --prod` + `prod-tree.mjs --prune`) — 이 목록 = 이미지의
+//   node_modules. 서버 번들(wheel)은 Next standalone 추적 + esbuild 로 이보다 적게 담는다(상한).
+//   OS·CPU 전용 바이너리 패키지(@esbuild/*, @img/sharp-* 등)는 설치한 PC 마다 다르므로 "<계열>-*" 한 줄로 묶는다.
 // - Python: `axlab[client]`·`axlab[server]` 가 설치하는 것 — cli/python/uv.lock 의 고정 버전(uv export). 라이선스 정보·원문은
 //   그 버전 wheel 의 METADATA·라이선스 파일에서(만들 때만 uv 캐시/PyPI 에서 받는다 — 확인 모드는 받지 않는다).
 // - 앱이 담는 글꼴·자산: IBM Plex(OFL), pdf.js 가 딸린 글꼴·wasm·cmap.
@@ -17,10 +20,11 @@
 // 의존성을 바꾸면(pnpm install / uv lock) 다시 만들어 함께 커밋한다(pnpm test·pytest 가 확인).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { prodReachable } from './prod-tree.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT = 'THIRD_PARTY_NOTICES.md';
@@ -92,13 +96,21 @@ function pnpmLicenses() {
   return JSON.parse(out);
 }
 
-/** 설치된 prod 의존성 → [{key, name, version, license, url, dir, platform}] (key 는 비교용 `이름@버전`, 플랫폼 패키지는 계열) */
+/** 설치된 prod 의존성 중 배포 트리(prodReachable)에 드는 것 → [{key, name, version, license, url, dir, platform}] (key 는 비교용 `이름@버전`, 플랫폼 패키지는 계열) */
 export function collectNpm() {
   const byKey = new Map();
+  const ships = prodReachable(ROOT);
   for (const [license, list] of Object.entries(pnpmLicenses())) {
     for (const p of list) {
       p.versions.forEach((version, i) => {
         const dir = p.paths[i] ?? p.paths[0];
+        let real = '';
+        try {
+          real = realpathSync(dir);
+        } catch {
+          // 설치돼 있지 않음
+        }
+        if (!ships.has(real)) return; // 선택 peer 로만 닿음 — 배포되지 않는다
         let pkg = {};
         try {
           pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
@@ -249,7 +261,9 @@ function collectAssets(npm) {
       },
     );
     if (existsSync(join(pdf.dir, 'wasm', 'quickjs-eval.wasm'))) {
-      out.push({ name: 'pdf.js QuickJS 실행기(quickjs-eval.wasm)', where: 'public/pdfjs/wasm/quickjs-eval.*', license: '알 수 없음(QuickJS 는 MIT 로 알려짐 — pdfjs-dist 에 원문 없음)', url: 'https://bellard.org/quickjs/', texts: [] });
+      // pdfjs-dist 패키지에는 이 원문이 없다 — pdf.js 저장소 external/quickjs/ 의 두 파일을 scripts/third-party-texts/quickjs/ 에 그대로 옮겨 뒀다.
+      const vend = (f) => ({ file: `pdf.js external/quickjs/${f}`, text: clean(readFileSync(join(ROOT, 'scripts', 'third-party-texts', 'quickjs', f), 'utf8')) });
+      out.push({ name: 'pdf.js QuickJS 실행기(quickjs-eval.wasm)', where: 'public/pdfjs/wasm/quickjs-eval.*', license: 'MIT (QuickJS — Fabrice Bellard·Charlie Gordon / pdf.js.quickjs — Mozilla Foundation)', url: 'https://bellard.org/quickjs/', texts: [vend('LICENSE_QUICKJS'), vend('LICENSE_PDFJS_QUICKJS')] });
     }
   }
   return out;
@@ -337,6 +351,9 @@ export function render({ npm, python, assets }) {
     const hits = [...new Set(p.textIds.flatMap((id) => COPYLEFT_TEXT.filter(([re]) => re.test(texts.get(id).text)).map(([, n]) => n)))];
     if (hits.length && classify(p.license) === 'permissive') p.textFlag = hits.join('·');
   }
+  // 라이선스를 알 수 없는 구성 요소가 남으면 고지가 불완전하다 — 만들지 않고 멈춘다(원문을 찾아 채운 뒤 다시)
+  const unknown = all.filter((p) => classify(p.license) === 'unknown');
+  if (unknown.length) throw new Error(`라이선스를 알 수 없는 구성 요소: ${unknown.map((p) => (p.eco === '자산' ? p.name : p.key)).join(', ')}`);
   const review = all.filter((p) => classify(p.license) !== 'permissive' || p.textFlag);
   const L = [];
   L.push('<!-- 이 파일은 node scripts/third-party-notices.mjs 가 만든다 — 손으로 고치지 말 것. 아래 목록은 lock 과 맞는지 확인(--check)에 쓴다. -->');
@@ -349,15 +366,17 @@ export function render({ npm, python, assets }) {
   L.push('AXLAB 은 Apache License 2.0 으로 배포됩니다(Copyright 2026 주식회사 똑똑한청년들 / DDOK Inc. — `LICENSE`, `NOTICE`).');
   L.push('AXLAB 과 함께 배포되거나 설치되는 서드파티 구성 요소와 그 라이선스는 아래와 같습니다. 각 구성 요소는 자기 라이선스를 따릅니다.');
   L.push('');
-  L.push(`- npm: 운영 의존성 ${npm.length}개(서버 번들·Docker 이미지가 담는 범위의 상한 — OS·CPU 전용 바이너리는 \`계열-*\` 로 묶음)`);
+  L.push(`- npm: 운영 의존성 ${npm.length}개(Docker 이미지의 node_modules 와 같은 배포 트리 — 선택 peer 로만 닿는 패키지는 빼고, 서버 번들은 이보다 적게 담음. OS·CPU 전용 바이너리는 \`계열-*\` 로 묶음)`);
   L.push(`- Python: \`axlab[client]\`·\`axlab[server]\` 가 설치하는 패키지 ${python.length}개(cli/python/uv.lock 고정 버전 — PyPI 에서 각자 설치됨)`);
   L.push(`- 앱에 든 글꼴·자산 ${assets.length}건`);
   L.push('');
-  L.push('## 검토가 필요한 라이선스');
+  L.push('## 조건이 붙은 라이선스와 지키는 방법');
+  L.push('');
+  L.push('모든 구성 요소의 라이선스가 확인돼 있습니다. 아래는 그중 고지 외에 조건이 붙는 것과 그 내용입니다. AXLAB 은 이들을 수정하지 않고 그대로 사용하며, 각 원문은 이 문서 끝에 실었습니다.');
   L.push('');
   if (!review.length) L.push('없음.');
   else {
-    L.push('| 구분 | 구성 요소 | 라이선스 | 분류 | 메모 |');
+    L.push('| 구분 | 구성 요소 | 라이선스 | 조건 유형 | 조건 |');
     L.push('|---|---|---|---|---|');
     for (const p of review) {
       const kind = p.textFlag ? `원문에 ${p.textFlag}` : { copyleft: 'copyleft', unknown: '알 수 없음', attention: '주의' }[classify(p.license)];

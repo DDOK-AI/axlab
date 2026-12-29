@@ -4,6 +4,8 @@ import { withTempDb } from './helpers/db';
 // API 라우트는 getViewerOrNull() 로 로그인한 사람을 읽는다 — 테스트는 아래 값을 그 사람으로 쓴다.
 let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
+const notify = vi.fn();
+vi.mock('@/server/course-frame', () => ({ notifyCourseChanged: (id: string) => notify(id) }));
 
 const tmp = withTempDb();
 afterAll(() => tmp.cleanup());
@@ -98,13 +100,18 @@ test('입장 비밀번호는 해시로 저장하고 GET 으로 돌려주지 않�
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '222333', password: '4321' } });
   const row = getDb().select().from(schema.courses).where(eq(schema.courses.id, c.id)).get()!;
-  expect(row.entryPasswordHash).toBeTruthy();
-  expect(row.entryPasswordHash).not.toContain('4321');
+  // 해시 모양(scrypt$<salt 16바이트 hex>$<32바이트 hex>) — 짧은 숫자가 무작위 hex 에 우연히 들어갈 수 있어 부분 문자열로는 보지 않는다
+  expect(row.entryPasswordHash).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+  expect(row.entryPasswordHash).not.toBe('4321');
   as('t1');
   const res = await oneRoute.GET(req(`/api/courses/${c.id}`), ctx(c.id));
   const text = await res.text();
-  expect(text).not.toContain('4321');
   expect(text).not.toContain(row.entryPasswordHash!);
+  // 응답의 어떤 값도 평문 비밀번호가 아니고, 비밀번호·해시 칸이 없다(id 같은 hex 에 우연히 숫자가 들어갈 수 있어 값 단위로 본다)
+  const values: unknown[] = [];
+  JSON.parse(text, (k, v) => (values.push(v), v));
+  expect(values).not.toContain('4321');
+  expect(text).not.toMatch(/"(entryPassword|entryPasswordHash|password)"/);
   expect(JSON.parse(text).course).toMatchObject({ pin: '222333', hasEntryPassword: true });
 });
 
@@ -125,7 +132,7 @@ test('입장 비밀번호 없이 PIN 만 저장하면 400 (함수·API)', async 
   const r = await oneRoute.PATCH(req(`/api/courses/${c.id}`, 'PATCH', { entry: { pin: '909090' } }), ctx(c.id));
   expect(r.status).toBe(400);
   expect(await r.json()).toEqual({ error: C.ENTRY_PASSWORD_REQUIRED });
-  expect(C.getCourseForViewer(c.id, 't1')?.course.pin).toBeNull();
+  expect(C.getCourseForViewer(c.id, 't1')?.course.pin).toMatch(/^\d{6}$/);
   const ok = await oneRoute.PATCH(req(`/api/courses/${c.id}`, 'PATCH', { entry: { pin: '909090', password: '1212' } }), ctx(c.id));
   expect(ok.status).toBe(200);
 });
@@ -293,9 +300,25 @@ test('PATCH: 기본 정보·기능·편집기 저장, 기능을 모두 끄거나
   expect(course).toMatchObject({ name: '새 이름', startDate: '2026-11-03', endDate: '2026-11-30', ide: 'vscode' });
   expect(course.features.quiz).toBe(false);
   expect(course.features.slides).toBe(true);
-  const allOff = { slides: false, practice: false, quiz: false, files: false, chat: false, tutor: false };
+  const allOff = { slides: false, practice: false, quiz: false, files: false, chat: false };
   expect((await oneRoute.PATCH(req(`/api/courses/${c.id}`, 'PATCH', { features: allOff }), ctx(c.id))).status).toBe(400);
   expect((await oneRoute.PATCH(req(`/api/courses/${c.id}`, 'PATCH', { entry: { pinEnabled: false, accountEnabled: false } }), ctx(c.id))).status).toBe(400);
+});
+
+test('PATCH: course 프레임이 달라지는 변경(실습 기능 켜기/끄기·IDE)만 앉은 자리에 다시 알린다', async () => {
+  const c = C.createCourse('t1', basic);
+  notify.mockClear();
+  await C.updateCourse(c.id, { features: { quiz: false } });
+  expect(notify).not.toHaveBeenCalled();
+  await C.updateCourse(c.id, { features: { practice: false } });
+  expect(notify).toHaveBeenLastCalledWith(c.id);
+  expect(notify).toHaveBeenCalledTimes(1);
+  await C.updateCourse(c.id, { features: { practice: false, chat: false } });
+  expect(notify).toHaveBeenCalledTimes(1);
+  await C.updateCourse(c.id, { features: { practice: true } });
+  expect(notify).toHaveBeenCalledTimes(2);
+  await C.updateCourse(c.id, { ide: 'vscode' });
+  expect(notify).toHaveBeenCalledTimes(3);
 });
 
 // ── 특성 고정(리팩터링 전후 같아야 한다) ─────────────────────────────────────
@@ -334,4 +357,44 @@ test('POST /api/courses 응답의 course 는 목록(GET)의 같은 과정 항목
   const listed = await (await listRoute.GET()).json();
   expect(body.course).toEqual(listed.courses.find((x: { id: string }) => x.id === body.course.id));
   expect(body.course).toMatchObject({ title: '모양 확인', teacher: '박강사', role: 'instructor', learners: 0, ide: 'Jupyter' });
+});
+
+// 없는 PIN 도 scrypt 를 한 번 돌려, 응답 시간으로 PIN 이 있는지 알 수 없게 한다(2026-11-08 보안 점검 — 예전엔 없는 PIN 이 즉시 403).
+test('PIN 입장: 없는 PIN·꺼진 PIN·틀린 비밀번호는 모두 같은 403 이고, 없는 PIN 도 해시 비용을 치른다', async () => {
+  const c = C.createCourse('t1', basic);
+  await C.updateCourse(c.id, { entry: { pin: '314159', password: '2468' } });
+  const fail = async (pin: string, pw: string) => {
+    const t = performance.now();
+    const err = (await C.joinByPin('s1', pin, pw, undefined, { ip: 'local', limiter: C.createJoinLimiter() }).catch((e: unknown) => e)) as { status?: number; message?: string };
+    return { ms: performance.now() - t, status: err.status, message: err.message };
+  };
+  const wrong = await fail('314159', '0000'); // 있는 PIN, 틀린 비밀번호
+  const missing = await fail('271828', '0000'); // 없는 PIN
+  expect(wrong.status).toBe(403);
+  expect(missing.status).toBe(403);
+  expect(missing.message).toBe(wrong.message);
+  // 꺼진 PIN
+  getDb().update(schema.courses).set({ pinEnabled: false }).where(eq(schema.courses.id, c.id)).run();
+  const off = await fail('314159', '2468');
+  expect(off.status).toBe(403);
+  expect(off.message).toBe(wrong.message);
+  // 없는 PIN 도 scrypt 한 번(수십 ms)은 쓴다 — 즉시 거절(수 ms 미만)이면 PIN 존재 여부가 시간으로 드러난다
+  const samples: number[] = [];
+  for (let i = 0; i < 3; i++) samples.push((await fail('271828', '0000')).ms);
+  expect(Math.min(...samples)).toBeGreaterThan(5);
+});
+
+test('만들기: PIN 을 비우면 6자리 무작위, 넣으면 그 번호, 잘못되거나 겹치면 400·409', () => {
+  const auto = C.createCourse('t1', { ...basic, name: '자동 PIN 과정' });
+  expect(auto.pin).toMatch(/^\d{6}$/);
+  const chosen = C.createCourse('t1', { ...basic, name: '지정 PIN 과정', pin: '246810' });
+  expect(chosen.pin).toBe('246810');
+  const blank = C.createCourse('t1', { ...basic, name: '빈칸 PIN 과정', pin: '' });
+  expect(blank.pin).toMatch(/^\d{6}$/);
+  expect(() => C.createCourse('t1', { ...basic, name: '겹침', pin: '246810' })).toThrowError(expect.objectContaining({ status: 409 }));
+  for (const bad of ['12345', '1234567', 'abcdef', 123456]) {
+    expect(() => C.createCourse('t1', { ...basic, name: '잘못된 PIN', pin: bad })).toThrowError(expect.objectContaining({ status: 400 }));
+  }
+  // 실패한 만들기는 과정을 남기지 않는다
+  expect(C.listCourses('t1').some((x) => x.title === '겹침' || x.title === '잘못된 PIN')).toBe(false);
 });

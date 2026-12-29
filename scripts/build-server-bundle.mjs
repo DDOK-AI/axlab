@@ -273,7 +273,8 @@ async function smoke() {
     const ver = await (await fetch(`${base}/api/version`)).json();
     if (ver.version !== version) throw new Error(`/api/version ${JSON.stringify(ver)}`);
     if (!output.includes(`curl -fsSL `) || !output.includes('/join | sh')) throw new Error('배너에 수강생 한 줄 명령이 없음');
-    if (!output.includes('★ 첫 설정') || !/설정 코드: [A-Z0-9-]+/.test(output)) throw new Error('배너에 첫 설정 안내(설정 코드)가 없음');
+    // 배너의 첫 설정 링크 http://localhost:<포트>/setup#code=<설정 코드> (코드는 어디서 열든 필요 — 2026-11-08)
+    if (!output.includes('★ 첫 설정') || !/\/setup#code=[A-Za-z0-9_-]+/.test(output)) throw new Error('배너에 첫 설정 링크(설정 코드)가 없음');
     log('기동 시험 통과: 배너(설정 코드·수강생 한 줄) · /setup 200 · /join · /api/version');
   } catch (e) {
     console.error(output);

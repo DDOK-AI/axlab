@@ -1,3 +1,4 @@
+import { auditBy } from '@/server/audit';
 import { pairSeat } from '@/server/devices';
 import { errorResponse, json, readJson, rejectCrossOrigin } from '@/server/http';
 import { clientIp } from '@/server/peer';
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   const body = await readJson(req);
   if (!body) return json({ error: 'Invalid body' }, 400);
   try {
-    const r = pairSeat(body.code, v.userId, body.courseId, { ip: clientIp(req.headers) });
+    const r = pairSeat(body.code, v.userId, body.courseId, { ip: clientIp(req.headers), by: auditBy(v, req.headers) });
     return json({ labId: r.labId, courseId: r.seat.courseId });
   } catch (e) {
     return errorResponse(e);

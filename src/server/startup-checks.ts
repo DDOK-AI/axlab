@@ -2,6 +2,7 @@ import { chmodSync, mkdirSync, statSync } from 'node:fs';
 import { dataDir } from './db';
 import { labModeFromEnv } from './lab-mode';
 import { setupCodeEnvUnusable } from './setup';
+import { TRUST_PROXY_HEADERS } from './peer';
 import { isAllowedOrigin } from './socket';
 
 // 시작할 때 배포 설정이 서로 맞는지 본다(프록시 뒤 운영에서 흔한 빠뜨림). 경고 문장 목록 — server.ts 가 출력한다.
@@ -25,6 +26,13 @@ export function deployWarnings(): string[] {
     // 실시간 소통 핸드셰이크가 공개 주소(https) 출처를 받는지 — 아니면 채팅이 연결되지 않는다
     const ok = isAllowedOrigin({ headers: { origin: pub.origin, host: pub.host } });
     if (!ok) out.push(`실시간 소통이 공개 주소 출처(${pub.origin})를 받지 않아요(http 만 허용) — 채팅이 연결되지 않습니다`);
+  }
+  // 신뢰할 프록시 헤더 — 정하지 않으면 cf-connecting-ip 를 먼저 믿어, Cloudflare 가 아닌 프록시 뒤에서는 위조로 IP 별 제한을 피할 수 있다
+  const trustHeader = env.AXLAB_TRUST_PROXY_HEADER?.trim().toLowerCase();
+  if (trustProxy && !trustHeader) {
+    out.push('AXLAB_TRUST_PROXY=true 인데 AXLAB_TRUST_PROXY_HEADER 가 비어 있어요 — 어느 헤더의 IP 를 믿을지 정해 주세요(Cloudflare 가 맨 앞이면 cf-connecting-ip, 그 밖의 프록시면 x-forwarded-for). 정하지 않으면 클라이언트가 cf-connecting-ip 를 위조해 로그인·입장 시도 제한을 피할 수 있어요');
+  } else if (trustHeader && !(TRUST_PROXY_HEADERS as readonly string[]).includes(trustHeader)) {
+    out.push(`AXLAB_TRUST_PROXY_HEADER(${trustHeader}) 는 cf-connecting-ip 또는 x-forwarded-for 만 쓸 수 있어요 — 무시하고 예전 순서(cf-connecting-ip → x-forwarded-for)를 씁니다`);
   }
   if (trustProxy && !pub) {
     out.push('AXLAB_TRUST_PROXY=true 인데 AXLAB_PUBLIC_URL 이 비어 있어요 — 프록시 뒤 https 접속이면 AXLAB_PUBLIC_URL=https://<도메인> 을 두세요(Secure 쿠키·실시간 소통 출처)');
@@ -97,4 +105,16 @@ export function plaintextNotice(env: NodeJS.ProcessEnv = process.env): string | 
   }
   if (https) return null;
   return '평문 http 예요 — 같은 Wi-Fi 의 누구나 강사 세션·실습 쿠키·자리 토큰을 엿보고 /join 스크립트를 바꿔칠 수 있어요. 믿을 수 있는(격리된) 망에서 쓰고, 가능하면 리버스 프록시 뒤 https(AXLAB_PUBLIC_URL)로 운영하세요';
+}
+
+/**
+ * 서버 포트를 열지 못했을 때 사람이 읽을 한 줄(그 밖의 오류는 null — 그대로 던진다).
+ * 이게 없으면 Node 스택이 두 번 찍히고 종료 코드가 0 이라 스크립트·설치 시험이 실패를 성공으로 봤다(2026-11-02 QA).
+ */
+export function listenErrorMessage(e: unknown, port: number): string | null {
+  const code = (e as NodeJS.ErrnoException | null)?.code;
+  if (code === 'EADDRINUSE') return `포트 ${port} 를 다른 프로그램이 쓰고 있어요 — 그 프로그램을 끄거나 server --port 4000 처럼 다른 포트로 실행하세요`;
+  if (code === 'EACCES') return `포트 ${port} 를 열 권한이 없어요 — 1024 이상의 포트(예: server --port 3000)로 실행하세요`;
+  if (code === 'EADDRNOTAVAIL') return `이 PC 에 없는 주소예요(HOST) — HOST 를 비우거나 0.0.0.0 으로 실행하세요`;
+  return null;
 }

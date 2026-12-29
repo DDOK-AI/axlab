@@ -46,6 +46,11 @@ const focusById = (id: string) => {
 // next: 로그인 뒤 돌아갈 같은 출처 경로(서버가 safeNextPath 로 검증해 넘긴다 — 예: 자리 페어링 /pair?code=…). 없으면 원래 행선지.
 // legal: axlab.yaml 의 약관·나이·운영자 정보·공지(서버가 정함 — src/server/config.ts publicLegal). 가입·외부 첫 로그인 동의 칸과 바닥글.
 // startSignup: /signup 으로 들어오면 계정 탭의 강사 가입 폼으로 바로 연다(가입이 열려 있을 때만).
+/** 입력 칸 Enter 가 로그인인가 — 한글 조합 중(isComposing)의 Enter 는 글자 확정이라 제외 */
+export function enterSubmits(e: { key: string; nativeEvent: { isComposing?: boolean } }, canLogin: boolean): boolean {
+  return e.key === 'Enter' && !e.nativeEvent.isComposing && canLogin;
+}
+
 export default function LoginScreen({ signupOpen = false, providers = [], authError = null, next = null, legal = {}, startSignup = false }: { signupOpen?: boolean; providers?: { id: string; name: string }[]; authError?: string | null; next?: string | null; legal?: PublicLegal; startSignup?: boolean }) {
   const openSignup = startSignup && signupOpen;
   const [mode, setMode] = useState<Mode>(authError || openSignup ? 'account' : 'pin');
@@ -207,6 +212,11 @@ export default function LoginScreen({ signupOpen = false, providers = [], authEr
     else toastMsg(r.error.status === 401 ? '아이디 또는 비밀번호를 확인해 주세요' : '로그인하지 못했어요. 잠시 후 다시 시도해 주세요');
   };
 
+  // 아이디·비밀번호 칸에서 Enter = 로그인(폼이 아니라 링크 단추라 기본 제출이 없다 — 2026-11-02 QA)
+  const onAccEnter = (e: { key: string; nativeEvent: { isComposing?: boolean }; preventDefault(): void }) => {
+    if (enterSubmits(e, canLogin)) void onAccGo(e);
+  };
+
   // 외부 로그인: 공급자 화면으로 이동 → 돌아오면 /courses. 실패하면 /login?error=코드.
   const onExternal = async (id: string) => {
     if (busy) return;
@@ -284,7 +294,7 @@ export default function LoginScreen({ signupOpen = false, providers = [], authEr
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <label htmlFor="lg-email" className="field-label">아이디</label>
-                <input id="lg-email" className={emailCls} type="text" autoComplete="username" placeholder="실명 또는 이메일" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={emailBad} />
+                <input id="lg-email" className={emailCls} type="text" autoComplete="username" placeholder="실명 또는 이메일" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={onAccEnter} aria-invalid={emailBad} />
                 {emailBad && (
                   <span role="alert" style={{ fontSize: 13, color: '#A12D17' }}>이메일로 입력했다면 형식을 확인해 주세요.</span>
                 )}
@@ -292,7 +302,7 @@ export default function LoginScreen({ signupOpen = false, providers = [], authEr
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <label htmlFor="lg-pw" className="field-label">비밀번호</label>
                 <div style={{ position: 'relative' }}>
-                  <input id="lg-pw" className="field" type={pwType} autoComplete="current-password" placeholder="비밀번호" value={pw} onChange={(e) => setPw(e.target.value)} style={{ paddingRight: 48 }} />
+                  <input id="lg-pw" className="field" type={pwType} autoComplete="current-password" placeholder="비밀번호" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={onAccEnter} style={{ paddingRight: 48 }} />
                   <button type="button" className="eye" onClick={togglePw} aria-label={pwToggleLabel} aria-pressed={pwShown}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                   </button>

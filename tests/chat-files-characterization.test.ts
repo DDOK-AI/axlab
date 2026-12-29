@@ -89,6 +89,9 @@ test('accessChannel·requireChatMember: 소속 아님 403, 없는 채널 404, �
     expect(chat.chatInit(cid, 's1').channels).toEqual([]);
     expect(chat.chatInit(cid, 't1').channels.length).toBeGreaterThan(0);
     const q = await countQueries(() => chat.accessChannel(pub.id, 'a1'));
+    // 소통 꺼짐에도 스태프 확인은 채널·소속 두 번 읽기로 끝난다
+    expect(q.result.m.role).toBe('assistant');
+    expect(q.queries).toBe(2);
   } finally {
     await C.updateCourse(cid, { features: { chat: true } });
   }
@@ -133,6 +136,12 @@ test('listFiles: 최신 순(같은 시각은 넣은 순서), 학습자는 남의
   expect(() => F.listFiles(fc, 't2')).toThrowError(expect.objectContaining({ status: 403 }));
   expect(ids.old).toBeTruthy();
   const q = await countQueries(() => F.listFiles(fc, 's1'));
+  // 목록은 파일 수와 상관없이 같은 횟수로 읽는다(올린 사람 이름을 파일마다 따로 읽지 않는다)
+  expect(q.result.files).toHaveLength(6);
+  for (let i = 0; i < 5; i++) addFile(fc, 's1', 'submit', `more${i}.txt`, 9000 + i);
+  const q2 = await countQueries(() => F.listFiles(fc, 's1'));
+  expect(q2.result.files).toHaveLength(11);
+  expect(q2.queries).toBe(q.queries);
 });
 
 test('첨부 공개 범위: 공개 채널 첨부는 소속 전원, DM 첨부는 두 참여자만, 첨부가 아니면 남의 submit 은 404', async () => {

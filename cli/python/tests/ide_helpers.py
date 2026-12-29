@@ -46,10 +46,10 @@ class FakeIde(ProcessIde):
 def tagged(tag: str) -> list[psutil.Process]:
     """tag 를 명령줄에 가진 살아 있는 가짜 IDE(경비 제외)"""
     out = []
-    for p in psutil.process_iter(["cmdline", "status"]):
+    for p in psutil.process_iter(["cmdline"]):  # status 는 맞는 것만 — Windows 는 프로세스마다 느려 이벤트 루프를 수 초씩 막는다
         try:
             cmd = p.info["cmdline"] or []
-            if tag in cmd and "axlab.client.ide_guard" not in cmd and p.info["status"] != psutil.STATUS_ZOMBIE:
+            if tag in cmd and "axlab.client.ide_guard" not in cmd and p.status() != psutil.STATUS_ZOMBIE:
                 out.append(p)
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
@@ -89,6 +89,6 @@ async def until(pred, timeout: float = 15.0, step: float = 0.05):
 def shim(dir_: Path, name: str, mode: str) -> Path:
     """PATH 에 둘 가짜 실행 파일(`code`·`code-server`) — fake_ide.py <mode> 로 넘긴다(POSIX)"""
     path = dir_ / name
-    path.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE}" {mode} "$@"\n')
+    path.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE}" {mode} "$@"\n', encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
     return path

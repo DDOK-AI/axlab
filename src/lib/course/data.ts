@@ -1,11 +1,12 @@
 // 과정 화면(Main) 초기값 + 순수 함수 (원본 Main.dc.html 상단 const)
 // 예시 데이터는 모두 비웠다(2026-10-30). 빈 배열/객체는 백엔드 API 응답으로 채울 자리다.
 import { kstHm, kstStamp, parseKst, toKstInput } from '@/lib/time';
+import { presetLabel } from './practice';
 import type {
-  Answers, AnswerValue, Assist, Channel, EnvRow, FeatureDef, FileItem, ImageOption, KeyId,
-  MdBlock, MdSeg, MentionOpt, MentionState, Message, MessageBase, MessageMap, OrIssue, PermKey, Person,
+  Answers, AnswerValue, Assist, Channel, FeatureDef, FileItem, KeyId, PresetOption,
+  MdBlock, MdSeg, MentionOpt, MentionState, Message, MessageBase, MessageMap, PermKey, Person,
   PersonId, QMedia, Question, Quiz, QuizGraded, QuizInfo, QuizInput, QuizLearner, QuizStatRow, QuizStats, QuizSub, RawMessage, Reactions, Reply,
-  Reveal, Slide, Student, TutorLog, TutorSession
+  Reveal, Slide, Student
 } from './types';
 
 // 교안 쪽 (서버가 PDF를 변환해 내려준다 — 지금은 비어 있다)
@@ -104,48 +105,28 @@ export const FEATURES: FeatureDef[] = [
   { id: 'practice', short: '실', label: '실습', desc: '학습 화면에 실습 환경(Jupyter·VS Code)을 열어요' },
   { id: 'quiz', short: '평', label: '평가', desc: '퀴즈를 만들고 응시해요' },
   { id: 'files', short: '자', label: '자료', desc: '파일을 올리고 내려받는 자료 메뉴' },
-  { id: 'chat', short: '소', label: '소통', desc: '채널과 DM으로 대화해요' },
-  { id: 'tutor', short: 'AI', label: 'AI 튜터', desc: 'AI 챗' }
+  { id: 'chat', short: '소', label: '소통', desc: '채널과 DM으로 대화해요' }
 ];
 export const PERM_LABEL: Record<PermKey, string> = { quiz: '퀴즈 관리', files: '교안·자료 업로드', students: '교육생 관리', notice: '공지 작성' };
 export const CS_ASSIST: Assist[] = [];
 export const CS_STUDENTS: Student[] = [];
 // 실습 환경 = 편집기 + 이미지를 한 번에 고른다
-export const IMAGE_OPTIONS: ImageOption[] = [
-  { v: 'jupyter-data', ide: 'jupyter', t: 'Jupyter · Python 3.11 데이터 분석', pkgs: 'pandas 2.2 · numpy 2.0 · matplotlib 3.9 · seaborn 0.13' },
-  { v: 'jupyter-ml', ide: 'jupyter', t: 'Jupyter · Python 3.11 머신러닝', pkgs: 'scikit-learn 1.5 · pandas 2.2 · numpy 2.0 · matplotlib 3.9' },
-  { v: 'jupyter-base', ide: 'jupyter', t: 'Jupyter · Python 3.11 기본', pkgs: 'pip · ipykernel' },
-  { v: 'vscode-web', ide: 'vscode', t: 'VS Code · Python 3.11 웹 크롤링', pkgs: 'requests · beautifulsoup4 · selenium' },
-  { v: 'vscode-base', ide: 'vscode', t: 'VS Code · Python 3.11 기본', pkgs: 'pip · ruff · pytest' }
+// 실습 패키지 묶음 — 표기는 실제 고정 버전(src/lib/course/practice.ts, plan Global Constraints)
+export const IMAGE_OPTIONS: PresetOption[] = [
+  { v: 'data', t: '데이터 분석', pkgs: presetLabel('data') },
+  { v: 'ml', t: '머신러닝', pkgs: presetLabel('ml') },
+  { v: 'web', t: '웹 크롤링', pkgs: presetLabel('web') },
+  { v: 'base', t: '기본 (커널만)', pkgs: presetLabel('base') },
+  { v: 'none', t: '설치 안 함', pkgs: presetLabel('none') }
 ];
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // 초기 비밀번호는 강사가 직접 정한다(자동 생성 없음) — 최소 길이만 둔다
 export const MIN_PW = 6;
-// 이미 다른 과정에서 쓰고 있는 PIN (중복 확인용 — 서버가 확인해야 한다)
-export const TAKEN_PINS: string[] = [];
-export function genPin(used: string[]): string {
-  let p: string;
-  do { p = String(Math.floor(100000 + Math.random() * 900000)); } while (used.indexOf(p) >= 0);
-  used.push(p);
-  return p;
-}
 
-// ----- AI 튜터 -----
+// ----- 환경 변수·학습자 키 -----
 // .env 안내 (학습자 실습 환경 프로젝트 폴더에 .env로 만들어진다)
 export const ENV_SAMPLE = '# 학습자 실습 환경의 프로젝트 폴더에 .env 파일로 만들어져요\n# 이름=값 형식으로 한 줄에 하나씩 적어요\n';
-export const ENV_ROWS: EnvRow[] = [];
-export const ENV_RESERVED = ['PATH', 'HOME', 'USER', 'SHELL', 'PWD', 'LANG', 'PYTHONPATH', 'JUPYTER_TOKEN', 'OPENROUTER_API_KEY'];
 // 학습자별 OpenRouter 키 발급 현황 (서버에서 받는다)
-export const OR_ISSUED: Record<string, OrIssue> = {};
-// 강사용: 학습자 AI 튜터 대화 기록 (서버에서 받는다)
-export const TUTOR_LOGS: TutorLog[] = [];
-export const TUTOR_SESSIONS: TutorSession[] = [];
-export const TUTOR_SUGGEST: string[] = [];
-// AI 튜터 서버가 붙기 전 자리표시 답변 (원본의 기본 답변 문구)
-export function tutorReply(q: string): string {
-  void q;
-  return '[AI 튜터 답변 영역 — 실제 서비스에서는 모델 응답이 표시돼요]';
-}
 
 export const ZOOMS = [0.75, 1, 1.25, 1.5, 2];
 export const EMOJIS = ['👍', '❤️', '😂', '🎉', '👀', '🙏', '🔥', '✅', '👏', '🙌', '💯', '🤔', '😮', '😢', '😅', '😊', '😍', '🥳', '😎', '🙂', '😭', '🤯', '😴', '🫡', '💪', '👌', '✌️', '🤝', '👋', '☝️', '💡', '📌', '📎', '📝', '⏰', '🚀', '⭐', '❓', '❗', '⚠️', '🐛', '☕'];
@@ -299,21 +280,11 @@ export function isComposing(e: { isComposing?: boolean; nativeEvent?: { isCompos
 // 2026.10.28 15:00:00 형식 시각
 export function stamp(): string { return kstStamp(Date.now()); }
 
-// OpenRouter 학습자 키 끝 4자리 (프로토타입용)
-export function gen4(): string {
-  const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-  let o = '';
-  for (let i = 0; i < 4; i++) o += c.charAt(Math.floor(Math.random() * c.length));
-  return o;
-}
-
 // 관리 키 카드 정의 (renderVals keyV)
-export const KEY_CARDS: Record<KeyId, { label: string; pattern: RegExp; removeText: string }> = {
-  runpod: { label: 'RunPod 관리 키', pattern: /^[A-Za-z0-9_-]{16,}$/, removeText: '삭제하면 새 실습 환경을 만들 수 없어요. 이미 켜진 환경은 그대로예요.' },
-  openrouter: { label: 'OpenRouter 관리 키', pattern: /^sk-or-[A-Za-z0-9_-]{12,}$/, removeText: '삭제하면 학습자 키를 새로 발급하거나 회수할 수 없어요. 이미 발급한 키는 그대로 쓸 수 있어요.' }
+export const KEY_CARDS: Record<KeyId, { label: string; removeText: string }> = {
+  runpod: { label: 'RunPod 관리 키', removeText: '삭제하면 RunPod 실습 환경을 새로 열 수 없어요. 켜진 실습 환경이 있으면 먼저 모두 정지해야 지울 수 있어요.' },
+  openrouter: { label: 'OpenRouter 관리 키', removeText: '이미 발급한 학습자 키는 그대로 쓸 수 있어요. 하지만 관리 키를 다시 저장하기 전에는 새로 발급하거나 회수할 수 없어요.' }
 };
-// AI 튜터 API 키 형식 (renderVals aiV.runTest)
-export const AI_KEY_RE = /^sk-[A-Za-z0-9_-]{16,}$/;
 
 // @ 멘션 후보 (renderVals mentionOpts — 원본 식 그대로, 사람 목록은 selectPeople로 만든다)
 export function mentionOptions(mention: MentionState | null | undefined, myId: PersonId, people: Record<PersonId, Person>): MentionOpt[] {

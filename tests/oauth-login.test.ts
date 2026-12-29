@@ -76,6 +76,13 @@ test('새 이메일의 외부 로그인 → 계정이 생기고 accountKind 는 
   const again = await externalLogin();
   expect(again.headers.get('location')).toBe('/courses');
   expect(usersWithEmail('new@example.com')).toHaveLength(1);
+  // 감사: 첫 로그인은 auth.external_first_login + auth.login, 다시 들어오면 auth.login 만(서버 범위 — 과정 없음)
+  const { sql } = await import('drizzle-orm');
+  const audit = getDb().select().from(schema.auditEvents).orderBy(sql`rowid`).all().filter((r) => r.targetId === u.id);
+  expect(audit.map((r) => r.action)).toEqual(['auth.external_first_login', 'auth.login', 'auth.login']);
+  expect(audit[0]).toMatchObject({ actorUserId: u.id, actorLabel: '새사람', actorKind: 'learner', courseId: null });
+  expect(JSON.parse(audit[0].meta!)).toEqual({ provider: 'fake' });
+  expect(JSON.parse(audit[1].meta!)).toEqual({ method: 'external' });
 });
 
 test('명단 계정과 이메일이 같은 외부 로그인 → 연결하지 않고 account_not_linked 로 실패', async () => {

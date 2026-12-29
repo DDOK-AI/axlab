@@ -1,0 +1,5 @@
+/* 손으로 관리하는 로그인 화면 CSS — 자동 생성 아님(scripts/extract-design.mjs 는 screens/{login,courses,main}.css 만 쓴다).
+   외부 로그인 버튼(.btn-secondary)은 원본 디자인(design/source/Login.dc.html)에 없어 여기 둔다.
+   src/app/layout.tsx 에서 screens/login.css 다음에 불러온다. :not(:disabled) — 비활성 버튼은 login.css 의 .btn:disabled 회색을 따른다. */
+.s-login .btn.btn-secondary:not(:disabled){background:#fff;color:#16181D;border-color:#D5D8DE}
+.s-login .btn.btn-secondary:not(:disabled):hover{background:#F6F7F9}

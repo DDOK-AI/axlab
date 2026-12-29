@@ -26,8 +26,6 @@
 .s-login .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;padding:0 16px;border-radius:8px;border:1px solid #16181D;background:#16181D;color:#fff;font-size:15px;font-weight:600;text-decoration:none}
 .s-login a.btn,.s-login a.btn:hover{color:#fff}
 .s-login .btn:hover{background:#2C2F36}
-.s-login .btn.btn-secondary{background:#fff;color:#16181D;border-color:#D5D8DE}
-.s-login .btn.btn-secondary:hover{background:#F6F7F9}
 .s-login .btn:disabled{background:#D5D8DE;border-color:#D5D8DE;cursor:default}
 .s-login .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:6px;background:transparent;color:#5A606C;display:grid;place-items:center}
 .s-login .eye:hover{background:#F1F2F5;color:#16181D}

@@ -5,6 +5,7 @@ import { api, sendFile as sendFileRaw, type ApiResult } from '@/lib/api';
 import type { ChatClient } from '@/lib/socket-client';
 import type { CsSlide, FileItem, KeyId } from '../types';
 import type { CourseProps, CourseStore, CreateCourseStoreOpts, FileListLike } from '../store';
+import { createInkRuntime, type InkRuntime } from './ink';
 
 // 원본 this._tick 등 타이머(dispose 가 모두 정리한다)
 export interface Timers {
@@ -12,9 +13,6 @@ export interface Timers {
   // 응시 답 임시 저장 대기(답을 바꾼 뒤 1초)
   draftT: ReturnType<typeof setTimeout> | undefined;
   toastT: ReturnType<typeof setTimeout> | undefined;
-  tutorT: ReturnType<typeof setTimeout> | undefined;
-  jobT: ReturnType<typeof setInterval> | undefined;
-  aiT: ReturnType<typeof setTimeout> | undefined;
   kT: Partial<Record<KeyId, ReturnType<typeof setTimeout>>>;
   dragCleanup: (() => void) | null;
 }
@@ -27,6 +25,8 @@ export interface StoreCtx {
   tm: Timers;
   // 소통 소켓(connectChat 이 연다, dispose 가 닫는다)
   sock: { client: ChatClient | null };
+  // 판서 실행 상태(진행 중 획 모음·보내는 획 id — 스토어 상태 밖)
+  ink: InkRuntime;
   // 자료·교안 API (/api/courses/<id>/files…, /slides)
   courseUrl: string;
   filesUrl: (rest?: string) => string;
@@ -46,8 +46,9 @@ export function createCtx(
     get,
     opts,
     props,
-    tm: { tick: null, draftT: undefined, toastT: undefined, tutorT: undefined, jobT: undefined, aiT: undefined, kT: {}, dragCleanup: null },
+    tm: { tick: null, draftT: undefined, toastT: undefined, kT: {}, dragCleanup: null },
     sock: { client: null },
+    ink: createInkRuntime(),
     courseUrl,
     filesUrl: (rest = '') => courseUrl + '/files' + rest,
     slidesUrl: () => courseUrl + '/slides',

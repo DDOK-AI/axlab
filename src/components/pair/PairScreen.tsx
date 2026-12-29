@@ -12,6 +12,8 @@ import { SEAT_REMOTE_ACCESS_NOTICE } from '@/lib/seats';
 export type PairCourse = { id: string; title: string };
 export type PairDevice = { name: string; hostname: string; os: string; seatedElsewhere: boolean };
 
+// 자리 이름·PC 이름은 그 프로그램이 스스로 알린 값이라 남이 같은 이름으로 꾸밀 수 있다 — 내가 연 PC 인지 확인하게 한다(2026-11-08 보안 점검).
+export const PAIR_TRUST_NOTE = '이 이름은 그 PC 가 스스로 알린 값이에요. 내가 직접 연 자리 프로그램이 맞을 때만 연결하세요 — 연결하면 이 과정의 환경 변수와 내 API 키가 이 PC 로 전달돼요.';
 const NO_COURSE_HINT = '아직 들어간 과정이 없어요. 강사가 알려 준 PIN 으로 먼저 입장하거나, 강사에게 명단 추가를 부탁해 주세요.';
 
 export default function PairScreen(p: {
@@ -72,6 +74,7 @@ export default function PairScreen(p: {
           {(p.device.hostname || p.device.os) && (
             <span className="muted mono" style={{ fontSize: 13 }}>{[p.device.hostname, p.device.os].filter(Boolean).join(' · ')}</span>
           )}
+          <span className="muted" style={{ fontSize: 13, lineHeight: 1.5 }}>{PAIR_TRUST_NOTE}</span>
         </div>
         {p.courses.length === 0 ? (
           <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{NO_COURSE_HINT}</p>

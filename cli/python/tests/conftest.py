@@ -76,6 +76,14 @@ class FakeServer:
         self.pair_code_bodies: list = []
         self.url = ""
         self.redirect_tunnel_to: Optional[str] = None
+        # 착석 직후 보내는 course 프레임(real hub 처럼). None 이면 안 보낸다
+        self.course: Optional[dict] = {"env": {}, "materials": None, "practice": None}
+        # GET /api/seat/materials — (bytes, sha256 머리글) 또는 None(404)
+        self.materials: Optional[bytes] = None
+        self.materials_status = 200
+        self.materials_requests: list[web.Request] = []
+        self.materials_gate: Optional[asyncio.Event] = None  # 있으면 앞 절반을 보낸 뒤 이 이벤트까지 멈춘다(받는 중 취소 시험)
+        self.materials_fail: int = 0  # 이만큼 503 을 먼저 돌려준다(다시 해 보기 시험)
 
     def app(self) -> web.Application:
         app = web.Application()
@@ -84,7 +92,30 @@ class FakeServer:
         app.router.add_post("/api/devices/pair-code", self.h_pair_code)
         app.router.add_post("/api/devices/leave", self.h_leave)
         app.router.add_get("/tunnel", self.h_tunnel)
+        app.router.add_get("/api/seat/materials", self.h_materials)
         return app
+
+    async def h_materials(self, req: web.Request) -> web.StreamResponse:
+        self.materials_requests.append(req)
+        if not self._device(req):
+            return web.json_response({"error": "Unauthorized"}, status=401)
+        if self.materials is None:
+            return web.json_response({"error": "none"}, status=404)
+        if self.materials_status != 200:
+            return web.json_response({"error": "x"}, status=self.materials_status)
+        if self.materials_fail > 0:
+            self.materials_fail -= 1
+            return web.json_response({"error": "busy"}, status=503)
+        if self.materials_gate is not None:
+            r = web.StreamResponse(headers={"Content-Type": "application/gzip", "Content-Length": str(len(self.materials))})
+            await r.prepare(req)
+            half = len(self.materials) // 2
+            await r.write(self.materials[:half])
+            await self.materials_gate.wait()
+            await r.write(self.materials[half:])
+            await r.write_eof()
+            return r
+        return web.Response(body=self.materials, content_type="application/gzip")
 
     def _device(self, req: web.Request) -> Optional[Device]:
         h = req.headers.get("Authorization", "")
@@ -132,6 +163,8 @@ class FakeServer:
             await conn.send({"t": "cfg", "labOrigin": self.cfg["labOrigin"], "ide": self.cfg["ide"], "protocol": p.PROTOCOL_VERSION})
         if self.send_seat:
             await conn.send({"t": "seat", "seat": self.seat})
+            if self.seat is not None and self.course is not None:
+                await conn.send({"t": "course", **self.course})
         await self.conns.put(conn)
         async for msg in ws:
             if msg.type == aiohttp.WSMsgType.TEXT:
@@ -220,7 +253,7 @@ class FakeIde:
         return web.json_response({"raw": req.raw_path})
 
     async def h_ws(self, req: web.Request) -> web.WebSocketResponse:
-        ws = web.WebSocketResponse(protocols=["v1.kernel.websocket.jupyter.org"], max_msg_size=p.MAX_FRAME_BYTES)
+        ws = web.WebSocketResponse(protocols=["v1.kernel.websocket.jupyter.org"], max_msg_size=p.MAX_WS_MESSAGE_BYTES)
         await ws.prepare(req)
         self.seen_auth.append(req.headers.get("Authorization"))
         async for msg in ws:

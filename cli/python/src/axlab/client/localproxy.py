@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any, Optional, Protocol
 import aiohttp
 from yarl import URL
 
-from .protocol import CHUNK_BYTES, MAX_FRAME_BYTES, MAX_STREAMS, FrameHeaders
+from .protocol import CHUNK_BYTES, MAX_STREAMS, MAX_WS_MESSAGE_BYTES, FrameHeaders
 from .proxy_headers import BodyGuard, SecretInBody, frame_headers_to_request, merge_cookies, response_headers  # noqa: F401 — 다시 내보냄
 from .proxy_headers import HOP_BY_HOP, WS_HANDSHAKE  # noqa: F401
 
@@ -89,6 +89,9 @@ class IdeProvider(Protocol):
     async def on_seat(self, seat: Optional[dict[str, str]]) -> None:
         """착석 바뀜. None 이면 아무도 앉아 있지 않다."""
 
+    async def on_course(self, frame: dict[str, Any]) -> None:
+        """course 프레임(지금 앉은 사람 몫 — 늘 seat 다음에 온다). env 에 비밀값이 있다."""
+
 
 class StaticIde:
     """이미 떠 있는 로컬 서버 하나로 보내는 최소 어댑터(`--ide-port`, 테스트). Task 6 의 IDE 어댑터가 이 자리를 대신한다."""
@@ -111,6 +114,9 @@ class StaticIde:
     async def on_seat(self, seat: Optional[dict[str, str]]) -> None:
         self.seat = seat
 
+    async def on_course(self, frame: dict[str, Any]) -> None:
+        pass  # 이미 떠 있는 IDE 로만 보낸다 — 사람 폴더·.env 없음
+
 
 # ── 스트림 ─────────────────────────────────────────────────────────────────
 
@@ -131,6 +137,10 @@ class Stream:
         self.unconsumed = 0  # 받았지만 목적지에 아직 안 쓴 바이트(창 위반 검사)
         self.pending_credit = 0  # 목적지에 썼지만 아직 credit 으로 안 돌려준 바이트
         self.next_text = False
+        self.next_more = False  # ws: 다음 프레임 뒤에 같은 메시지의 조각이 더 온다
+        self.parts: list[bytes] = []  # ws: 받는 중인 조각 메시지
+        self.parts_text = False
+        self.parts_bytes = 0
         self.accepted = False  # ws: 로컬 연결 수락(res 101)을 보냈다
         self.remote_closed = False  # server 가 err·ws-close 로 끝냈다(되돌려 보내지 않는다)
         self.remote_close_code: Optional[int] = None
@@ -288,7 +298,7 @@ class LocalProxy:
                 protocols=protos,
                 autoping=True,
                 compress=0,  # 루프백에서 압축은 CPU 낭비
-                max_msg_size=MAX_FRAME_BYTES - 4,  # 메시지 하나 = 터널 프레임 하나
+                max_msg_size=MAX_WS_MESSAGE_BYTES,  # 프레임보다 큰 메시지는 조각으로(Link.send_message)
                 decode_text=False,
             )
         except aiohttp.WSServerHandshakeError as e:
@@ -320,7 +330,7 @@ class LocalProxy:
             await link.wait_window(s, 1)
             msg = await local.receive()
             if msg.type in (aiohttp.WSMsgType.TEXT, aiohttp.WSMsgType.BINARY):
-                await link.send_body(s, msg.data, text=msg.type == aiohttp.WSMsgType.TEXT)
+                await link.send_message(s, msg.data, text=msg.type == aiohttp.WSMsgType.TEXT)
                 continue
             if msg.type == aiohttp.WSMsgType.ERROR:
                 code = 1009 if isinstance(msg.data, aiohttp.WebSocketError) and msg.data.code == 1009 else 1011
@@ -338,6 +348,7 @@ class LocalProxy:
             if isinstance(item, int):  # server 의 ws-close
                 await local.close(code=sendable_close(item))
                 return
-            payload, text = item
+            payload, text, owed = item  # owed: 아직 credit 으로 안 돌려준 바이트(조각으로 온 메시지는 0)
             await local.send_frame(payload, aiohttp.WSMsgType.TEXT if text else aiohttp.WSMsgType.BINARY)
-            link.consumed(s, len(payload))
+            if owed:
+                link.consumed(s, owed)

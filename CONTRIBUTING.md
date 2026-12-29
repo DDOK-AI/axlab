@@ -31,7 +31,10 @@ pnpm dev                            # http://localhost:3000 — 처음이면 /se
 pnpm test                                   # TypeScript(vitest)
 pnpm lint
 cd cli/python && uv run --extra client pytest -q   # Python client·설치 실행기
+pnpm e2e                                    # 브라우저 스모크(Playwright — 처음 한 번 pnpm exec playwright install chromium)
 ```
+
+`pnpm e2e` 는 빈 임시 데이터 폴더로 운영 빌드(`.next/e2e`)를 `127.0.0.1:39170` 에 띄워 강사·수강생 두 브라우저로 첫 설정 → 교안·판서 → PIN 입장 → 퀴즈 제출을 지나고, 끝나면 폴더를 지웁니다(`e2e/serve.mjs`, `E2E_PORT` 로 포트 바꾸기). 같은 폴더에서 `pnpm dev` 가 돌아도 됩니다.
 
 - 리팩토링은 동작을 고정하는 테스트를 먼저 씁니다.
 - 의존성은 정확한 버전으로 고정하고, 바꾸면 `node scripts/third-party-notices.mjs` 로 `THIRD_PARTY_NOTICES.md` 를 다시 만들어 같은 커밋에 넣습니다(테스트가 lock 과 맞는지 확인). 올라온 지 14일이 안 된 버전은 pnpm 이 고르지 않습니다(`pnpm-workspace.yaml` `minimumReleaseAge`).
@@ -48,9 +51,8 @@ cd cli/python && uv run --extra client pytest -q   # Python client·설치 실�
 | `drizzle/` | SQLite 마이그레이션(앞으로만) |
 | `cli/python/` | PyPI `axlab` — 실행기·수강생 client(터널·로컬 IDE 중계) |
 | `cli/python-server/` | PyPI `axlab-server` — OS·아키텍처별 서버 번들 wheel |
-| `design/source/` | 원본 화면 디자인 — `pnpm design:css` 가 `src/styles/screens/*.css` 를 만든다 |
 | `docs/okf/` | 설계·운영 지식 문서([index](docs/okf/index.md)): 아키텍처, 인증·접근, 보안 통제, 운영, 결정, 알려진 제약 |
-| `deploy/` | Dockerfile·compose 예시 |
+| `deploy/` | Dockerfile·compose 예시, RunPod 실습 이미지 빌드 소스 |
 
 모듈 경계·버전·라이선스 규칙: [`docs/okf/engineering-practices.md`](docs/okf/engineering-practices.md).
 

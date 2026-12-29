@@ -7,6 +7,7 @@ import { deployErrors, deployWarnings, plaintextNotice, secureDataDir } from '@/
 afterEach(() => {
   delete process.env.AXLAB_PUBLIC_URL;
   delete process.env.AXLAB_TRUST_PROXY;
+  delete process.env.AXLAB_TRUST_PROXY_HEADER;
   delete process.env.AXLAB_LAB_DOMAIN;
   delete process.env.AXLAB_LAB_PORT_RANGE;
   delete process.env.PORT;
@@ -16,6 +17,7 @@ test('교육장 LAN(설정 없음)·프록시 뒤 제대로 된 설정이면 경
   expect(deployWarnings()).toEqual([]);
   process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
   process.env.AXLAB_TRUST_PROXY = 'true';
+  process.env.AXLAB_TRUST_PROXY_HEADER = 'x-forwarded-for';
   process.env.AXLAB_LAB_DOMAIN = 'lab.example.com';
   expect(deployWarnings()).toEqual([]);
   process.env.AXLAB_PUBLIC_URL = 'http://10.0.0.5:3000';
@@ -155,4 +157,26 @@ describe.skipIf(process.platform === 'win32')('데이터 폴더 권한(secureDat
     expect(secureDataDir(dir, { platform: 'win32' })).toEqual({});
     expect(mode(dir)).toBe(0o777);
   });
+});
+
+test('포트를 열지 못한 오류는 한 줄 안내(사용 중·권한·없는 주소), 그 밖은 null(QA 2026-11-02)', async () => {
+  const { listenErrorMessage } = await import('@/server/startup-checks');
+  expect(listenErrorMessage(Object.assign(new Error('x'), { code: 'EADDRINUSE' }), 3000)).toMatch(/포트 3000 를 다른 프로그램이 쓰고 있어요.*--port 4000/);
+  expect(listenErrorMessage(Object.assign(new Error('x'), { code: 'EACCES' }), 80)).toMatch(/포트 80 를 열 권한이 없어요/);
+  expect(listenErrorMessage(Object.assign(new Error('x'), { code: 'EADDRNOTAVAIL' }), 3000)).toMatch(/HOST/);
+  expect(listenErrorMessage(new Error('other'), 3000)).toBeNull();
+  expect(listenErrorMessage(null, 3000)).toBeNull();
+});
+
+test('프록시 신뢰인데 신뢰할 헤더를 안 정했거나 잘못 정하면 경고, 제대로 정하면 경고 없음', () => {
+  process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+  process.env.AXLAB_LAB_DOMAIN = 'lab.example.com';
+  process.env.AXLAB_TRUST_PROXY = 'true';
+  expect(deployWarnings().join('\n')).toContain('AXLAB_TRUST_PROXY_HEADER 가 비어');
+  process.env.AXLAB_TRUST_PROXY_HEADER = 'x-real-ip';
+  expect(deployWarnings().join('\n')).toContain('cf-connecting-ip 또는 x-forwarded-for 만');
+  for (const ok of ['cf-connecting-ip', 'X-Forwarded-For']) {
+    process.env.AXLAB_TRUST_PROXY_HEADER = ok;
+    expect(deployWarnings()).toEqual([]);
+  }
 });

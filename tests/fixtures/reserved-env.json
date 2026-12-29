@@ -1,0 +1,72 @@
+{
+  "_comment": "과정 환경 변수 예약 이름 — 서버 RESERVED_ENV·RESERVED_ENV_PREFIXES(src/lib/course/env.ts)와 client _BLOCKED·_BLOCKED_PREFIXES(cli/python/src/axlab/client/course_apply.py)가 이 목록과 같아야 한다(tests/course-env.test.ts·cli/python/tests/test_course_apply.py). client 는 서버가 직접 넣는 serverInjected 만 막지 않는다. 서버는 예약 이름을 저장 단계에서 거부하므로 client 에서 조용히 빠지는 이름이 없다.",
+  "names": [
+    "ALLUSERSPROFILE",
+    "APPDATA",
+    "COMMONPROGRAMFILES",
+    "COMMONPROGRAMFILES(X86)",
+    "COMMONPROGRAMW6432",
+    "COMPUTERNAME",
+    "COMSPEC",
+    "CS_TRUSTED_ORIGINS",
+    "HASHED_PASSWORD",
+    "HISTFILE",
+    "HOME",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "IPYTHONDIR",
+    "LANG",
+    "LOCALAPPDATA",
+    "LOGNAME",
+    "NODE_OPTIONS",
+    "NUMBER_OF_PROCESSORS",
+    "OPENROUTER_API_KEY",
+    "OS",
+    "PASSWORD",
+    "PATH",
+    "PATHEXT",
+    "PROCESSOR_ARCHITECTURE",
+    "PROCESSOR_ARCHITEW6432",
+    "PROGRAMDATA",
+    "PROGRAMFILES",
+    "PROGRAMFILES(X86)",
+    "PROGRAMW6432",
+    "PUBLIC",
+    "PWD",
+    "SHELL",
+    "SYSTEMDRIVE",
+    "SYSTEMROOT",
+    "TEMP",
+    "TERM",
+    "TMP",
+    "TMPDIR",
+    "TZ",
+    "USER",
+    "USERNAME",
+    "USERPROFILE",
+    "VIRTUAL_ENV",
+    "WINDIR"
+  ],
+  "prefixes": [
+    "AXLAB_",
+    "CONDA_",
+    "DYLD_",
+    "JUPYTER_",
+    "LC_",
+    "LD_",
+    "LMS_",
+    "PIP_",
+    "PYTHON",
+    "RUNPOD_",
+    "UV_",
+    "WS_"
+  ],
+  "serverInjected": {
+    "names": [
+      "OPENROUTER_API_KEY"
+    ],
+    "prefixes": [
+      "AXLAB_"
+    ]
+  }
+}

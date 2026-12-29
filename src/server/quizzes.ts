@@ -1,11 +1,14 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { grade, isCorrect, ms } from '@/lib/course/data';
 import type { Answers, MyQuiz, Question, Quiz, QuizListView, QuizSub, QuizSubmitResult, Reveal } from '@/lib/course/types';
+import { auditIf, type AuditBy } from './audit';
+import { josa } from '@/lib/josa';
 import { CourseError, requireCourseRole, type CourseRole } from './courses';
 import { featureBlocked } from './features';
 import { getDb } from './db';
 import { courseMembers, quizAttempts, quizQuestions, quizzes } from './db/schema';
 import { listMembers } from './roster';
+import { log } from './log';
 
 export type { MyQuiz, QuizListView, QuizSub, QuizSubmitResult };
 
@@ -306,7 +309,8 @@ type QuizFields = Omit<typeof quizzes.$inferInsert, 'id' | 'courseId' | 'created
 // 만들기(quizId = null) 또는 고치기. input 에 있는 필드만 바꾸고, questions 가 있으면 문제 목록을 통째로 바꾼다.
 // 문제가 없는 퀴즈는 공개할 수 없다(visible = false 로 저장).
 // 권한 확인은 부르는 쪽(requireQuizManager)에서 한다.
-export function upsertQuiz(courseId: string, quizId: string | null, input: Record<string, unknown>): Quiz {
+// by 가 있으면 공개(visible false→true)는 quiz.publish, 공개 해제(true→false)는 quiz.close 로 감사 기록.
+export function upsertQuiz(courseId: string, quizId: string | null, input: Record<string, unknown>, by?: AuditBy): Quiz {
   const db = getDb();
   const cur = quizId ? getQuizInCourse(courseId, quizId) : null;
   const pick = <K extends keyof Quiz>(k: K) => (input[k] !== undefined ? input[k] : cur?.[k]);
@@ -349,6 +353,12 @@ export function upsertQuiz(courseId: string, quizId: string | null, input: Recor
       if (qs.length) tx.insert(quizQuestions).values(qs).run();
     }
   });
+  const was = cur?.visible ?? false;
+  if (was !== f.visible) {
+    auditIf(by, f.visible
+      ? { courseId, action: 'quiz.publish', targetType: 'quiz', targetId: id, summary: `퀴즈 "${f.title}"${josa(f.title, '을/를')} 공개했어요` }
+      : { courseId, action: 'quiz.close', targetType: 'quiz', targetId: id, summary: `퀴즈 "${f.title}"${josa(f.title, '을/를')} 마감했어요(비공개)` });
+  }
   return getQuizInCourse(courseId, id);
 }
 
@@ -425,7 +435,7 @@ export function startQuizSweeper(): void {
     try {
       sweepExpiredAttempts();
     } catch (e) {
-      console.error('[quiz] sweep failed', e);
+      log.error('[quiz] sweep failed', { err: e });
     }
   }, SWEEP_MS);
   g.__axlabQuizSweep.unref?.();

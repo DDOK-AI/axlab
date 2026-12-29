@@ -72,6 +72,7 @@ def test_client_constraints_match_lock():
         cwd=ROOT / "cli" / "python",
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=True,
     ).stdout
     want = [l.strip() for l in out.splitlines() if l.strip()]
@@ -114,13 +115,13 @@ def test_server_wheel_platform_tags_match_build_script_and_node_runtime():
 def test_incompatible_server_tells_to_rerun_join_line():
     s = "http://192.168.0.10:3000"
     with pytest.raises(IncompatibleServer) as e:
-        check_version({"version": "9.0.0", "protocol": 1, "minClient": "9.0.0"}, server=s)
+        check_version({"version": "9.0.0", "protocol": 3, "minClient": "9.0.0"}, server=s)
     msg = str(e.value)
     assert f"curl -fsSL {s}/join | sh" in msg and f"irm {s}/join.ps1 | iex" in msg and "9.0.0" in msg
     with pytest.raises(IncompatibleServer) as e:
         check_version({"version": "9.0.0", "protocol": 99, "minClient": "0.1.0"}, server=s)
     assert f"curl -fsSL {s}/join | sh" in str(e.value)
-    warn = check_version({"version": "9.9.9", "protocol": 1, "minClient": "0.1.0"}, server=s)
+    warn = check_version({"version": "9.9.9", "protocol": 3, "minClient": "0.1.0"}, server=s)
     assert "버전이 달라요" in warn and f"{s}/join" in warn
 
 
@@ -189,7 +190,7 @@ def test_prepare_data_dir_leaves_private_dir_quiet(tmp_path, capsys):
 def test_node_runtime_is_pinned_major(tmp_path):
     node = srv.node_executable()
     assert node.is_file()
-    v = subprocess.run([str(node), "-p", "process.versions.node"], capture_output=True, text=True, check=True).stdout.strip()
+    v = subprocess.run([str(node), "-p", "process.versions.node"], capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
     pinned = next(d for d in PYPROJECT["project"]["optional-dependencies"]["server"] if d.startswith("nodejs-wheel-binaries")).split("==")[1]
     assert v == pinned
 
@@ -199,7 +200,8 @@ def test_launcher_runs_bundle_entry_with_node_and_env(tmp_path, monkeypatch, cap
     bundle = tmp_path / "bundle"
     bundle.mkdir()
     (bundle / "server.mjs").write_text(
-        "console.log(JSON.stringify({node: process.versions.node, env: process.env.NODE_ENV, data: process.env.AXLAB_DATA_DIR, port: process.env.PORT, argv: process.argv.slice(2)}))\n"
+        "console.log(JSON.stringify({node: process.versions.node, env: process.env.NODE_ENV, data: process.env.AXLAB_DATA_DIR, port: process.env.PORT, argv: process.argv.slice(2)}))\n",
+        encoding="utf-8",
     )
     monkeypatch.setattr(srv, "bundle_dir", lambda: bundle)
     data = tmp_path / "data"
@@ -265,7 +267,7 @@ def test_python_range_is_bounded_and_same_everywhere():
 def test_launcher_without_node_runtime_explains(tmp_path, monkeypatch, capsys):
     bundle = tmp_path / "bundle"
     bundle.mkdir()
-    (bundle / "server.mjs").write_text("")
+    (bundle / "server.mjs").write_text("", encoding="utf-8")
     monkeypatch.setattr(srv, "bundle_dir", lambda: bundle)
     monkeypatch.setattr(srv, "node_executable", lambda: tmp_path / "missing" / "node")
     assert srv.run(data_dir=tmp_path / "d", exec_=False, base_env={}) == 1

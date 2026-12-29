@@ -51,3 +51,8 @@ next-env.d.ts
 
 # 설치 패키지 빌드 산출물 (scripts/build-server-bundle.mjs)
 /dist
+
+# E2E 스모크(pnpm e2e) 산출물
+/test-results/
+/playwright-report/
+/blob-report/

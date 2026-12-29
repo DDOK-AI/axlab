@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { Tab } from '@/lib/tabs';
 import type { Assist, ChatInit, CsSlide, FilesView as FilesList, Ide, QuizListView, Student } from '@/lib/course/types';
 import type { MyLab, SeatDto } from '@/lib/seats';
+import type { EnvItemDto, MaterialsDto, PracticeDto } from '@/lib/course/actions/settings';
 import { createCourseStore, selectTabEff, type CourseInit, type LabBackend, type PdfRatio, type SplitRatio, type ViewerRole } from '@/lib/course/store';
 import { CourseStoreProvider, useCourse, useCourseStore } from '@/lib/course/CourseStoreContext';
 import Sidebar from './shell/Sidebar';
@@ -13,8 +14,6 @@ import Toast from './shell/Toast';
 import ShellModals from './shell/ShellModals';
 import LearnView from './learn/LearnView';
 import FilesView from './files/FilesView';
-import TutorView from './tutor/TutorView';
-import TutorFab from './tutor/TutorFab';
 import QuizView from './quiz/QuizView';
 import QuizModals from './quiz/QuizModals';
 import ChatView from './chat/ChatView';
@@ -31,6 +30,7 @@ export interface CourseAppProps {
   viewerName?: string;
   /** 표시 이름을 스스로 바꿀 수 있는지(강사·보조강사 본인 계정) */
   canEditName?: boolean;
+  canViewAudit?: boolean;
   /** 서버에서 읽은 과정(이름·기간·기능·입장 설정) — 스토어 초기값 */
   course?: CourseInit;
   /** 서버 명단(강사·students 권한 보조강사에게만, 비밀번호 없음) */
@@ -55,11 +55,18 @@ export interface CourseAppProps {
   myLab?: MyLab | null;
   /** 자리 대시보드 첫 값(강사·보조강사에게만) */
   seats?: SeatDto[];
+  /** 과정 환경 변수 이름·값 있음(강사에게만) */
+  env?: EnvItemDto[];
+  /** 실습 패키지 설정(강사·보조강사) */
+  practice?: PracticeDto;
+  materials?: MaterialsDto | null;
+  /** 과정 설정을 저장할 수 있는지(강사만) */
+  canEditCourse?: boolean;
 }
 
-export default function CourseApp({ courseId, initialTab, viewerRole, viewerName, canEditName, course, members, quiz, files, slide, chat, courseIde, splitRatio, sidebarOpen, pdfRatio, labUrls, labBackend, myLab, seats }: CourseAppProps) {
+export default function CourseApp({ courseId, initialTab, viewerRole, viewerName, canEditName, canViewAudit, course, members, quiz, files, slide, chat, courseIde, splitRatio, sidebarOpen, pdfRatio, labUrls, labBackend, myLab, seats, env, practice, materials, canEditCourse }: CourseAppProps) {
   // 마운트할 때 한 번만 만든다
-  const [store] = useState(() => createCourseStore({ viewerRole, viewerName, canEditName, initialTab, courseId, course, members, quiz, files, slide, chat, courseIde, splitRatio, sidebarOpen, pdfRatio, labUrls, labBackend, myLab, seats }));
+  const [store] = useState(() => createCourseStore({ viewerRole, viewerName, canEditName, canViewAudit, initialTab, courseId, course, members, quiz, files, slide, chat, courseIde, splitRatio, sidebarOpen, pdfRatio, labUrls, labBackend, myLab, seats, env, practice, materials, canEditCourse }));
   return (
     <CourseStoreProvider store={store}>
       <CourseShell courseId={courseId} />
@@ -117,13 +124,11 @@ function CourseShell({ courseId }: { courseId: string }) {
             {tabEff === 'quiz' && <QuizView />}
             {tabEff === 'files' && <FilesView />}
             {tabEff === 'chat' && <ChatView />}
-            {tabEff === 'tutor' && <TutorView />}
             {isStaff && tabEff === 'seats' && <SeatsView />}
             {isStaff && tabEff === 'settings' && <SettingsView />}
           </div>
         </main>
 
-        <TutorFab />
         <ChatModals />
         <QuizModals />
         <SettingsModals />

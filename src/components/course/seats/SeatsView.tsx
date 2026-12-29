@@ -7,6 +7,7 @@ import { useCourse } from '@/lib/course/CourseStoreContext';
 import { LAB_SANDBOX } from '@/lib/seats';
 import { CloseIcon } from '../settings/icons';
 import SeatCard from './SeatCard';
+import RunpodSeats, { RunpodLeftovers } from './RunpodSeats';
 
 function SeatViewModal() {
   const seatView = useCourse((s) => s.seatView);
@@ -60,6 +61,20 @@ export default function SeatsView() {
   }, []);
   const online = seats.filter((x) => x.online).length;
 
+  if (labBackend === 'runpod') {
+    return (
+      <div style={{ padding: '32px 20px 56px', display: 'flex', justifyContent: 'center' }}>
+        <div style={{ width: '100%', maxWidth: 1200, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+            <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>자리</h2>
+            <span style={{ fontSize: 13 }} className="muted">RunPod 실습 환경</span>
+          </div>
+          <RunpodSeats />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: '32px 20px 56px', display: 'flex', justifyContent: 'center' }}>
       <div style={{ width: '100%', maxWidth: 1200, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -67,6 +82,8 @@ export default function SeatsView() {
           <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>자리</h2>
           <span style={{ fontSize: 13 }} className="muted">{'자리 ' + seats.length + '개 · 온라인 ' + online + '개'}</span>
         </div>
+        {/* 교육생 PC 로 바꾼 뒤에도 남은 RunPod 파드·볼륨(있을 때만) — 보고 끄고 지울 수 있게 */}
+        <RunpodLeftovers />
         {seats.length === 0 && (
           <div className="empty">
             <strong style={{ fontSize: 15, fontWeight: 600 }}>아직 앉은 자리가 없어요</strong>

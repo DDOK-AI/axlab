@@ -2,7 +2,7 @@
 
 // 교안 PDF 한 쪽을 캔버스에 그린다(pdf.js). 쪽 틀(.page)·확대 계산은 SlidesPane 의 원본 식을 그대로 쓰고,
 // 가로세로 비율만 PDF 쪽 크기에서 가져온다. 워커·글꼴·CMap 은 같은 서버의 /pdfjs/ (scripts/copy-pdfjs.mjs) — CDN 을 쓰지 않는다.
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
 type PdfJs = typeof import('pdfjs-dist');
@@ -26,16 +26,21 @@ export interface PdfPageProps {
   label: string;
   onPages(n: number): void;
   onFail(): void;
+  /** PDF 쪽 크기를 쟀다(가로, 세로) — 판서 층 aspect */
+  onRatio?(r: [number, number]): void;
+  /** 쪽 위에 겹쳐 그릴 것(판서) */
+  children?: ReactNode;
 }
 
 // SlidesPane 원본 pageStyle 식 (비율만 바뀐다) — HTML 교안 틀(HtmlDeck)도 같은 식
 export function frameStyle(r: [number, number], zoom: number): CSSProperties {
   const fit = 'min(calc(100cqw - 32px), calc((100cqh - 104px) * ' + (r[0] / r[1]).toFixed(4) + '))';
   const w = zoom === 1 ? fit : 'calc(' + fit + ' * ' + zoom + ')';
-  return { width: w, aspectRatio: r[0] + ' / ' + r[1] };
+  // position: 판서 층(src/components/course/learn/ink/InkLayer.tsx)이 쪽 틀 안에 겹친다
+  return { position: 'relative', width: w, aspectRatio: r[0] + ' / ' + r[1] };
 }
 
-export default function PdfPage({ url, page, zoom, fallbackRatio, label, onPages, onFail }: PdfPageProps) {
+export default function PdfPage({ url, page, zoom, fallbackRatio, label, onPages, onFail, onRatio, children }: PdfPageProps) {
   const frameRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // 읽은 문서·잰 쪽 비율은 그 url 의 것만 쓴다 — url 이 바뀌면 다음 문서를 읽을 때까지 없음(effect 안에서 비우지 않는다)
@@ -45,6 +50,8 @@ export default function PdfPage({ url, page, zoom, fallbackRatio, label, onPages
   const ratio = measured?.url === url ? measured.r : null;
   const reportPages = useEffectEvent((n: number) => onPages(n));
   const reportFail = useEffectEvent(() => onFail());
+  const reportRatio = useEffectEvent((r: [number, number]) => onRatio?.(r));
+  useEffect(() => { if (ratio) reportRatio(ratio); }, [ratio]);
 
   // 문서 읽기 (url 이 바뀌면 다시)
   useEffect(() => {
@@ -117,6 +124,7 @@ export default function PdfPage({ url, page, zoom, fallbackRatio, label, onPages
   return (
     <article className="page" ref={frameRef} style={frameStyle(ratio ?? fallbackRatio, zoom)} aria-label={label}>
       <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />
+      {children}
     </article>
   );
 }

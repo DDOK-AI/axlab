@@ -1,6 +1,10 @@
+import { auditBy } from '@/server/audit';
 import { deleteSlideDeck, openSlideDeck, receiveFile, requireFileManager, saveSlideDeck } from '@/server/files';
 import { errorResponse, json, rejectCrossOrigin } from '@/server/http';
 import { getViewerOrNull } from '@/server/viewer';
+
+// ?confirmInkLoss=true: 지금 교안에 판서가 있어도 지우는 데 동의(없으면 409 + 개수 — 응답 { error, inkLoss })
+const confirmed = (req: Request) => new URL(req.url).searchParams.get('confirmInkLoss') === 'true';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -35,7 +39,7 @@ export async function POST(req: Request, { params }: Ctx) {
   try {
     requireFileManager(id, v.userId);
     const file = await receiveFile(req);
-    return json(await saveSlideDeck(id, v.userId, file), 201);
+    return json(await saveSlideDeck(id, v.userId, file, auditBy(v, req.headers), { confirmInkLoss: confirmed(req) }), 201);
   } catch (e) {
     return errorResponse(e);
   }
@@ -50,7 +54,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const { id } = await params;
   try {
     requireFileManager(id, v.userId);
-    deleteSlideDeck(id);
+    deleteSlideDeck(id, auditBy(v, req.headers), { confirmInkLoss: confirmed(req) });
     return json({ ok: true });
   } catch (e) {
     return errorResponse(e);

@@ -46,3 +46,29 @@ test('둘 다 없으면 cwd/drizzle (없으면 열 때 실패)', () => {
   expect(migrationsDir()).toBe(join(process.cwd(), 'drizzle'));
   expect(() => getDb()).toThrow();
 });
+
+test('0016_runpod: 기존 OpenRouter 관리 키가 provider openrouter 로 남고, 과정은 실습 방식 client', async () => {
+  const { cpSync, readFileSync: rf, writeFileSync } = await import('node:fs');
+  const Database = (await import('better-sqlite3')).default;
+  // 0015 까지만 있는 마이그레이션 폴더로 옛 DB 를 만든다
+  const old = temp('axlab-mig-old-');
+  cpSync(join(REPO, 'drizzle'), old, { recursive: true });
+  const journal = JSON.parse(rf(join(old, 'meta', '_journal.json'), 'utf8'));
+  journal.entries = journal.entries.filter((e: { tag: string }) => e.tag <= '0015');
+  writeFileSync(join(old, 'meta', '_journal.json'), JSON.stringify(journal));
+  const data = temp('axlab-data-');
+  process.env.AXLAB_MIGRATIONS_DIR = old;
+  resetDbForTests(data);
+  expect(getDb().select({ id: courses.id }).from(courses).all()).toEqual([]); // 0015 까지 적용
+  resetDbForTests(join(tmpdir(), 'axlab-none'));
+  const raw = new Database(join(data, 'axlab.db'));
+  raw.prepare("INSERT INTO courses (id, name, start_date, end_date, created_at) VALUES ('c1', 'n', '2026-11-01', '2026-11-30', 1)").run();
+  raw.prepare("INSERT INTO course_keys (course_id, key_enc, last4, saved_at) VALUES ('c1', 'v1:a:b', 'AB12', 5)").run();
+  raw.close();
+  // 전체 마이그레이션
+  process.env.AXLAB_MIGRATIONS_DIR = join(REPO, 'drizzle');
+  resetDbForTests(data);
+  const { courseKeys } = await import('@/server/db/schema');
+  expect(getDb().select().from(courseKeys).all()).toEqual([{ courseId: 'c1', provider: 'openrouter', keyEnc: 'v1:a:b', last4: 'AB12', savedAt: 5, accountId: null }]);
+  expect(getDb().select({ b: courses.labBackend }).from(courses).get()).toEqual({ b: 'client' });
+});
