@@ -1,16 +1,16 @@
-# AXLAB
+# AXLP
 
-**Real-time lectures and hands-on labs, run from one instructor PC**
+**AX Learning Platform — real-time lectures and hands-on labs, run from one instructor PC**
 
-[![CI](https://github.com/DDOK-AI/axlab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DDOK-AI/axlab/actions/workflows/ci.yml)
+[![CI](https://github.com/DDOK-AI/axlp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DDOK-AI/axlp/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1C3C83)](LICENSE)
-[![PyPI](https://img.shields.io/pypi/v/axlab?color=1C3C83)](https://pypi.org/project/axlab/)
+[![PyPI](https://img.shields.io/pypi/v/axlp?color=1C3C83)](https://pypi.org/project/axlp/)
 
-[한국어](README.md) · [Guides (wiki, Korean)](https://github.com/DDOK-AI/axlab/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · License [Apache-2.0](LICENSE)
+[한국어](README.md) · [Guides (wiki, Korean)](https://github.com/DDOK-AI/axlp/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · License [Apache-2.0](LICENSE)
 
 > **The user interface is Korean-only for now.** Server messages, the banner and most documentation are in Korean; this page is an English overview.
 
-AXLAB is a real-time lecture and hands-on lab platform for instructors. Run the server on the instructor's PC, and students on the same Wi-Fi open `http://<instructor PC IPv4>:<port>` in a browser to follow the slides, take quizzes and chat. One command on a student's PC puts that PC's Jupyter or VS Code into a lab pane inside the lecture screen; the instructor sees every seat's status and can open a student's lab environment to help. No cloud account or internet service is needed — all data stays in one folder on the instructor's PC (unless you turn on the optional [RunPod labs](#runpod-labs), which run lab environments on the instructor's RunPod account).
+AXLP (AX Learning Platform) is a real-time lecture and hands-on lab platform for instructors. Run the server on the instructor's PC, and students on the same Wi-Fi open `http://<instructor PC IPv4>:<port>` in a browser to follow the slides, take quizzes and chat. One command on a student's PC puts that PC's Jupyter or VS Code into a lab pane inside the lecture screen; the instructor sees every seat's status and can open a student's lab environment to help. No cloud account or internet service is needed — all data stays in one folder on the instructor's PC (unless you turn on the optional [RunPod labs](#runpod-labs), which run lab environments on the instructor's RunPod account).
 
 ![Instructor lecture screen: annotating a slide while sharing the page with students](docs/images/lecture.png)
 
@@ -22,15 +22,15 @@ Student screen, with the slides following the instructor on the left and Jupyter
 
 ```bash
 # if uv is installed
-uvx --python ">=3.11,<3.15" "axlab[server]==1.0.0"
+uvx --python ">=3.11,<3.15" "axlp[server]==1.0.0"
 
 # macOS/Linux without uv
-curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11,<3.15" "axlab[server]==1.0.0"
+curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11,<3.15" "axlp[server]==1.0.0"
 ```
 
 ```powershell
 # Windows (PowerShell) without uv — the installer does not update this window's PATH, so uvx is called by full path
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11,<3.15" "axlab[server]==1.0.0"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11,<3.15" "axlp[server]==1.0.0"
 ```
 
 The banner shows the LAN address, a first-setup code and the one-line command for students. Use `server --port <n>` / `--data-dir <dir>` to change the port or data folder. Stop with Ctrl+C.
@@ -43,8 +43,8 @@ The banner shows the LAN address, a first-setup code and the one-line command fo
 flowchart LR
   T["Instructor browser"] --> S
   L["Student browser"] --> S
-  S["Instructor PC — axlab[server]<br/>slides · ink · quizzes · chat · lab relay"]
-  C["Student PC — axlab[client]<br/>Jupyter · VS Code"] -- "one outbound connection" --> S
+  S["Instructor PC — axlp[server]<br/>slides · ink · quizzes · chat · lab relay"]
+  C["Student PC — axlp[client]<br/>Jupyter · VS Code"] -- "one outbound connection" --> S
   S --- D[("one data folder")]
   S -. "optional" .-> R["RunPod<br/>cloud labs"]
 ```
@@ -138,9 +138,9 @@ When students cannot install a lab environment or need a GPU, switch the course'
 | Jupyter + VS Code · CPU | `baem1n/lms-runpod-cpu-lab:261108` | JupyterLab (8888) and browser VS Code (code-server, 8080) in one pod, Korean language pack, Python extension, torch 2.11.0 CPU build (2.83 GB) |
 | Jupyter + VS Code · GPU | `baem1n/lms-runpod-gpu-lab:261108` | same + torch CUDA 12.8, NVIDIA GPU (13 GB) |
 
-The lab pane has **Jupyter / VS Code tabs** to switch between the two tools (a tool you opened keeps its state when you switch; the last one used is remembered in that browser). **No AI coding tools (Claude Code, Codex, ...) ship in the images**: a student who wants one installs it in the pod's terminal (the **Copy AI tools install command** button under the lab pane, or `curl -fsSL <server address>/lab/ai-tools.sh | bash` — it downloads from each provider's official address into `~/.local/bin`) and signs in with their **own account**. Sign-in data lives only inside the pod and disappears when it is stopped. Their usage and terms are between the student and the provider; AXLAB and the operator neither provide nor pay for AI usage.
+The lab pane has **Jupyter / VS Code tabs** to switch between the two tools (a tool you opened keeps its state when you switch; the last one used is remembered in that browser). **No AI coding tools (Claude Code, Codex, ...) ship in the images**: a student who wants one installs it in the pod's terminal (the **Copy AI tools install command** button under the lab pane, or `curl -fsSL <server address>/lab/ai-tools.sh | bash` — it downloads from each provider's official address into `~/.local/bin`) and signs in with their **own account**. Sign-in data lives only inside the pod and disappears when it is stopped. Their usage and terms are between the student and the provider; AXLP and the operator neither provide nor pay for AI usage.
 
-CPU images run as **Secure Cloud** CPU pods (2 vCPU). GPU images try the course's **GPU priority list** (picked from RunPod's list, NVIDIA only) top to bottom, falling through to the next GPU when one has no capacity; with "also try Community Cloud" on, the same list is tried again on Community Cloud after Secure Cloud is exhausted. GPU pods only land on hosts with CUDA 12.8+ drivers. Default disks: CPU 20 GB (also RunPod's maximum for these CPU pods), GPU 40 GB; network volumes start at 10 GB. AXLAB uses RunPod's REST v2 API only. Image build sources are in [`deploy/runpod-images`](deploy/runpod-images/README.md). Hourly prices seen on 2026-12-29 (they change; the settings screen shows RunPod's current prices): CPU pod $0.06, RTX 4090 (Secure) $0.89.
+CPU images run as **Secure Cloud** CPU pods (2 vCPU). GPU images try the course's **GPU priority list** (picked from RunPod's list, NVIDIA only) top to bottom, falling through to the next GPU when one has no capacity; with "also try Community Cloud" on, the same list is tried again on Community Cloud after Secure Cloud is exhausted. GPU pods only land on hosts with CUDA 12.8+ drivers. Default disks: CPU 20 GB (also RunPod's maximum for these CPU pods), GPU 40 GB; network volumes start at 10 GB. AXLP uses RunPod's REST v2 API only. Image build sources are in [`deploy/runpod-images`](deploy/runpod-images/README.md). Hourly prices seen on 2026-12-29 (they change; the settings screen shows RunPod's current prices): CPU pod $0.06, RTX 4090 (Secure) $0.89.
 
 **Pod addresses have no password (accepted risk).** The lab pane loads the pod address as is, with no token or password. **Anyone who has a pod's address can use that pod**, including reading its environment from a terminal: all course environment variables, the student's OpenRouter key and, with S3 persistence, that student's snapshot upload URL. The server hands the address only to the student and the course staff, but cannot stop it leaking through screen sharing or screenshots. So keep real secrets out of course environment variables, give student keys spending limits and revoke them afterwards. Pods (and their addresses) are deleted on stop, idle, max lifetime and removal from the course; an S3 upload URL is valid for that one student's snapshot only.
 
@@ -148,17 +148,17 @@ CPU images run as **Secure Cloud** CPU pods (2 vCPU). GPU images try the course'
 
 | Mode | How | Pros | Cons |
 |---|---|---|---|
-| **S3** | per-student snapshot `<prefix (default axlab)>/<course id>/<student id>/workspace.tar.gz` in an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO, … on a public https endpoint). The pod only gets presigned URLs (7 days); the image uploads every 5 minutes and on shutdown and restores on start | not tied to a datacenter, so GPU capacity is easier to find; cheap storage | needs a separate storage account; files over 50 MB are not saved; changes in the last 5 minutes can be lost on a hard stop |
+| **S3** | per-student snapshot `<prefix (default axlp)>/<course id>/<student id>/workspace.tar.gz` in an S3-compatible bucket (AWS S3, Cloudflare R2, MinIO, … on a public https endpoint). The pod only gets presigned URLs (7 days); the image uploads every 5 minutes and on shutdown and restores on start | not tied to a datacenter, so GPU capacity is easier to find; cheap storage | needs a separate storage account; files over 50 MB are not saved; changes in the last 5 minutes can be lost on a hard stop |
 | **Network volume** | one RunPod network volume per student (default 10 GB), created on first open in the chosen datacenter and mounted at `/workspace` | no extra account, no file-size limit or upload delay | pods open **only in that datacenter** — no GPU capacity there means no pod; Secure Cloud only; volumes stay (and **bill monthly**) until the instructor deletes them |
 | **None** | nothing is kept | no setup, cheapest | files are gone when the pod stops (stop, idle, stop-all, max lifetime) |
 
-**Delivering materials and pyproject** — via S3 when S3 persistence is set; otherwise via a pod-only signed URL on the server's public https address (`AXLAB_PUBLIC_URL`, 7 days, version-pinned); with neither (e.g. a plain-http LAN server) materials and pyproject cannot reach the pod and **only environment variables are sent** — the pod is on the internet and cannot reach the instructor PC's private address.
+**Delivering materials and pyproject** — via S3 when S3 persistence is set; otherwise via a pod-only signed URL on the server's public https address (`AXLP_PUBLIC_URL`, 7 days, version-pinned); with neither (e.g. a plain-http LAN server) materials and pyproject cannot reach the pod and **only environment variables are sent** — the pod is on the internet and cannot reach the instructor PC's private address.
 
-**Cost safeguards** (on by default): idle stop 30 min (Jupyter `last_activity` / code-server heartbeat polled every minute), course budget $50 (estimated from hourly price × uptime; new pods are blocked and staff alerted — RunPod's dashboard is the source of truth for billing), max 50 concurrent pods, max pod lifetime 8 h, self-start off (the instructor must press 실습 시작 before students can open). The server reconciles with RunPod on start and every 10 minutes using the pod-name prefix `axlab-<server id>-` and deletes pods it does not know about. Idle/max-lifetime stops do not run while the server is down — press 모두 종료 (stop all) before shutting it down.
+**Cost safeguards** (on by default): idle stop 30 min (Jupyter `last_activity` / code-server heartbeat polled every minute), course budget $50 (estimated from hourly price × uptime; new pods are blocked and staff alerted — RunPod's dashboard is the source of truth for billing), max 50 concurrent pods, max pod lifetime 8 h, self-start off (the instructor must press 실습 시작 before students can open). The server reconciles with RunPod on start and every 10 minutes using the pod-name prefix `axlp-<server id>-` and deletes pods it does not know about. Idle/max-lifetime stops do not run while the server is down — press 모두 종료 (stop all) before shutting it down.
 
 **Seats view** — start lab, **start all** (pre-creates pods for roster accounts and joined PIN students, 4 at a time, with per-student results), **stop all**, and per-student state, GPU, cloud, uptime, estimated cost, open and stop.
 
-**Schedules** — up to 20 one-off or weekly windows, all times **KST**, 12 h per window: start lab at the start time, stop all at the end. **Prewarm** runs start-all 10 minutes before the start (needs `AXLAB_PUBLIC_URL` or a remembered origin; otherwise it only starts the lab and alerts). Missed starts/ends are applied when the server comes back inside/after a window.
+**Schedules** — up to 20 one-off or weekly windows, all times **KST**, 12 h per window: start lab at the start time, stop all at the end. **Prewarm** runs start-all 10 minutes before the start (needs `AXLP_PUBLIC_URL` or a remembered origin; otherwise it only starts the lab and alerts). Missed starts/ends are applied when the server comes back inside/after a window.
 
 **When a pod never becomes ready** — occasionally RunPod reports a pod as running while its web server never answers. If a pod is not ready within 6 min (CPU) or 15 min (GPU), the server deletes it and **redeploys once**; if that fails too it stops it and asks the student to reopen.
 
@@ -166,15 +166,15 @@ CPU images run as **Secure Cloud** CPU pods (2 vCPU). GPU images try the course'
 
 ## Data, backup, upgrade, uninstall
 
-- Data lives in `~/axlab-data`: `axlab.db` (SQLite — accounts, courses, quizzes, annotations, audit records, …), `files/` (uploads, decks, practice-material bundles), `logs/` (server log), `secret` (session signing and secret-encryption key), `axlab.yaml`. Back up by copying the folder with the server stopped. **Losing `secret` makes the encrypted course environment variables and OpenRouter keys unrecoverable** (if you set `AXLAB_SECRET`, keep that value).
+- Data lives in `~/axlp-data`: `axlp.db` (SQLite — accounts, courses, quizzes, annotations, audit records, …), `files/` (uploads, decks, practice-material bundles), `logs/` (server log), `secret` (session signing and secret-encryption key), `axlp.yaml`. Back up by copying the folder with the server stopped. **Losing `secret` makes the encrypted course environment variables and OpenRouter keys unrecoverable** (if you set `AXLP_SECRET`, keep that value).
 - Upgrade by running the same line with the new version number; migrations run forward-only on start (keep a backup).
-- Uninstall: stop the server, delete the data folder, run `uv cache clean`. On student PCs delete `~/.axlab/` and `~/axlab/` (work folders incl. course `.env`, materials, course venvs and the client log). Revoke OpenRouter student keys in course settings so they stop working on OpenRouter's side too. If you used RunPod labs, stop all pods and press 교육생 볼륨 모두 지우기 (delete all student volumes) **before** deleting the data folder (afterwards, delete `axlab-` pods and volumes in the RunPod console); delete S3 snapshots under `<prefix>/<course id>/` in the bucket yourself.
+- Uninstall: stop the server, delete the data folder, run `uv cache clean`. On student PCs delete `~/.axlp/` and `~/axlp/` (work folders incl. course `.env`, materials, course venvs and the client log). Revoke OpenRouter student keys in course settings so they stop working on OpenRouter's side too. If you used RunPod labs, stop all pods and press 교육생 볼륨 모두 지우기 (delete all student volumes) **before** deleting the data folder (afterwards, delete `axlp-` pods and volumes in the RunPod console); delete S3 snapshots under `<prefix>/<course id>/` in the bucket yourself.
 
 ## Logs and audit records
 
-- **Server log**: `<data folder>/logs/axlab.log` — one JSON object per line (time, level, message, request id), rotated at 10 MB keeping 5 files (`AXLAB_LOG_LEVEL`=`debug|info|warn|error`, `AXLAB_LOG_MAX_BYTES`, `AXLAB_LOG_FILES`). Access lines carry path, status and client IP only (no query string); passwords, tokens, keys and setup-code shapes are written as `[가림]` (redacted). The `x-request-id` response header finds one request's lines. The startup banner goes to the terminal only.
-- **Audit records**: table `audit_events` — sign-ins, first setup, course settings changes (changed field names only, no values), roster, files, decks, quiz publishing, seating, seat revocation, an instructor opening a lab, and more. Instructors see them under course settings → 감사 기록 (CSV export), the server owner (first instructor) at `/admin/audit`, students under "내 실습 칸을 연 기록" in the learning view. They cannot be edited or deleted in the app; records older than `audit.retention_days` in `axlab.yaml` (default 365) are deleted by the server.
-- **Student client log**: `~/axlab/.logs/client.log` (2 MB × 3, seat token and `.env` values redacted).
+- **Server log**: `<data folder>/logs/axlp.log` — one JSON object per line (time, level, message, request id), rotated at 10 MB keeping 5 files (`AXLP_LOG_LEVEL`=`debug|info|warn|error`, `AXLP_LOG_MAX_BYTES`, `AXLP_LOG_FILES`). Access lines carry path, status and client IP only (no query string); passwords, tokens, keys and setup-code shapes are written as `[가림]` (redacted). The `x-request-id` response header finds one request's lines. The startup banner goes to the terminal only.
+- **Audit records**: table `audit_events` — sign-ins, first setup, course settings changes (changed field names only, no values), roster, files, decks, quiz publishing, seating, seat revocation, an instructor opening a lab, and more. Instructors see them under course settings → 감사 기록 (CSV export), the server owner (first instructor) at `/admin/audit`, students under "내 실습 칸을 연 기록" in the learning view. They cannot be edited or deleted in the app; records older than `audit.retention_days` in `axlp.yaml` (default 365) are deleted by the server.
+- **Student client log**: `~/axlp/.logs/client.log` (2 MB × 3, seat token and `.env` values redacted).
 
 ## Troubleshooting student connections
 
@@ -188,15 +188,15 @@ CPU images run as **Secure Cloud** CPU pods (2 vCPU). GPU images try the course'
 
 ## Security notes
 
-- **The classroom LAN mode is plain HTTP.** Anyone on the same Wi-Fi can sniff the instructor session cookie, lab cookies and seat tokens, or tamper with the `/join` script. Use a trusted, isolated network, or run behind an HTTPS reverse proxy (`AXLAB_PUBLIC_URL`).
+- **The classroom LAN mode is plain HTTP.** Anyone on the same Wi-Fi can sniff the instructor session cookie, lab cookies and seat tokens, or tamper with the `/join` script. Use a trusted, isolated network, or run behind an HTTPS reverse proxy (`AXLP_PUBLIC_URL`).
 - **Instructors and assistants can open a student's lab environment**, which is equivalent to running code and a terminal under that student's OS account. Tell students beforehand.
 - **RunPod lab pods have no password.** Anyone with a pod address can use the pod and read its environment (course environment variables, student keys, S3 upload URL) — an accepted risk, see [RunPod labs](#runpod-labs). Student work and environment values go to RunPod (and to the S3 bucket with S3 persistence).
-- **Consent for students under 14 is the operator's responsibility.** `legal.min_age` in `axlab.yaml` only adds an age check to self-signup screens; roster accounts and PIN entry are not covered.
+- **Consent for students under 14 is the operator's responsibility.** `legal.min_age` in `axlp.yaml` only adds an age check to self-signup screens; roster accounts and PIN entry are not covered.
 - Report vulnerabilities via [SECURITY.md](SECURITY.md).
 
 ## Configuration
 
-`axlab.yaml` in the data folder (commented template created on first run, see [`axlab.example.yaml`](axlab.example.yaml)) and environment variables ([`.env.example`](.env.example)); environment variables win. External login: [`docs/oss-external-login.md`](docs/oss-external-login.md). Reverse proxy and lab origins: [`docs/okf/operations.md`](docs/okf/operations.md).
+`axlp.yaml` in the data folder (commented template created on first run, see [`axlp.example.yaml`](axlp.example.yaml)) and environment variables ([`.env.example`](.env.example)); environment variables win. External login: [`docs/oss-external-login.md`](docs/oss-external-login.md). Reverse proxy and lab origins: [`docs/okf/operations.md`](docs/okf/operations.md).
 
 ## Docker
 

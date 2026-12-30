@@ -27,7 +27,7 @@ export interface ConnHost {
   detach(conn: Connection): void;
 }
 
-export const CHOSEN_PROTOCOL = Symbol('axlab.tunnel.protocol');
+export const CHOSEN_PROTOCOL = Symbol('axlp.tunnel.protocol');
 export type UpgradeReq = IncomingMessage & { [CHOSEN_PROTOCOL]?: string };
 
 export const toBuffer = (d: RawData): Buffer => (Buffer.isBuffer(d) ? d : Array.isArray(d) ? Buffer.concat(d) : Buffer.from(d));

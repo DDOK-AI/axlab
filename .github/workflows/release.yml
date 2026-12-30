@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: pypi
-      url: https://pypi.org/project/axlab/
+      url: https://pypi.org/project/axlp/
     permissions:
       contents: read
       id-token: write # Trusted Publishing·출처 증명(attestation)
@@ -34,9 +34,9 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           ls -l dist
-          test -f "dist/axlab-$V-py3-none-any.whl"
-          test -f "dist/axlab-$V.tar.gz"
-          test "$(ls dist/axlab_server-"$V"-py3-none-*.whl | wc -l)" -eq 5
+          test -f "dist/axlp-$V-py3-none-any.whl"
+          test -f "dist/axlp-$V.tar.gz"
+          test "$(ls dist/axlp_server-"$V"-py3-none-*.whl | wc -l)" -eq 5
           test "$(ls dist | wc -l)" -eq 7
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:

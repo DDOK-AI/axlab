@@ -21,8 +21,8 @@ const WARN_EVERY_MS = 10 * 60_000;
 
 // 한 번이라도 모양이 맞는 응답을 받은 파드(행 id) — 유휴 정지 유예·준비됨 판단용. 서버 재시작 때 비워진다(유예는 준비 15분까지라 문제 없음).
 // globalThis 에 둔다 — 폴링(커스텀 서버 tsx)과 준비 확인(Next 번들의 /me 라우트)이 이 모듈을 따로 읽는다
-const shared = globalThis as unknown as { __axlabRunpodPolled?: { ok: Set<string>; readyCheckedAt: Map<string, number>; firstOkAt: Map<string, number>; ready: Set<string> } };
-const polled = (shared.__axlabRunpodPolled ??= { ok: new Set(), readyCheckedAt: new Map(), firstOkAt: new Map(), ready: new Set() });
+const shared = globalThis as unknown as { __axlpRunpodPolled?: { ok: Set<string>; readyCheckedAt: Map<string, number>; firstOkAt: Map<string, number>; ready: Set<string> } };
+const polled = (shared.__axlpRunpodPolled ??= { ok: new Set(), readyCheckedAt: new Map(), firstOkAt: new Map(), ready: new Set() });
 const polledOk = polled.ok;
 const lastWarn = new Map<string, number>();
 const warnLimited = (key: string, msg: string, meta: Record<string, unknown>, now: number) => {

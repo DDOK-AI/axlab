@@ -429,16 +429,16 @@ export function sweepExpiredAttempts(now: number = Date.now(), quizIds?: string[
 // 주기 정리: 프로세스마다 한 번만 켠다(src/instrumentation.ts). 아무도 화면을 열지 않아도 응시 현황이 맞도록.
 export const SWEEP_MS = 30_000;
 export function startQuizSweeper(): void {
-  const g = globalThis as unknown as { __axlabQuizSweep?: ReturnType<typeof setInterval> };
-  if (g.__axlabQuizSweep) return;
-  g.__axlabQuizSweep = setInterval(() => {
+  const g = globalThis as unknown as { __axlpQuizSweep?: ReturnType<typeof setInterval> };
+  if (g.__axlpQuizSweep) return;
+  g.__axlpQuizSweep = setInterval(() => {
     try {
       sweepExpiredAttempts();
     } catch (e) {
       log.error('[quiz] sweep failed', { err: e });
     }
   }, SWEEP_MS);
-  g.__axlabQuizSweep.unref?.();
+  g.__axlpQuizSweep.unref?.();
 }
 
 function ownAttempt(attemptId: string, userId: string, quizId?: string): { a: AttemptRow; quiz: Quiz } {

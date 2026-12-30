@@ -89,7 +89,7 @@ describe('기억(localStorage)', () => {
     saveInkStyles('u1', { ...INK_STYLE_DEFAULT, pen: { color: '#123456', size: 2 } });
     expect(loadInkStyles('u1').pen).toEqual({ color: '#123456', size: 2 });
     expect(loadInkStyles('u2')).toEqual(INK_STYLE_DEFAULT);
-    expect(inkStyleStorageKey('')).toBe('axlab.inkstyle.anon');
+    expect(inkStyleStorageKey('')).toBe('axlp.inkstyle.anon');
     vi.stubGlobal('window', { localStorage: { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } } });
     expect(loadInkStyles('u1')).toEqual(INK_STYLE_DEFAULT);
     expect(() => saveInkStyles('u1', INK_STYLE_DEFAULT)).not.toThrow();

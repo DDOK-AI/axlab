@@ -19,7 +19,7 @@ const { eq } = await import('drizzle-orm');
 
 function addUser(id: string, accountKind: 'instructor' | 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 for (const [id, k] of [['t1', 'instructor'], ['s1', 'learner'], ['s2', 'learner'], ['a1', 'learner'], ['a2', 'learner'], ['a3', 'learner'], ['out', 'learner']] as const) addUser(id, k);
 
@@ -295,7 +295,7 @@ describe('보강(리뷰 1차)', () => {
   test('익명(PIN) 입장 수강생도 개인 필기는 본인만', async () => {
     const cid = await newCourse();
     const now = new Date();
-    getDb().insert(schema.users).values({ id: 'anon1', name: '익명', email: 'anon1@axlab.invalid', createdAt: now, updatedAt: now, accountKind: 'learner' }).run();
+    getDb().insert(schema.users).values({ id: 'anon1', name: '익명', email: 'anon1@axlp.invalid', createdAt: now, updatedAt: now, accountKind: 'learner' }).run();
     getDb().insert(schema.courseMembers).values({ courseId: cid, userId: 'anon1', role: 'learner', perms: null }).run();
     INK.addStroke(cid, 'anon1', { page: 0, shared: false, aspect: 0.75, strokeId: 'z', stroke: pen() });
     expect(INK.listPage(cid, 'anon1', 0).mine).toHaveLength(1);

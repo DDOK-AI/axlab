@@ -15,7 +15,7 @@ const path = await import('node:path');
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner', isOwner = false) {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind, isOwner }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind, isOwner }).run();
 }
 addUser('owner', '관리자', 'instructor', true);
 addUser('t1', '김강사', 'instructor');

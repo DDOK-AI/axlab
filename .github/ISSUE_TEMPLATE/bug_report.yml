@@ -5,12 +5,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        **보안 취약점은 공개 이슈로 올리지 마세요** — [SECURITY.md](https://github.com/DDOK-AI/axlab/blob/main/SECURITY.md) 참고.
+        **보안 취약점은 공개 이슈로 올리지 마세요** — [SECURITY.md](https://github.com/DDOK-AI/axlp/blob/main/SECURITY.md) 참고.
         로그·스크린샷에 IP 주소·이메일·토큰·쿠키가 있으면 가려 주세요. English is fine.
   - type: input
     id: version
     attributes:
-      label: AXLAB 버전
+      label: AXLP 버전
       description: 서버 배너 또는 `GET /api/version` 의 version
       placeholder: "1.0.0"
     validations:

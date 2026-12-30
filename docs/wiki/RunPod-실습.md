@@ -5,7 +5,7 @@
 ```mermaid
 sequenceDiagram
   participant L as 수강생 브라우저
-  participant S as AXLAB 서버
+  participant S as AXLP 서버
   participant R as RunPod
   L->>S: 실습 열기
   S->>R: 파드 만들기(강사 API 키)

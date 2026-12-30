@@ -19,7 +19,7 @@ function tmp(prefix: string) {
 }
 
 function makeRepo(files: Record<string, string>, opts: { exec?: string[] } = {}) {
-  const repo = tmp('axlab-export-repo-');
+  const repo = tmp('axlp-export-repo-');
   for (const [p, body] of Object.entries(files)) {
     mkdirSync(dirname(join(repo, p)), { recursive: true });
     writeFileSync(join(repo, p), body);
@@ -64,18 +64,18 @@ describe('gitignore 모양 패턴', () => {
 
 describe('내부 구간', () => {
   test('표시 줄과 그 사이를 지우고 나머지는 그대로', () => {
-    const src = ['공개 1', '<!-- axlab-internal:begin -->', '내부', '<!-- axlab-internal:end -->', '공개 2', '# axlab-internal:begin', 'x: 1', '# axlab-internal:end', '// axlab-internal:begin', 'y', '// axlab-internal:end', '끝'].join('\n');
+    const src = ['공개 1', '<!-- axlp-internal:begin -->', '내부', '<!-- axlp-internal:end -->', '공개 2', '# axlp-internal:begin', 'x: 1', '# axlp-internal:end', '// axlp-internal:begin', 'y', '// axlp-internal:end', '끝'].join('\n');
     expect(stripInternal(src)).toEqual({ text: '공개 1\n공개 2\n끝', sections: 3 });
   });
 
   test('짝이 맞지 않으면 오류', () => {
-    expect(() => stripInternal('a\n<!-- axlab-internal:begin -->\nb', 'x.md')).toThrow(/x\.md:2/);
-    expect(() => stripInternal('a\n# axlab-internal:end', 'y.yml')).toThrow(/짝 없는/);
-    expect(() => stripInternal('<!-- axlab-internal:begin -->\n<!-- axlab-internal:begin -->', 'z.md')).toThrow(/겹쳤/);
+    expect(() => stripInternal('a\n<!-- axlp-internal:begin -->\nb', 'x.md')).toThrow(/x\.md:2/);
+    expect(() => stripInternal('a\n# axlp-internal:end', 'y.yml')).toThrow(/짝 없는/);
+    expect(() => stripInternal('<!-- axlp-internal:begin -->\n<!-- axlp-internal:begin -->', 'z.md')).toThrow(/겹쳤/);
   });
 
   test('줄 가운데의 표시 글자는 표시가 아니다', () => {
-    const s = '설명: `<!-- axlab-internal:begin -->` 로 감싼다';
+    const s = '설명: `<!-- axlp-internal:begin -->` 로 감싼다';
     expect(stripInternal(s).text).toBe(s);
   });
 });
@@ -84,7 +84,7 @@ describe('유출 검사', () => {
   const samples: [string, string][] = [
     ['private-ip-10.10', J('host 10.', '10.40.10:3400')],
     ['internal-gitlab', J('https://gitlab', '.ddok.ai/x')],
-    ['internal-registry', J('registry', '.ddok.ai/axlab')],
+    ['internal-registry', J('registry', '.ddok.ai/axlp')],
     ['internal-host', J('5600', 'X 배포')],
     ['internal-router', J('RB', '5009 규칙')],
     ['home-path', J('/Users/', 'baem1n/Workspace')],
@@ -123,7 +123,7 @@ describe('scripts/export-public.mjs (임시 레포)', () => {
   const base = {
     '.publicignore': '.superpowers/\ndocs/okf/turn-log/\ndeploy/internal/\n',
     'README.md': '# 공개\n',
-    'docs/guide.md': ['# 안내', '공개 문단', '<!-- axlab-internal:begin -->', '사내 메모', '<!-- axlab-internal:end -->', '끝'].join('\n'),
+    'docs/guide.md': ['# 안내', '공개 문단', '<!-- axlp-internal:begin -->', '사내 메모', '<!-- axlp-internal:end -->', '끝'].join('\n'),
     'docs/okf/turn-log/2026-11-01.md': J('사내 ', '5600', 'X\n'),
     '.superpowers/brief.md': '작업 메모\n',
     'deploy/internal/compose.yml': J('ports: ["10.', '10.40.10:3400:3000"]\n'),
@@ -133,7 +133,7 @@ describe('scripts/export-public.mjs (임시 레포)', () => {
 
   test('뺄 것은 빼고, 내부 구간은 지우고, 실행 비트는 지킨다', () => {
     const repo = makeRepo(base, { exec: ['bin/run.sh'] });
-    const target = join(tmp('axlab-export-out-'), 'public');
+    const target = join(tmp('axlp-export-out-'), 'public');
     const r = runExport(repo, target);
     expect(r.code, r.err).toBe(0);
     expect(existsSync(join(target, 'README.md'))).toBe(true);
@@ -149,7 +149,7 @@ describe('scripts/export-public.mjs (임시 레포)', () => {
     const repo = makeRepo(base);
     writeFileSync(join(repo, 'README.md'), '# 고치는 중\n');
     writeFileSync(join(repo, 'untracked.md'), '새 파일\n');
-    const target = join(tmp('axlab-export-out-'), 'public');
+    const target = join(tmp('axlp-export-out-'), 'public');
     expect(runExport(repo, target).code).toBe(0);
     expect(readFileSync(join(target, 'README.md'), 'utf8')).toBe('# 공개\n');
     expect(existsSync(join(target, 'untracked.md'))).toBe(false);
@@ -158,7 +158,7 @@ describe('scripts/export-public.mjs (임시 레포)', () => {
   test('유출이 있으면 아무것도 쓰지 않고 실패, 토큰 값은 가린다', () => {
     const token = J('glpat-', 'abcdefghijklmnopqrstuvwx');
     const repo = makeRepo({ ...base, 'docs/ops.md': J('서버 10.', '10.40.10 에 배포\n토큰 ', token, '\n') });
-    const target = join(tmp('axlab-export-out-'), 'public');
+    const target = join(tmp('axlp-export-out-'), 'public');
     const r = runExport(repo, target);
     expect(r.code).toBe(1);
     expect(existsSync(target)).toBe(false);
@@ -173,7 +173,7 @@ describe('scripts/export-public.mjs (임시 레포)', () => {
       'tests/fixture.test.ts': J("const vpn = '10.", "10.100.10';\n"),
       '.publicleak-allow': '# 의도한 예외\ntests/fixture.test.ts private-ip-10.10  # VPN 주소 표본\nnothing/** home-path\n',
     });
-    const target = join(tmp('axlab-export-out-'), 'public');
+    const target = join(tmp('axlp-export-out-'), 'public');
     const r = runExport(repo, target);
     expect(r.code, r.err).toBe(0);
     expect(r.out).toContain('쓰이지 않는 예외: nothing/** home-path');
@@ -181,14 +181,14 @@ describe('scripts/export-public.mjs (임시 레포)', () => {
 
   test('예외 파일에 모르는 규칙이 있으면 실패', () => {
     const repo = makeRepo({ ...base, '.publicleak-allow': 'a.md no-such-rule\n' });
-    const r = runExport(repo, join(tmp('axlab-export-out-'), 'public'));
+    const r = runExport(repo, join(tmp('axlp-export-out-'), 'public'));
     expect(r.code).toBe(1);
     expect(r.err).toContain('모르는 규칙 id');
   });
 
   test('대상 폴더가 비어 있지 않거나 레포 안이면 거절', () => {
     const repo = makeRepo(base);
-    const target = tmp('axlab-export-out-');
+    const target = tmp('axlp-export-out-');
     writeFileSync(join(target, 'keep.txt'), 'x');
     const r = runExport(repo, target);
     expect(r.code).toBe(1);
@@ -198,8 +198,8 @@ describe('scripts/export-public.mjs (임시 레포)', () => {
   });
 
   test('짝 없는 내부 표시는 실패', () => {
-    const repo = makeRepo({ ...base, 'docs/bad.md': 'a\n<!-- axlab-internal:begin -->\nb\n' });
-    const r = runExport(repo, join(tmp('axlab-export-out-'), 'public'));
+    const repo = makeRepo({ ...base, 'docs/bad.md': 'a\n<!-- axlp-internal:begin -->\nb\n' });
+    const r = runExport(repo, join(tmp('axlp-export-out-'), 'public'));
     expect(r.code).toBe(1);
     expect(r.err).toContain('docs/bad.md:2');
   });

@@ -11,8 +11,8 @@ from typing import Optional
 
 import psutil
 
-from axlab.client.ide_base import ProcessIde, free_port, new_token
-from axlab.client.localproxy import IdeTarget
+from axlp.client.ide_base import ProcessIde, free_port, new_token
+from axlp.client.localproxy import IdeTarget
 
 FAKE = Path(__file__).with_name("fake_ide.py")
 
@@ -49,7 +49,7 @@ def tagged(tag: str) -> list[psutil.Process]:
     for p in psutil.process_iter(["cmdline"]):  # status 는 맞는 것만 — Windows 는 프로세스마다 느려 이벤트 루프를 수 초씩 막는다
         try:
             cmd = p.info["cmdline"] or []
-            if tag in cmd and "axlab.client.ide_guard" not in cmd and p.status() != psutil.STATUS_ZOMBIE:
+            if tag in cmd and "axlp.client.ide_guard" not in cmd and p.status() != psutil.STATUS_ZOMBIE:
                 out.append(p)
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass

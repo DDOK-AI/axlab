@@ -10,13 +10,13 @@
 //   Docker 이미지는 같은 규칙으로 지운 트리를 담는다(deploy/Dockerfile prod-deps: `pnpm prune --prod` + `prod-tree.mjs --prune`) — 이 목록 = 이미지의
 //   node_modules. 서버 번들(wheel)은 Next standalone 추적 + esbuild 로 이보다 적게 담는다(상한).
 //   OS·CPU 전용 바이너리 패키지(@esbuild/*, @img/sharp-* 등)는 설치한 PC 마다 다르므로 "<계열>-*" 한 줄로 묶는다.
-// - Python: `axlab[client]`·`axlab[server]` 가 설치하는 것 — cli/python/uv.lock 의 고정 버전(uv export). 라이선스 정보·원문은
+// - Python: `axlp[client]`·`axlp[server]` 가 설치하는 것 — cli/python/uv.lock 의 고정 버전(uv export). 라이선스 정보·원문은
 //   그 버전 wheel 의 METADATA·라이선스 파일에서(만들 때만 uv 캐시/PyPI 에서 받는다 — 확인 모드는 받지 않는다).
 // - 앱이 담는 글꼴·자산: IBM Plex(OFL), pdf.js 가 딸린 글꼴·wasm·cmap.
 // - 원문: 패키지가 담은 LICENSE·NOTICE·COPYING 파일 전부(같은 문구는 한 번만).
 // - 검토 표시: copyleft(GPL·LGPL·AGPL·MPL·EPL·CDDL·EUPL·CC-BY-SA)·알 수 없음·그 밖 주의(CC-BY·Python-2.0·OFL 등).
 //
-// 확인 모드는 파일 맨 위 목록(axlab-third-party-manifest)을 지금 lock 에서 다시 뽑은 목록과 비교한다.
+// 확인 모드는 파일 맨 위 목록(axlp-third-party-manifest)을 지금 lock 에서 다시 뽑은 목록과 비교한다.
 // 의존성을 바꾸면(pnpm install / uv lock) 다시 만들어 함께 커밋한다(pnpm test·pytest 가 확인).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -34,7 +34,7 @@ export const COPIES = {
   'cli/python-server': ['LICENSE', 'NOTICE', OUT],
   'cli/npm': ['LICENSE', 'NOTICE'],
 };
-const MANIFEST_RE = /<!-- axlab-third-party-manifest\n([\s\S]*?)\n-->/;
+const MANIFEST_RE = /<!-- axlp-third-party-manifest\n([\s\S]*?)\n-->/;
 
 // ── 분류 ──────────────────────────────────────────────────────────────────
 
@@ -133,11 +133,11 @@ export function collectNpm() {
 
 const PY_DIR = () => join(ROOT, 'cli', 'python');
 
-/** uv.lock 의 client·server extra 고정 목록(uv export --frozen — 네트워크 없음). 우리 패키지(axlab-server)는 뺀다. */
+/** uv.lock 의 client·server extra 고정 목록(uv export --frozen — 네트워크 없음). 우리 패키지(axlp-server)는 뺀다. */
 export function pythonRequirements() {
   const out = execFileSync(
     'uv',
-    ['export', '--frozen', '--extra', 'client', '--extra', 'server', '--no-dev', '--no-emit-project', '--no-emit-package', 'axlab-server', '--no-hashes', '--no-header', '--no-annotate'],
+    ['export', '--frozen', '--extra', 'client', '--extra', 'server', '--no-dev', '--no-emit-project', '--no-emit-package', 'axlp-server', '--no-hashes', '--no-header', '--no-annotate'],
     { cwd: PY_DIR(), encoding: 'utf8' },
   );
   return out
@@ -185,7 +185,7 @@ function pyUrl(f, name) {
 const PY_PLATFORMS = ['aarch64-apple-darwin', 'x86_64-manylinux_2_28', 'x86_64-pc-windows-msvc'];
 export function collectPython() {
   const lines = pythonRequirements();
-  const work = mkdtempSync(join(tmpdir(), 'axlab-notices-'));
+  const work = mkdtempSync(join(tmpdir(), 'axlp-notices-'));
   const found = new Map();
   try {
     const plain = lines.filter((l) => !l.includes(';'));
@@ -357,22 +357,22 @@ export function render({ npm, python, assets }) {
   const review = all.filter((p) => classify(p.license) !== 'permissive' || p.textFlag);
   const L = [];
   L.push('<!-- 이 파일은 node scripts/third-party-notices.mjs 가 만든다 — 손으로 고치지 말 것. 아래 목록은 lock 과 맞는지 확인(--check)에 쓴다. -->');
-  L.push('<!-- axlab-third-party-manifest');
+  L.push('<!-- axlp-third-party-manifest');
   L.push(JSON.stringify(manifest));
   L.push('-->');
   L.push('');
-  L.push('# AXLAB 서드파티 고지 (Third-Party Notices)');
+  L.push('# AXLP 서드파티 고지 (Third-Party Notices)');
   L.push('');
-  L.push('AXLAB 은 Apache License 2.0 으로 배포됩니다(Copyright 2026 주식회사 똑똑한청년들 / DDOK Inc. — `LICENSE`, `NOTICE`).');
-  L.push('AXLAB 과 함께 배포되거나 설치되는 서드파티 구성 요소와 그 라이선스는 아래와 같습니다. 각 구성 요소는 자기 라이선스를 따릅니다.');
+  L.push('AXLP 는 Apache License 2.0 으로 배포됩니다(Copyright 2026 주식회사 똑똑한청년들 / DDOK Inc. — `LICENSE`, `NOTICE`).');
+  L.push('AXLP 와 함께 배포되거나 설치되는 서드파티 구성 요소와 그 라이선스는 아래와 같습니다. 각 구성 요소는 자기 라이선스를 따릅니다.');
   L.push('');
   L.push(`- npm: 운영 의존성 ${npm.length}개(Docker 이미지의 node_modules 와 같은 배포 트리 — 선택 peer 로만 닿는 패키지는 빼고, 서버 번들은 이보다 적게 담음. OS·CPU 전용 바이너리는 \`계열-*\` 로 묶음)`);
-  L.push(`- Python: \`axlab[client]\`·\`axlab[server]\` 가 설치하는 패키지 ${python.length}개(cli/python/uv.lock 고정 버전 — PyPI 에서 각자 설치됨)`);
+  L.push(`- Python: \`axlp[client]\`·\`axlp[server]\` 가 설치하는 패키지 ${python.length}개(cli/python/uv.lock 고정 버전 — PyPI 에서 각자 설치됨)`);
   L.push(`- 앱에 든 글꼴·자산 ${assets.length}건`);
   L.push('');
   L.push('## 조건이 붙은 라이선스와 지키는 방법');
   L.push('');
-  L.push('모든 구성 요소의 라이선스가 확인돼 있습니다. 아래는 그중 고지 외에 조건이 붙는 것과 그 내용입니다. AXLAB 은 이들을 수정하지 않고 그대로 사용하며, 각 원문은 이 문서 끝에 실었습니다.');
+  L.push('모든 구성 요소의 라이선스가 확인돼 있습니다. 아래는 그중 고지 외에 조건이 붙는 것과 그 내용입니다. AXLP 는 이들을 수정하지 않고 그대로 사용하며, 각 원문은 이 문서 끝에 실었습니다.');
   L.push('');
   if (!review.length) L.push('없음.');
   else {
@@ -433,7 +433,7 @@ export function checkNotices({ python = true } = {}) {
   if (!existsSync(file)) return [`${OUT} 이 없어요`];
   const text = readFileSync(file, 'utf8');
   const manifest = readManifest(text);
-  if (!manifest) return [`${OUT} 에 목록(axlab-third-party-manifest)이 없어요`];
+  if (!manifest) return [`${OUT} 에 목록(axlp-third-party-manifest)이 없어요`];
   // osOnly: 목록에 있지만 이 OS 에 설치되지 않는 OS·CPU 전용 계열(`*` 가 든 키 — 예 macOS 전용 fsevents 는 Linux·Windows 에 없다)은 남음으로 치지 않는다.
   // 목록은 macOS 에서 만든다(개발 PC). 이 PC 에 깔렸는데 목록에 없는 것(빠짐)은 어느 OS 에서나 실패.
   const diff = (label, want, got, osOnly = false) => {

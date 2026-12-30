@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vit
 import { withTempDb } from './helpers/db';
 
 // S3 주소 SSRF 막기(src/server/runpod/s3.ts): 내부 대역 차단·https 필수·이름 풀이 결과 모두 검사·검사한 주소로 연결 고정(리바인딩)·
-// 리다이렉트 안 따라감·저장할 때 검사·시험 전용 예외 AXLAB_S3_ALLOW_PRIVATE·연결 시험 오류는 한 문구(까닭은 로그).
+// 리다이렉트 안 따라감·저장할 때 검사·시험 전용 예외 AXLP_S3_ALLOW_PRIVATE·연결 시험 오류는 한 문구(까닭은 로그).
 const current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
 vi.mock('@/server/course-frame', () => ({ notifyCourseChanged: () => {} }));
@@ -20,7 +20,7 @@ const { CourseError } = await import('@/server/courses');
 const { flushLog } = await import('@/server/log');
 
 const now = new Date();
-getDb().insert(schema.users).values({ id: 't1', name: 't1', email: 't1@axlab.invalid', createdAt: now, updatedAt: now, accountKind: 'instructor' }).run();
+getDb().insert(schema.users).values({ id: 't1', name: 't1', email: 't1@axlp.invalid', createdAt: now, updatedAt: now, accountKind: 'instructor' }).run();
 getDb().insert(schema.courses).values({ id: 'c1', name: 'AI', startDate: '2026-11-01', endDate: '2026-11-30' }).run();
 getDb().insert(schema.courseMembers).values({ courseId: 'c1', userId: 't1', role: 'instructor', perms: [] }).run();
 const T1 = { userId: 't1', name: 't1', kind: 'account' as const };
@@ -33,12 +33,12 @@ const listen = async <T extends Server | TcpServer>(s: T): Promise<number> => {
 };
 
 beforeEach(() => {
-  delete process.env.AXLAB_S3_ALLOW_PRIVATE;
+  delete process.env.AXLP_S3_ALLOW_PRIVATE;
   G.setS3NetForTests(null);
 });
 afterEach(() => {
   G.setS3NetForTests(null);
-  delete process.env.AXLAB_S3_ALLOW_PRIVATE;
+  delete process.env.AXLP_S3_ALLOW_PRIVATE;
 });
 afterAll(async () => {
   await Promise.all(servers.map((s) => new Promise<void>((r) => s.close(() => r()))));
@@ -46,7 +46,7 @@ afterAll(async () => {
 });
 
 const cfg = (endpoint: string): import('@/server/runpod/s3').S3Config => ({
-  endpoint, bucket: 'axlab-bucket', region: 'us-east-1', accessKeyId: 'GUARDACCESSKEY01', secretAccessKey: 'guard-secret-0123456789', pathStyle: true,
+  endpoint, bucket: 'axlp-bucket', region: 'us-east-1', accessKeyId: 'GUARDACCESSKEY01', secretAccessKey: 'guard-secret-0123456789', pathStyle: true,
 });
 const rejectReason = async (p: Promise<unknown>) => {
   try {
@@ -127,7 +127,7 @@ describe('요청 주소 검사', () => {
   });
 
   test('리다이렉트는 따라가지 않는다(3xx 그대로)', async () => {
-    process.env.AXLAB_S3_ALLOW_PRIVATE = 'true';
+    process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
     let targetHits = 0;
     const target = await listen(createHttpServer((_q, r) => (targetHits++, r.end('secret'))));
     const port = await listen(createHttpServer((_q, r) => (r.writeHead(307, { location: `http://127.0.0.1:${target}/internal` }), r.end())));
@@ -149,17 +149,17 @@ describe('요청 주소 검사', () => {
     expect(G.S3_DNS_TIMEOUT_MS).toBe(5000);
   });
 
-  test('예외 AXLAB_S3_ALLOW_PRIVATE=true(시험·개발 전용): 검사·이름 풀이 없이 http·내부 주소 허용', async () => {
+  test('예외 AXLP_S3_ALLOW_PRIVATE=true(시험·개발 전용): 검사·이름 풀이 없이 http·내부 주소 허용', async () => {
     let calls = 0;
     G.setS3NetForTests({ resolve: async () => (calls++, []) });
-    process.env.AXLAB_S3_ALLOW_PRIVATE = 'true';
+    process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
     expect(await G.resolveS3Target('http://127.0.0.1:9000/x')).toBeNull();
     const port = await listen(createHttpServer((_q, r) => r.end('ok')));
     expect((await G.s3Request(`http://127.0.0.1:${port}/b/k`, 'GET')).status).toBe(200);
     expect(calls).toBe(0);
     // 정확히 'true' 만
     for (const v of ['yes', 'TRUE', 'True', ' true', 'true ', '1']) {
-      process.env.AXLAB_S3_ALLOW_PRIVATE = v;
+      process.env.AXLP_S3_ALLOW_PRIVATE = v;
       expect(await rejectReason(G.resolveS3Target('http://127.0.0.1:9000/x'))).toBe('https required');
     }
   });
@@ -168,17 +168,17 @@ describe('요청 주소 검사', () => {
 describe('연결 시험 오류는 한 문구', () => {
   const logText = async () => {
     await flushLog();
-    const f = join(tmp.dir, 'logs', 'axlab.log');
+    const f = join(tmp.dir, 'logs', 'axlp.log');
     return existsSync(f) ? readFileSync(f, 'utf8') : '';
   };
   const GENERIC = { ok: false, code: 'unreachable', message: G.S3_UNREACHABLE };
 
   test('막힌 주소·닫힌 포트·S3 아닌 응답 → 같은 결과(포트·주소 단서 없음), 까닭은 로그에만', async () => {
-    const blocked = await G.testS3(cfg('https://10.0.0.1:9000'), 'axlab');
-    process.env.AXLAB_S3_ALLOW_PRIVATE = 'true';
-    const closed = await G.testS3(cfg('http://127.0.0.1:1'), 'axlab');
+    const blocked = await G.testS3(cfg('https://10.0.0.1:9000'), 'axlp');
+    process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
+    const closed = await G.testS3(cfg('http://127.0.0.1:1'), 'axlp');
     const webPort = await listen(createHttpServer((_q, r) => (r.writeHead(404, { 'content-type': 'text/html' }), r.end('<html>nginx</html>'))));
-    const web = await G.testS3(cfg(`http://127.0.0.1:${webPort}`), 'axlab');
+    const web = await G.testS3(cfg(`http://127.0.0.1:${webPort}`), 'axlp');
     expect(blocked).toEqual(GENERIC);
     expect(closed).toEqual(GENERIC);
     expect(web).toEqual(GENERIC);
@@ -191,7 +191,7 @@ describe('연결 시험 오류는 한 문구', () => {
   });
 
   test('PUT 이 된 뒤 GET 이 실패해도 시험 객체를 지운다(최선 — finally 의 DELETE)', async () => {
-    process.env.AXLAB_S3_ALLOW_PRIVATE = 'true';
+    process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
     const methods: string[] = [];
     const port = await listen(createHttpServer((q, r) => {
       methods.push(q.method ?? '');
@@ -200,7 +200,7 @@ describe('연결 시험 오류는 한 문구', () => {
       r.writeHead(q.method === 'DELETE' ? 204 : 200);
       r.end();
     }));
-    expect(await G.testS3(cfg(`http://127.0.0.1:${port}`), 'axlab')).toEqual({ ok: false, step: 'get', code: 'InternalError' });
+    expect(await G.testS3(cfg(`http://127.0.0.1:${port}`), 'axlp')).toEqual({ ok: false, step: 'get', code: 'InternalError' });
     expect(methods).toEqual(['PUT', 'GET', 'DELETE']);
     // DELETE 가 실패하면 한 번 더 시도
     methods.length = 0;
@@ -216,7 +216,7 @@ describe('연결 시험 오류는 한 문구', () => {
         r.end();
       });
     }));
-    expect(await G.testS3(cfg(`http://127.0.0.1:${port2}`), 'axlab')).toEqual({ ok: false, step: 'delete', code: 'InternalError' });
+    expect(await G.testS3(cfg(`http://127.0.0.1:${port2}`), 'axlp')).toEqual({ ok: false, step: 'delete', code: 'InternalError' });
     expect(methods).toEqual(['PUT', 'GET', 'DELETE', 'DELETE']);
     // 성공하면 DELETE 한 번뿐
     methods.length = 0;
@@ -232,21 +232,21 @@ describe('연결 시험 오류는 한 문구', () => {
         r.end();
       });
     }));
-    expect(await G.testS3(cfg(`http://127.0.0.1:${port3}`), 'axlab')).toEqual({ ok: true });
+    expect(await G.testS3(cfg(`http://127.0.0.1:${port3}`), 'axlp')).toEqual({ ok: true });
     expect(methods).toEqual(['PUT', 'GET', 'DELETE']);
   });
 
   test('S3 가 오류 XML 로 답하면 단계·코드는 알려 준다(자격증명 고치기용)', async () => {
-    process.env.AXLAB_S3_ALLOW_PRIVATE = 'true';
+    process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
     const port = await listen(createHttpServer((_q, r) => (r.writeHead(403), r.end('<Error><Code>InvalidAccessKeyId</Code><Message>x</Message></Error>'))));
-    expect(await G.testS3(cfg(`http://127.0.0.1:${port}`), 'axlab')).toEqual({ ok: false, step: 'put', code: 'InvalidAccessKeyId' });
+    expect(await G.testS3(cfg(`http://127.0.0.1:${port}`), 'axlp')).toEqual({ ok: false, step: 'put', code: 'InvalidAccessKeyId' });
   });
 });
 
 describe('저장할 때 검사', () => {
   const save = async (endpoint: string, extra: Record<string, unknown> = {}) => {
     try {
-      await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { endpoint, bucket: 'axlab-bucket', accessKeyId: 'GUARDACCESSKEY01', secretAccessKey: 'guard-secret-0123456789' }, ...extra });
+      await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { endpoint, bucket: 'axlp-bucket', accessKeyId: 'GUARDACCESSKEY01', secretAccessKey: 'guard-secret-0123456789' }, ...extra });
       return 'ok';
     } catch (e) {
       if (e instanceof CourseError) return { status: e.status, message: e.message };
@@ -280,7 +280,7 @@ describe('저장할 때 검사', () => {
 
   test('예외 켜짐이면 사설 http 주소도 저장(시험·개발 전용)', async () => {
     getDb().delete(schema.courseRunpod).run();
-    process.env.AXLAB_S3_ALLOW_PRIVATE = 'true';
+    process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
     expect(await save('http://minio.lan:9000')).toBe('ok');
   });
 });

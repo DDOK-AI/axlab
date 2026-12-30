@@ -1,4 +1,4 @@
-"""사람별 작업 폴더 — `~/axlab/<courseSlug>/<userSlug>/`(AXLAB_WORKSPACE 로 바꿀 수 있다).
+"""사람별 작업 폴더 — `~/axlp/<courseSlug>/<userSlug>/`(AXLP_WORKSPACE 로 바꿀 수 있다).
 
 - 이름은 server 가 seat 프레임에 준 slug(id 의 해시, `c-…`·`u-…` 16자리 hex)만 쓴다 — 이름(한글)이나 id 를 경로로 쓰지
   않는다. 형식이 다르면 거부(경로 넘어가기 방지).
@@ -23,8 +23,8 @@ class WorkspaceError(Exception):
 
 
 def workspace_root() -> Path:
-    base = os.environ.get("AXLAB_WORKSPACE")
-    return Path(base).expanduser() if base else Path.home() / "axlab"
+    base = os.environ.get("AXLP_WORKSPACE")
+    return Path(base).expanduser() if base else Path.home() / "axlp"
 
 
 def _check_slug(value: str, kind: str) -> str:

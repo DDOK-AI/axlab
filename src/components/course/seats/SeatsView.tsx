@@ -88,7 +88,7 @@ export default function SeatsView() {
           <div className="empty">
             <strong style={{ fontSize: 15, fontWeight: 600 }}>아직 앉은 자리가 없어요</strong>
             <span className="muted" style={{ fontSize: 13 }}>
-              {labBackend === 'url' ? '이 서버는 실습 주소(LAB_IFRAME_URL)로 실습 환경을 띄우고 있어요.' : '교육생이 자기 PC 에서 axlab client 를 실행하고 자리에 앉으면 여기에 보여요.'}
+              {labBackend === 'url' ? '이 서버는 실습 주소(LAB_IFRAME_URL)로 실습 환경을 띄우고 있어요.' : '교육생이 자기 PC 에서 axlp client 를 실행하고 자리에 앉으면 여기에 보여요.'}
             </span>
           </div>
         )}

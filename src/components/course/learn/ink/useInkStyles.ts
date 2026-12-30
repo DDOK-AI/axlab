@@ -11,7 +11,7 @@ const cache = new Map<string, InkStyles>();
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 const onStorage = (e: StorageEvent) => {
-  if (e.key !== null && !e.key.startsWith('axlab.inkstyle.')) return;
+  if (e.key !== null && !e.key.startsWith('axlp.inkstyle.')) return;
   cache.clear();
   notify();
 };

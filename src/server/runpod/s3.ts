@@ -7,7 +7,7 @@
 // 서버가 직접 보내는 요청(연결 시험·자료 올리기)은 강사가 적은 주소로 가므로 SSRF 를 막는다(assertS3Endpoint·s3Request):
 //  https 만, 이름을 풀어(dns.lookup all) 하나라도 내부 주소(루프백·0/8·RFC1918·CGNAT·링크 로컬/메타데이터·멀티캐스트·
 //  fe80::/10·fc00::/7·::1·IPv4 매핑)면 거부, 검사한 주소로 연결을 고정(lookup 옵션 — DNS 리바인딩 방지), 리다이렉트는 따라가지 않는다.
-//  어차피 RunPod 파드가 닿을 수 있어야 하는 주소라 공개 https 가 맞다. 예외 AXLAB_S3_ALLOW_PRIVATE=true(정확히 이 값)는 시험·개발 전용(검사 전부 끔). 이름 풀이는 5초 제한.
+//  어차피 RunPod 파드가 닿을 수 있어야 하는 주소라 공개 https 가 맞다. 예외 AXLP_S3_ALLOW_PRIVATE=true(정확히 이 값)는 시험·개발 전용(검사 전부 끔). 이름 풀이는 5초 제한.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { request as httpRequest } from 'node:http';
@@ -153,7 +153,7 @@ export function setS3NetForTests(n: Partial<typeof net> | null): void {
 }
 
 /** 정확히 `true` 일 때만(TRUE·공백 붙은 값은 꺼짐) */
-export const s3AllowPrivate = () => process.env.AXLAB_S3_ALLOW_PRIVATE === 'true';
+export const s3AllowPrivate = () => process.env.AXLP_S3_ALLOW_PRIVATE === 'true';
 
 export class S3EndpointError extends Error {
   constructor(public reason: string) {
@@ -268,8 +268,8 @@ const S3_CODE_RE = /<Code>([A-Za-z0-9.]{1,64})<\/Code>/;
  * 그 밖의 실패는 모두 { code: 'unreachable', message: S3_UNREACHABLE } 하나로(자세한 까닭은 로그 — 서명 URL 은 남기지 않는다).
  */
 export async function testS3(cfg: S3Config, prefix: string): Promise<S3TestResult> {
-  const key = `${prefix.replace(/^\/+|\/+$/g, '')}/.axlab-connection-test-${randomBytes(6).toString('hex')}`;
-  const data = Buffer.from(`axlab s3 test ${new Date().toISOString()}\n`, 'utf8');
+  const key = `${prefix.replace(/^\/+|\/+$/g, '')}/.axlp-connection-test-${randomBytes(6).toString('hex')}`;
+  const data = Buffer.from(`axlp s3 test ${new Date().toISOString()}\n`, 'utf8');
   const unreachable = (step: string, cause: string): S3TestResult => {
     log.warn('runpod s3 test failed', { step, cause });
     return { ok: false, code: 'unreachable', message: S3_UNREACHABLE };

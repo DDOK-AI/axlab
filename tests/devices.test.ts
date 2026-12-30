@@ -8,7 +8,7 @@ vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 const BASE = 'http://10.0.0.5:3000';
 const tmp = withTempDb();
-process.env.AXLAB_PUBLIC_URL = BASE;
+process.env.AXLP_PUBLIC_URL = BASE;
 afterAll(() => tmp.cleanup());
 
 const { getDb } = await import('@/server/db');
@@ -48,7 +48,7 @@ beforeEach(() => {
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 addUser('t1', '김강사', 'instructor');
 addUser('t2', '박강사', 'instructor');

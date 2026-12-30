@@ -10,12 +10,12 @@ import sys
 
 import pytest
 
-import axlab
-from axlab.client import cli
-from axlab.client import config as cfgmod
-from axlab.client.config import ClientConfig, ConfigError, normalize_server, tunnel_url
-from axlab.client.register import IncompatibleServer, check_version
-from axlab.client.tunnel import TunnelClient
+import axlp
+from axlp.client import cli
+from axlp.client import config as cfgmod
+from axlp.client.config import ClientConfig, ConfigError, normalize_server, tunnel_url
+from axlp.client.register import IncompatibleServer, check_version
+from axlp.client.tunnel import TunnelClient
 
 
 
@@ -42,16 +42,16 @@ async def join_until_connected(server, **kw):
     return await asyncio.wait_for(task, 5), conn
 
 
-async def test_join_registers_saves_token_0600_and_prints_pair_url(server, axlab_home, capsys):
+async def test_join_registers_saves_token_0600_and_prints_pair_url(server, axlp_home, capsys):
     code, conn = await join_until_connected(server, name="3번 자리")
     assert code == 0
-    path = axlab_home / "client.json"
+    path = axlp_home / "client.json"
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved["server"] == server.url and saved["name"] == "3번 자리"
     assert conn.device.token == saved["token"]
     if os.name == "posix":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
-        assert stat.S_IMODE(axlab_home.stat().st_mode) == 0o700
+        assert stat.S_IMODE(axlp_home.stat().st_mode) == 0o700
     out = capsys.readouterr()
     assert f"{server.url}/pair?code=ABCD2345" in out.out
     # 착석 고지: 강사·보조강사가 이 PC 의 실습 환경을 내 계정 권한으로 열 수 있다(페어 주소와 함께)
@@ -60,7 +60,7 @@ async def test_join_registers_saves_token_0600_and_prints_pair_url(server, axlab
     assert server.registrations == 1
 
 
-async def test_join_reuses_saved_seat_with_fresh_pair_code(server, axlab_home, capsys):
+async def test_join_reuses_saved_seat_with_fresh_pair_code(server, axlp_home, capsys):
     await join_until_connected(server)
     capsys.readouterr()
     code, conn = await join_until_connected(server)
@@ -68,14 +68,14 @@ async def test_join_reuses_saved_seat_with_fresh_pair_code(server, axlab_home, c
     assert "/pair?code=WXYZ6789" in capsys.readouterr().out
 
 
-async def test_join_tells_server_the_ide_it_runs(server, axlab_home):
+async def test_join_tells_server_the_ide_it_runs(server, axlp_home):
     # 다시 join 할 때 --ide 로 바꾸면 server 의 자리 IDE(대시보드·실습 칸 이름)도 바뀌게 알린다
     await join_until_connected(server, ide_port=1, ide="jupyter")
     await join_until_connected(server, ide_port=1, ide="vscode")
     assert server.pair_code_bodies == [{"ide": "vscode"}]
 
 
-async def test_join_reregisters_when_saved_token_is_dead(server, axlab_home):
+async def test_join_reregisters_when_saved_token_is_dead(server, axlp_home):
     await join_until_connected(server)
     old = cfgmod.load()
     server.devices[old.token].revoked = True
@@ -83,13 +83,13 @@ async def test_join_reregisters_when_saved_token_is_dead(server, axlab_home):
     assert server.registrations == 2 and cfgmod.load().token != old.token
 
 
-async def test_join_to_other_server_registers_new_seat(server, axlab_home):
+async def test_join_to_other_server_registers_new_seat(server, axlp_home):
     cfgmod.save(ClientConfig("http://10.0.0.9:3000", "d", "d", "tok"))
     await join_until_connected(server)
     assert cfgmod.load().server == server.url and server.registrations == 1
 
 
-async def test_join_rejects_incompatible_server(server, axlab_home, capsys):
+async def test_join_rejects_incompatible_server(server, axlp_home, capsys):
     # client(지금 1.x)보다 높은 minClient 를 요구하는 서버 — 버전을 올려도 시험이 깨지지 않게 아주 높은 번호
     server.version = {"version": "99.0.0", "protocol": 3, "minClient": "99.0.0"}
     assert await cli.join(server.url, open_browser=False) == cli.EXIT_INCOMPATIBLE
@@ -97,11 +97,11 @@ async def test_join_rejects_incompatible_server(server, axlab_home, capsys):
     assert server.registrations == 0
 
 
-async def test_join_unreachable_server(axlab_home):
+async def test_join_unreachable_server(axlp_home):
     assert await cli.join("http://127.0.0.1:9", open_browser=False) == cli.EXIT_ERROR
 
 
-async def test_join_revoked_removes_config(server, axlab_home):
+async def test_join_revoked_removes_config(server, axlp_home):
     holder = {}
     task = asyncio.create_task(cli.join(server.url, open_browser=False, tunnel_factory=fast_tunnel, on_tunnel=lambda t: holder.setdefault("t", t)))
     conn = await server.next_conn()
@@ -110,7 +110,7 @@ async def test_join_revoked_removes_config(server, axlab_home):
     assert cfgmod.load() is None
 
 
-async def test_join_unseated_opens_new_pair_url(server, axlab_home, capsys):
+async def test_join_unseated_opens_new_pair_url(server, axlp_home, capsys):
     task = asyncio.create_task(cli.join(server.url, open_browser=False, tunnel_factory=fast_tunnel, on_tunnel=lambda t: None))
     conn = await server.next_conn()
     await conn.send({"t": "seat", "seat": {"userId": "u", "courseId": "c", "userSlug": "u-1", "courseSlug": "c-1"}})
@@ -127,7 +127,7 @@ async def test_join_unseated_opens_new_pair_url(server, axlab_home, capsys):
     await asyncio.gather(task, return_exceptions=True)
 
 
-async def test_leave_revokes_and_removes(server, axlab_home):
+async def test_leave_revokes_and_removes(server, axlp_home):
     await join_until_connected(server)
     tok = cfgmod.load().token
     assert await cli.leave() == 0
@@ -135,13 +135,13 @@ async def test_leave_revokes_and_removes(server, axlab_home):
     assert await cli.leave() == 0  # 자리 없음
 
 
-async def test_leave_keeps_config_when_server_unreachable(axlab_home):
+async def test_leave_keeps_config_when_server_unreachable(axlp_home):
     cfgmod.save(ClientConfig("http://127.0.0.1:9", "d", "d", "tok"))
     assert await cli.leave() == cli.EXIT_ERROR
     assert cfgmod.load() is not None
 
 
-async def test_status_hides_token(server, axlab_home, capsys):
+async def test_status_hides_token(server, axlp_home, capsys):
     await join_until_connected(server)
     capsys.readouterr()
     assert await cli.status() == 0
@@ -178,7 +178,7 @@ def test_tunnel_url():
 
 
 def test_check_version():
-    assert check_version({"version": axlab.__version__, "protocol": 3, "minClient": "0.1.0"}) is None
+    assert check_version({"version": axlp.__version__, "protocol": 3, "minClient": "0.1.0"}) is None
     assert "버전이 달라요" in check_version({"version": "9.9.9", "protocol": 3, "minClient": "0.1.0"})
     with pytest.raises(IncompatibleServer):
         check_version({"version": "0.1.0", "protocol": True, "minClient": "0.1.0"})
@@ -187,7 +187,7 @@ def test_check_version():
 
 
 def test_top_level_cli_routes_join(monkeypatch):
-    from axlab import cli as top
+    from axlp import cli as top
 
     seen = {}
     monkeypatch.setattr(cli, "run", lambda args: seen.setdefault("args", args) and 0)
@@ -199,11 +199,11 @@ def test_top_level_cli_routes_join(monkeypatch):
 
 
 def test_cli_without_client_extra(monkeypatch, capsys):
-    from axlab import cli as top
+    from axlp import cli as top
 
     monkeypatch.setattr(top, "_client_cli", lambda: None)
     assert top.main(["join", "http://x"]) == 1
-    assert "axlab[client]" in capsys.readouterr().out
+    assert "axlp[client]" in capsys.readouterr().out
 
 
 # ── IDE 고르기·join 이 IDE 를 띄우고 끄기 ─────────────────────────────────────
@@ -218,7 +218,7 @@ def test_choose_ide_prefers_flag_then_jupyter(monkeypatch):
 
 
 @pytest.mark.parametrize("flag,missing,expect", [("code-server", "codeserver_binary", "code-server 를 찾지 못했어요"), ("vscode", "code_binary", "`code` 명령을 찾지 못했어요")])
-async def test_join_with_missing_ide_explains_in_korean(server, axlab_home, capsys, monkeypatch, flag, missing, expect):
+async def test_join_with_missing_ide_explains_in_korean(server, axlp_home, capsys, monkeypatch, flag, missing, expect):
     mod = cli.ide_codeserver if flag == "code-server" else cli.ide_vscode
     monkeypatch.setattr(mod, missing, lambda: None)
     code = await cli.join(server.url, ide=flag, open_browser=False)
@@ -230,7 +230,7 @@ async def test_join_with_missing_ide_explains_in_korean(server, axlab_home, caps
     assert server.registrations == 0  # 자리를 등록하기 전에 멈춘다
 
 
-async def test_join_starts_ide_on_seat_and_stops_it_on_exit(server, axlab_home, tmp_path):
+async def test_join_starts_ide_on_seat_and_stops_it_on_exit(server, axlp_home, tmp_path):
     import uuid
 
     from .ide_helpers import FakeIde, seat, tagged, until
@@ -249,7 +249,7 @@ async def test_join_starts_ide_on_seat_and_stops_it_on_exit(server, axlab_home, 
     assert tagged(tag) == []  # join 이 끝나면 IDE 도 꺼진다
 
 
-async def test_join_ctrl_c_cancel_stops_ide(server, axlab_home, tmp_path):
+async def test_join_ctrl_c_cancel_stops_ide(server, axlp_home, tmp_path):
     import uuid
 
     from .ide_helpers import FakeIde, seat, tagged, until
@@ -264,8 +264,8 @@ async def test_join_ctrl_c_cancel_stops_ide(server, axlab_home, tmp_path):
     assert tagged(tag) == []
 
 
-async def test_leave_revocation_stops_running_ide(server, axlab_home, tmp_path):
-    # `axlab client leave`(다른 셸) → server 가 4001 로 끊는다 → 돌던 join 이 멈추며 IDE 도 끈다
+async def test_leave_revocation_stops_running_ide(server, axlp_home, tmp_path):
+    # `axlp client leave`(다른 셸) → server 가 4001 로 끊는다 → 돌던 join 이 멈추며 IDE 도 끈다
     import uuid
 
     from .ide_helpers import FakeIde, seat, tagged, until
@@ -294,7 +294,7 @@ def test_vscode_app_without_shell_command_is_detected(monkeypatch, tmp_path):
 
 
 def test_default_vscode_locations_cover_mac_and_windows():
-    from axlab.client import ide_vscode
+    from axlp.client import ide_vscode
 
     assert "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" in ide_vscode._default_locations("darwin")
     paths = ide_vscode._default_locations("win32", {"LOCALAPPDATA": "C:\\Users\\s\\AppData\\Local", "PROGRAMFILES": "C:\\Program Files"})
@@ -303,7 +303,7 @@ def test_default_vscode_locations_cover_mac_and_windows():
 
 
 def test_pass_env_flag_is_repeatable_and_validated(monkeypatch, capsys):
-    from axlab import cli as top
+    from axlp import cli as top
 
     seen = {}
     monkeypatch.setattr(cli, "run", lambda args: seen.setdefault("args", args) and 0)

@@ -434,8 +434,8 @@ export interface SlidePage {
   /** 학습자가 따라오게 공유 중 */
   sharing: boolean;
 }
-const gp = globalThis as unknown as { __axlabSlidePages?: Map<string, SlidePage> };
-const slidePages = (gp.__axlabSlidePages ??= new Map<string, SlidePage>());
+const gp = globalThis as unknown as { __axlpSlidePages?: Map<string, SlidePage> };
+const slidePages = (gp.__axlpSlidePages ??= new Map<string, SlidePage>());
 
 /** 쪽 알리기(slide:page): 공유 판서 작성자(강사·files/notice 보조강사)만. 기억한 값을 돌려준다. */
 export function setSlidePage(courseId: string, userId: string, input: { page: unknown; sharing: unknown }): SlidePage {

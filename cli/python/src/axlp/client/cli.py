@@ -1,4 +1,4 @@
-"""`axlab client join|status|leave` (그리고 `axlab join` 줄임) — 교육생 PC 의 자리 client.
+"""`axlp client join|status|leave` (그리고 `axlp join` 줄임) — 교육생 PC 의 자리 client.
 
 서버 주소는 항상 join 인자에서 온다(기본 서버 주소 없음). device 토큰은 화면·로그에 찍지 않는다.
 """
@@ -18,7 +18,7 @@ from typing import Callable, Optional
 
 import aiohttp
 
-from axlab.console import safe_console
+from axlp.console import safe_console
 
 from . import config as cfgmod
 from .config import ClientConfig, ConfigError, normalize_server
@@ -32,7 +32,7 @@ from .seat import SeatIde
 from .tunnel import TunnelClient
 
 IDES = ("jupyter", "code-server", "vscode")
-log = logging.getLogger("axlab.client")
+log = logging.getLogger("axlp.client")
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -121,7 +121,7 @@ def _open(url: str, enabled: bool) -> None:
 
 
 def setup_logging(verbose: bool = False, *, log_file: bool = False) -> None:
-    """화면(stderr) 로그 + (join) 회전 파일 ~/axlab/.logs/client.log — 둘 다 비밀값 가림(log.py)"""
+    """화면(stderr) 로그 + (join) 회전 파일 ~/axlp/.logs/client.log — 둘 다 비밀값 가림(log.py)"""
     safe_console()
     logging.basicConfig(level=logging.DEBUG if verbose else logging.INFO, format="%(message)s", stream=sys.stderr)
     logmod.redact_handlers()
@@ -270,7 +270,7 @@ def _remove_stop_signals(sigs: list[int]) -> None:
 async def status(path: Optional[Path] = None) -> int:
     cfg = cfgmod.load(path)
     if cfg is None:
-        _say("이 PC 에 등록된 자리가 없어요. `axlab client join <서버주소>` 로 등록하세요.")
+        _say("이 PC 에 등록된 자리가 없어요. `axlp client join <서버주소>` 로 등록하세요.")
         return EXIT_OK
     _say(f"서버    {cfg.server}\n자리    {cfg.lab_id}  {cfg.name}\nIDE     {cfg.ide}\n페어링  {'됨' if cfg.paired else '아직'}\n설정    {path or cfgmod.config_path()}")
     try:

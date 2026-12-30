@@ -2,7 +2,7 @@ node_modules
 .next
 .git
 dist
-cli/python-server/src/axlab_server/bundle
+cli/python-server/src/axlp_server/bundle
 cli/python/.venv
 design
 .superpowers

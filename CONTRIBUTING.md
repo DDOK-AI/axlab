@@ -1,6 +1,6 @@
 # 기여 안내 (Contributing)
 
-AXLAB 에 관심 가져 주셔서 고맙습니다. 버그 신고·기능 제안은 GitHub 이슈로, 코드 기여는 풀 리퀘스트로 받습니다. 보안 문제는 이슈에 올리지 말고 [SECURITY.md](SECURITY.md) 의 방법으로 알려 주세요. 모든 참여자는 [행동 강령](CODE_OF_CONDUCT.md)을 따릅니다.
+AXLP 에 관심 가져 주셔서 고맙습니다. 버그 신고·기능 제안은 GitHub 이슈로, 코드 기여는 풀 리퀘스트로 받습니다. 보안 문제는 이슈에 올리지 말고 [SECURITY.md](SECURITY.md) 의 방법으로 알려 주세요. 모든 참여자는 [행동 강령](CODE_OF_CONDUCT.md)을 따릅니다.
 
 English is welcome in issues and pull requests; the UI and most docs are Korean for now.
 
@@ -18,9 +18,9 @@ pnpm install --frozen-lockfile
 pnpm dev                            # http://localhost:3000 — 처음이면 /setup 으로
 ```
 
-- 빈 데이터로 시작합니다(예시 데이터 없음). 데이터 폴더는 기본 `./data`(`AXLAB_DATA_DIR`).
+- 빈 데이터로 시작합니다(예시 데이터 없음). 데이터 폴더는 기본 `./data`(`AXLP_DATA_DIR`).
 - 프로덕션처럼 실행: `pnpm build && pnpm start`.
-- 수강생 client 를 로컬 코드로 시험: `cd cli/python && uv run --extra client axlab join http://127.0.0.1:3000`.
+- 수강생 client 를 로컬 코드로 시험: `cd cli/python && uv run --extra client axlp join http://127.0.0.1:3000`.
 - 설치 패키지(서버 번들 wheel) 빌드: `node scripts/build-server-bundle.mjs` — [`docs/okf/operations.md`](docs/okf/operations.md) "설치 패키지 빌드".
 
 ## 테스트
@@ -49,8 +49,8 @@ pnpm e2e                                    # 브라우저 스모크(Playwright 
 | `src/app/` | 라우트·API(얇게: 입력 검증 → 도메인 함수 → 응답) |
 | `src/components/`, `src/lib/course/` | 화면 컴포넌트, 과정 화면 상태(zustand) |
 | `drizzle/` | SQLite 마이그레이션(앞으로만) |
-| `cli/python/` | PyPI `axlab` — 실행기·수강생 client(터널·로컬 IDE 중계) |
-| `cli/python-server/` | PyPI `axlab-server` — OS·아키텍처별 서버 번들 wheel |
+| `cli/python/` | PyPI `axlp` — 실행기·수강생 client(터널·로컬 IDE 중계) |
+| `cli/python-server/` | PyPI `axlp-server` — OS·아키텍처별 서버 번들 wheel |
 | `docs/okf/` | 설계·운영 지식 문서([index](docs/okf/index.md)): 아키텍처, 인증·접근, 보안 통제, 운영, 결정, 알려진 제약 |
 | `deploy/` | Dockerfile·compose 예시, RunPod 실습 이미지 빌드 소스 |
 
@@ -64,4 +64,4 @@ pnpm e2e                                    # 브라우저 스모크(Playwright 
 
 ## 라이선스
 
-AXLAB 은 [Apache License 2.0](LICENSE) 입니다. 기여한 코드는 Apache-2.0 제5조에 따라 같은 라이선스로 제공되는 것으로 봅니다(inbound = outbound). 별도 CLA·DCO 서명은 받지 않습니다. 다른 라이선스의 코드를 가져올 때는 그 파일 맨 위에 출처·SPDX 식별자·저작권을 적고 PR 에서 알려 주세요.
+AXLP 는 [Apache License 2.0](LICENSE) 입니다. 기여한 코드는 Apache-2.0 제5조에 따라 같은 라이선스로 제공되는 것으로 봅니다(inbound = outbound). 별도 CLA·DCO 서명은 받지 않습니다. 다른 라이선스의 코드를 가져올 때는 그 파일 맨 위에 출처·SPDX 식별자·저작권을 적고 PR 에서 알려 주세요.

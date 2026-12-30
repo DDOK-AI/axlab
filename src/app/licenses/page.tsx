@@ -5,13 +5,13 @@ import type { ReactNode } from 'react';
 import { PLATFORM_NAME } from '@/lib/brand';
 import { parseNoticesMarkdown, type NoticeBlock } from '@/lib/notices-md';
 
-// 오픈소스 라이선스(원본에 없음 — docs/design-notes.md): AXLAB 라이선스(LICENSE·NOTICE) + 서드파티 고지(THIRD_PARTY_NOTICES.md).
-// 앱 위치(AXLAB_APP_ROOT — 서버 번들·Docker 이미지가 이 파일들을 담는다)에서 읽는다. 로그인 없이, 네트워크 없이.
+// 오픈소스 라이선스(원본에 없음 — docs/design-notes.md): AXLP 라이선스(LICENSE·NOTICE) + 서드파티 고지(THIRD_PARTY_NOTICES.md).
+// 앱 위치(AXLP_APP_ROOT — 서버 번들·Docker 이미지가 이 파일들을 담는다)에서 읽는다. 로그인 없이, 네트워크 없이.
 export const dynamic = 'force-dynamic';
 export const metadata = { title: `오픈소스 라이선스 · ${PLATFORM_NAME}` };
 
 function read(name: string): string {
-  const root = resolve(process.env.AXLAB_APP_ROOT || process.cwd());
+  const root = resolve(process.env.AXLP_APP_ROOT || process.cwd());
   try {
     return readFileSync(join(root, name), 'utf8');
   } catch {

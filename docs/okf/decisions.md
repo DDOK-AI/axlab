@@ -1,6 +1,6 @@
 ---
 type: Decision
-title: AXLAB OSS 1단계 주요 결정
+title: AXLP OSS 1단계 주요 결정
 description: 사용자 결정과 실행 중 판단(ruling) 중 제품 동작을 바꾸는 것들의 요약
 tags: [axlab, decision, adr]
 timestamp: 2026-11-02

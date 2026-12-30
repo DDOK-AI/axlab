@@ -263,7 +263,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
     },
     rpDeleteOrphanVolume: (volumeId) => get().askThen({
       title: '기록에 없는 볼륨을 지울까요?',
-      text: 'AXLAB 기록에는 없지만 RunPod 에 남아 저장 비용이 나오는 볼륨이에요. 안의 데이터가 사라지고 되돌릴 수 없어요.',
+      text: 'AXLP 기록에는 없지만 RunPod 에 남아 저장 비용이 나오는 볼륨이에요. 안의 데이터가 사라지고 되돌릴 수 없어요.',
       okLabel: '지우기',
       danger: true,
       run: async () => {

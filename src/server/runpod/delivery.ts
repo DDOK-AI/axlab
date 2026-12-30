@@ -7,7 +7,7 @@
 //             열기는 50MB 넘는 올리기를 기다리지 않는다 — 아직이면 WS_SHARED_URL 없이 열고 status.shared='uploading'(화면: MATERIALS_UPLOADING).
 //             올리기 실패도 열기를 막지 않는다(status 'failed' + 로그) — 스냅샷 보존은 그대로 된다.
 //             올린 키 기억: 60초 안이면 믿고 그 뒤에는 HEAD 로 다시 확인(수명 규칙·운영자가 지웠을 수 있다), 최대 500개(LRU).
-//  - 'public' S3 가 아니고 AXLAB_PUBLIC_URL 이 공개 https(사설 IP·localhost·.local/.lan/.internal 아님): 서버의 서명 주소
+//  - 'public' S3 가 아니고 AXLP_PUBLIC_URL 이 공개 https(사설 IP·localhost·.local/.lan/.internal 아님): 서버의 서명 주소
 //             GET /api/runpod/fetch/<token>(HMAC — 과정·교육생·종류·버전·만료 7일). 바뀐 뒤에도 이전 버전은 마지막으로 내준 뒤 24시간
 //             받을 수 있다(다시 켜지는 파드가 404 를 받지 않게 — 데이터 폴더 runpod-fetch/ 에 하드 링크·사본). 스냅샷 주소는 없다.
 //  - 'none'   그 밖: 주소 없음(자료·pyproject 는 파드에 못 보낸다 — deliveryStatus 의 reason 으로 설정 화면이 까닭을 알린다).
@@ -88,7 +88,7 @@ export function courseS3(courseId: string): { cfg: S3Config; prefix: string } | 
 
 const SEG_RE = /^[A-Za-z0-9_-]{1,128}$/;
 // 키 조각은 id 모양만 그대로, 그 밖은 지문으로(슬래시·.. 로 다른 교육생 경로를 가리킬 수 없게)
-const seg = (s: string) => (SEG_RE.test(s) ? s : 'h' + createHmac('sha256', 'axlab-s3-seg').update(s).digest('hex').slice(0, 32));
+const seg = (s: string) => (SEG_RE.test(s) ? s : 'h' + createHmac('sha256', 'axlp-s3-seg').update(s).digest('hex').slice(0, 32));
 
 export const workspaceKey = (prefix: string, courseId: string, userId: string) => `${prefix}/${seg(courseId)}/${seg(userId)}/workspace.tar.gz`;
 const sharedKey = (prefix: string, courseId: string, name: string) => `${prefix}/${seg(courseId)}/shared/${name}`;
@@ -290,7 +290,7 @@ interface TokenPayload {
 let tokenKeyCache: { secret: string; key: Buffer } | null = null;
 function tokenKey(): Buffer {
   const secret = resolveSecret();
-  if (tokenKeyCache?.secret !== secret) tokenKeyCache = { secret, key: Buffer.from(hkdfSync('sha256', secret, Buffer.alloc(0), 'axlab:runpod-fetch:v1', 32)) };
+  if (tokenKeyCache?.secret !== secret) tokenKeyCache = { secret, key: Buffer.from(hkdfSync('sha256', secret, Buffer.alloc(0), 'axlp:runpod-fetch:v1', 32)) };
   return tokenKeyCache.key;
 }
 
@@ -326,7 +326,7 @@ export function verifyFetchToken(token: string, now = Date.now()): TokenPayload 
 
 const PRIVATE_NAME_RE = /(^|\.)(localhost|local|lan|internal|home\.arpa)$/i;
 
-/** 공개 주소 모드를 쓸 수 있나: AXLAB_PUBLIC_URL 이 https 이고 RunPod 에서 닿을 모양(사설 IP·내부 이름 아님) */
+/** 공개 주소 모드를 쓸 수 있나: AXLP_PUBLIC_URL 이 https 이고 RunPod 에서 닿을 모양(사설 IP·내부 이름 아님) */
 function publicOrigin(): { url: URL } | { reason: DeliveryReason } {
   const u = publicUrl(process.env);
   if (!u) return { reason: 'no_public_url' };

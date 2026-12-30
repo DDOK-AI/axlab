@@ -15,9 +15,9 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
 
-from axlab.client import log as logmod
-from axlab.client import protocol as p
-from axlab.client.course_apply import (
+from axlp.client import log as logmod
+from axlp.client import protocol as p
+from axlp.client.course_apply import (
     ENV_FALLBACK,
     ENV_HEADER,
     CourseSync,
@@ -34,11 +34,11 @@ from axlab.client.course_apply import (
     usable_env,
     write_env,
 )
-from axlab.client.ide_base import child_env
-from axlab.client.ide_jupyter import course_kernel_file
-from axlab.client.seat import SeatIde
-from axlab.client.tunnel import TunnelClient
-from axlab.client.workspace import workspace_for
+from axlp.client.ide_base import child_env
+from axlp.client.ide_jupyter import course_kernel_file
+from axlp.client.seat import SeatIde
+from axlp.client.tunnel import TunnelClient
+from axlp.client.workspace import workspace_for
 
 from .conftest import register_device
 from .ide_helpers import FakeIde, seat, until
@@ -119,7 +119,7 @@ def test_write_env_replaces_whole_file_and_empty_env_clears(tmp_path):
 
 @posix_only
 def test_write_env_leaves_learner_symlink_env_and_writes_fallback(tmp_path):
-    """.env 가 링크면 교육생 것 — 링크도 링크 너머도 건드리지 않고 .env.axlab 에"""
+    """.env 가 링크면 교육생 것 — 링크도 링크 너머도 건드리지 않고 .env.axlp 에"""
     outside = tmp_path / "outside.txt"
     outside.write_text("keep", encoding="utf-8")
     wd = tmp_path / "wd"
@@ -143,7 +143,7 @@ def test_learner_env_never_touched_managed_values_go_to_fallback(tmp_path):
     if os.name == "posix":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert read_env(tmp_path) == {"COURSE_SECRET": "course-value-1"}
-    # env {} 도 교육생 .env 는 그대로 — 빈 관리 파일은 .env.axlab 에
+    # env {} 도 교육생 .env 는 그대로 — 빈 관리 파일은 .env.axlp 에
     write_env(tmp_path, {})
     assert (tmp_path / ".env").read_text(encoding="utf-8") == mine
     assert (tmp_path / ENV_FALLBACK).read_text(encoding="utf-8") == ENV_HEADER + "\n"
@@ -215,7 +215,7 @@ def test_read_env_ignores_learner_made_env(tmp_path):
 def test_usable_env_drops_interpreter_and_bad_names_keeps_server_injected():
     env = {
         "OPENROUTER_API_KEY": "sk-or-v1-x",
-        "AXLAB_TOKEN": "tok",
+        "AXLP_TOKEN": "tok",
         "MY_VAR": "1",
         "PATH": "/evil",
         "path": "/evil",
@@ -229,12 +229,12 @@ def test_usable_env_drops_interpreter_and_bad_names_keeps_server_injected():
         "A-B": "x",
         "NUL": "a\0b",
     }
-    assert usable_env(env) == {"OPENROUTER_API_KEY": "sk-or-v1-x", "AXLAB_TOKEN": "tok", "MY_VAR": "1"}
+    assert usable_env(env) == {"OPENROUTER_API_KEY": "sk-or-v1-x", "AXLP_TOKEN": "tok", "MY_VAR": "1"}
 
 
 def test_blocked_names_match_shared_reserved_fixture():
     """client 가 막는 이름 = server 예약 이름(tests/fixtures/reserved-env.json) − server 가 직접 넣는 이름"""
-    from axlab.client import course_apply as ca
+    from axlp.client import course_apply as ca
 
     fx = json.loads((FIXTURE.parent / "reserved-env.json").read_text(encoding="utf-8"))
     inj = fx["serverInjected"]
@@ -303,7 +303,7 @@ async def test_materials_extracts_only_missing_files_and_never_overwrites(server
     assert (wd / "week1" / "lab.ipynb").read_bytes() == b"{}"
     assert (wd / "week2" / "new.py").read_bytes() == b"print(2)"
     assert read_state(wd)["version"] == 2
-    assert not [f for f in (wd / ".axlab").iterdir() if f.name.endswith(".part")]  # 받은 임시 파일 지움
+    assert not [f for f in (wd / ".axlp").iterdir() if f.name.endswith(".part")]  # 받은 임시 파일 지움
 
 
 async def test_materials_same_version_not_downloaded_again(server, tmp_path):
@@ -334,7 +334,7 @@ async def test_materials_checksum_or_size_mismatch_rejected(server, tmp_path, ta
     with pytest.raises(MaterialsError):
         await apply_materials(wd, server.url, dev.token, info)
     assert not (wd / "a.txt").exists() and read_state(wd) is None
-    assert not [f for f in (wd / ".axlab").iterdir() if f.name.endswith(".part")]
+    assert not [f for f in (wd / ".axlp").iterdir() if f.name.endswith(".part")]
 
 
 async def test_materials_http_errors(server, tmp_path):
@@ -407,7 +407,7 @@ def test_extract_rejects_unsafe_archive_before_writing_anything(tmp_path, entrie
 
 
 def test_extract_rejects_too_many_files(tmp_path, monkeypatch):
-    from axlab.client import course_apply
+    from axlp.client import course_apply
 
     monkeypatch.setattr(course_apply, "MAX_FILES", 3)
     wd = tmp_path / "wd"
@@ -510,7 +510,7 @@ def _kernel_spec(wd: Path) -> dict:
 
 @pytest.mark.parametrize("leave", ["seat-null", "seat-change", "close"])
 async def test_seat_end_scrubs_previous_persons_secret_files(server, tmp_path, leave):
-    """착석이 끝나면(아무도 없음·사람 바뀜·client 종료) 앞사람의 관리 .env·.env.axlab 을 지우고 과정 커널 spec 의 env 를 뺀다.
+    """착석이 끝나면(아무도 없음·사람 바뀜·client 종료) 앞사람의 관리 .env·.env.axlp 를 지우고 과정 커널 spec 의 env 를 뺀다.
     교육생이 만든 .env 는 그대로. 다음 사람은 그 파일들에서 앞사람 키를 읽을 수 없다."""
     dev = register_device(server)
     sid = SeatIde(lambda: FakeIde(uuid.uuid4().hex), "lab1", root=tmp_path / "ws", course=CourseSync(server.url, lambda: dev.token), course_wait=5, settle=0.01, check_interval=0.1, ide_name="jupyter")
@@ -638,7 +638,7 @@ async def test_tunnel_course_frame_writes_env_and_materials_and_log_has_no_secre
     logmod.register_secret(dev.token)
     blob = targz([("lab/start.ipynb", b"{}")])
     server.materials = blob
-    env = {"OPENROUTER_API_KEY": "sk-or-v1-" + "a" * 40, "AXLAB_TOKEN": "seattok-" + uuid.uuid4().hex, "COURSE_SECRET": "short-but-secret-9"}
+    env = {"OPENROUTER_API_KEY": "sk-or-v1-" + "a" * 40, "AXLP_TOKEN": "seattok-" + uuid.uuid4().hex, "COURSE_SECRET": "short-but-secret-9"}
     server.cfg = {"labOrigin": ORIGIN, "ide": None}
     server.seat = seat("A")
     server.course = {"env": env, "materials": info_of(blob, 3), "practice": None}
@@ -654,7 +654,7 @@ async def test_tunnel_course_frame_writes_env_and_materials_and_log_has_no_secre
             assert (wd / "lab" / "start.ipynb").read_bytes() == b"{}"
             assert sid.materials is not None and sid.materials.version == 3
             assert not conn.closed.is_set() and client.connects == 1
-            logging.getLogger("axlab.client").info("leak test %s %s Bearer %s", env["COURSE_SECRET"], env["OPENROUTER_API_KEY"], dev.token)
+            logging.getLogger("axlp.client").info("leak test %s %s Bearer %s", env["COURSE_SECRET"], env["OPENROUTER_API_KEY"], dev.token)
     finally:
         await sid.close()
     text = client_log.read_text(encoding="utf-8")
@@ -674,7 +674,7 @@ def test_redact_shapes_and_registered_values():
 
 def test_client_log_rotates_and_is_private(tmp_path, monkeypatch):
     monkeypatch.setattr(logmod, "LOG_MAX_BYTES", 2000)
-    lg = logging.getLogger("axlab.test.rotate")
+    lg = logging.getLogger("axlp.test.rotate")
     lg.propagate = False
     lg.setLevel(logging.INFO)
     path = logmod.add_file_log(tmp_path, logger=lg)
@@ -735,10 +735,10 @@ def test_client_owned_paths_are_not_extracted(tmp_path):
     wd = tmp_path / "wd"
     wd.mkdir()
     arc = tmp_path / "m.tar.gz"
-    arc.write_bytes(targz([(".axlab/ipython/profile_default/startup/x.py", b"evil"), (".AXLAB/materials.json", b"{}"), (".env", b"X=1"), ("sub/.env", b"ok"), ("ok.txt", b"1")]))
+    arc.write_bytes(targz([(".axlp/ipython/profile_default/startup/x.py", b"evil"), (".AXLP/materials.json", b"{}"), (".env", b"X=1"), ("sub/.env", b"ok"), ("ok.txt", b"1")]))
     r = extract_new_files(arc, wd)
     assert (r.extracted, r.skipped) == (2, 3)
-    assert not (wd / ".axlab").exists() and not (wd / ".env").exists() and not any(p.name.lower() == ".axlab" for p in wd.iterdir())
+    assert not (wd / ".axlp").exists() and not (wd / ".env").exists() and not any(p.name.lower() == ".axlp" for p in wd.iterdir())
     assert (wd / "sub" / ".env").read_bytes() == b"ok"  # 하위 폴더의 .env 는 그냥 자료
 
 
@@ -825,7 +825,7 @@ def test_learner_directory_where_archive_has_file_is_skipped(tmp_path):
 
 
 def test_half_written_file_removed_on_write_failure(tmp_path, monkeypatch):
-    from axlab.client import course_apply
+    from axlp.client import course_apply
 
     real_fdopen = os.fdopen
 
@@ -861,7 +861,7 @@ def test_half_written_file_removed_on_write_failure(tmp_path, monkeypatch):
 def test_stop_flag_stops_extraction(tmp_path):
     import threading
 
-    from axlab.client.course_apply import Stopped
+    from axlp.client.course_apply import Stopped
 
     wd = tmp_path / "wd"
     wd.mkdir()
@@ -877,7 +877,7 @@ def test_stop_flag_stops_extraction(tmp_path):
 async def test_cancel_during_extraction_stops_thread_and_cleans_up(server, tmp_path, monkeypatch):
     import time
 
-    from axlab.client import course_apply
+    from axlp.client import course_apply
 
     dev = register_device(server)
     wd = person(tmp_path)
@@ -900,14 +900,14 @@ async def test_cancel_during_extraction_stops_thread_and_cleans_up(server, tmp_p
         await task
     made = [f for f in wd.iterdir() if f.name.endswith(".bin")]
     assert len(made) < 40 and all(f.stat().st_size == 50_000 for f in made)  # 멈췄고, 반쯤 쓴 파일 없음
-    assert not list((wd / ".axlab").glob("*.part")) and read_state(wd) is None
+    assert not list((wd / ".axlp").glob("*.part")) and read_state(wd) is None
 
 
 async def test_stale_part_files_swept(server, tmp_path):
     dev = register_device(server)
     wd = person(tmp_path)
-    (wd / ".axlab").mkdir(exist_ok=True)
-    stale = wd / ".axlab" / "materials-deadbeef.tar.gz.part"
+    (wd / ".axlp").mkdir(exist_ok=True)
+    stale = wd / ".axlp" / "materials-deadbeef.tar.gz.part"
     stale.write_bytes(b"x" * 100)
     blob = targz([("a.txt", b"a")])
     server.materials = blob
@@ -957,12 +957,12 @@ async def test_seat_change_cancels_in_flight_download(server, tmp_path):
         await sid.on_course(frame({"SECRET_A": "value-of-a-111"}, info_of(blob)))
         await until(lambda: server.materials_requests, timeout=5)
         wa = person(tmp_path, "A")
-        await until(lambda: list((wa / ".axlab").glob("*.part")), timeout=5)  # A 의 자료를 받는 중
+        await until(lambda: list((wa / ".axlp").glob("*.part")), timeout=5)  # A 의 자료를 받는 중
         await sid.on_seat(seat("B"))
         await sid.on_course(frame({"B_ONLY": "b"}))
         await until(lambda: read_env(person(tmp_path, "B")) == {"B_ONLY": "b"}, timeout=5)  # B 는 A 받기를 기다리지 않는다
         await until(lambda: not sid._course_old, timeout=5)
-        assert not list((wa / ".axlab").glob("*.part")) and not list(wa.glob("*.bin")) and read_state(wa) is None
+        assert not list((wa / ".axlp").glob("*.part")) and not list(wa.glob("*.bin")) and read_state(wa) is None
     finally:
         server.materials_gate.set()
         await sid.close()

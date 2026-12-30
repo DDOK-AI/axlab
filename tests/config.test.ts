@@ -15,10 +15,10 @@ import {
   resetSiteConfigForTests,
 } from '@/server/config';
 
-// 운영 설정 파일(axlab.yaml): 스키마 검증·한국어 오류, 환경 변수 우선, 처음 실행 때 주석 처리된 예시 생성(0600).
+// 운영 설정 파일(axlp.yaml): 스키마 검증·한국어 오류, 환경 변수 우선, 처음 실행 때 주석 처리된 예시 생성(0600).
 const root = join(__dirname, '..');
-const example = readFileSync(join(root, 'axlab.example.yaml'), 'utf8');
-const tmp = () => mkdtempSync(join(inject('axlabTestTmp') ?? tmpdir(), 'axlab-cfg-'));
+const example = readFileSync(join(root, 'axlp.example.yaml'), 'utf8');
+const tmp = () => mkdtempSync(join(inject('axlpTestTmp') ?? tmpdir(), 'axlp-cfg-'));
 
 afterEach(() => resetSiteConfigForTests());
 
@@ -122,7 +122,7 @@ describe('parseConfig', () => {
 
 describe('applyConfigToEnv — 환경 변수가 이긴다', () => {
   test('비어 있는 환경 변수만 채우고, 겹친 항목은 알려 준다', () => {
-    const env: Record<string, string | undefined> = { AXLAB_PUBLIC_URL: 'https://env.example.com', AXLAB_ALLOW_SIGNUP: '' };
+    const env: Record<string, string | undefined> = { AXLP_PUBLIC_URL: 'https://env.example.com', AXLP_ALLOW_SIGNUP: '' };
     const cfg = parseConfig(
       [
         'server: {public_url: "https://yaml.example.com", trust_proxy: true, lab_port_range: "3100-3199", max_upload_mb: 50, lab_domain: lab.example.com}',
@@ -132,65 +132,65 @@ describe('applyConfigToEnv — 환경 변수가 이긴다', () => {
       ].join('\n'),
     );
     const overridden = applyConfigToEnv(cfg, env);
-    expect(env.AXLAB_PUBLIC_URL).toBe('https://env.example.com');
-    expect(env.AXLAB_TRUST_PROXY).toBe('true');
-    expect(env.AXLAB_ALLOW_SIGNUP).toBe('true');
-    expect(env.AXLAB_LAB_PORT_RANGE).toBe('3100-3199');
-    expect(env.AXLAB_MAX_UPLOAD_MB).toBe('50');
-    expect(env.AXLAB_LAB_DOMAIN).toBe('lab.example.com');
-    expect(JSON.parse(env.AXLAB_OIDC_PROVIDERS!)).toEqual([{ id: 'kc', name: '사내', type: 'oidc', discoveryUrl: 'https://sso/x', clientId: 'a', clientSecret: 'b' }]);
-    expect(overridden).toEqual(['server.public_url (AXLAB_PUBLIC_URL)']);
+    expect(env.AXLP_PUBLIC_URL).toBe('https://env.example.com');
+    expect(env.AXLP_TRUST_PROXY).toBe('true');
+    expect(env.AXLP_ALLOW_SIGNUP).toBe('true');
+    expect(env.AXLP_LAB_PORT_RANGE).toBe('3100-3199');
+    expect(env.AXLP_MAX_UPLOAD_MB).toBe('50');
+    expect(env.AXLP_LAB_DOMAIN).toBe('lab.example.com');
+    expect(JSON.parse(env.AXLP_OIDC_PROVIDERS!)).toEqual([{ id: 'kc', name: '사내', type: 'oidc', discoveryUrl: 'https://sso/x', clientId: 'a', clientSecret: 'b' }]);
+    expect(overridden).toEqual(['server.public_url (AXLP_PUBLIC_URL)']);
   });
 });
 
 describe('파일 읽기·처음 실행', () => {
-  test('기본 경로는 AXLAB_DATA_DIR/axlab.yaml, AXLAB_CONFIG 가 있으면 그 경로', () => {
-    expect(configPath({ AXLAB_DATA_DIR: '/d' })).toBe('/d/axlab.yaml');
-    expect(configPath({ AXLAB_DATA_DIR: '/d', AXLAB_CONFIG: '/etc/axlab.yaml' })).toBe('/etc/axlab.yaml');
+  test('기본 경로는 AXLP_DATA_DIR/axlp.yaml, AXLP_CONFIG 가 있으면 그 경로', () => {
+    expect(configPath({ AXLP_DATA_DIR: '/d' })).toBe('/d/axlp.yaml');
+    expect(configPath({ AXLP_DATA_DIR: '/d', AXLP_CONFIG: '/etc/axlp.yaml' })).toBe('/etc/axlp.yaml');
   });
 
   test('기본 경로에 없으면 주석 처리된 예시를 0600 으로 만들고 빈 설정', () => {
     const dir = tmp();
-    const r = loadConfigFile({ AXLAB_DATA_DIR: dir }, { generate: true, exampleText: example });
-    const file = join(dir, 'axlab.yaml');
+    const r = loadConfigFile({ AXLP_DATA_DIR: dir }, { generate: true, exampleText: example });
+    const file = join(dir, 'axlp.yaml');
     expect(r.created).toBe(true);
     expect(readFileSync(file, 'utf8')).toBe(example);
     if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(r.config).toEqual({ legal: {}, server: {}, auth: {} });
     // 두 번째는 만들지 않는다
-    expect(loadConfigFile({ AXLAB_DATA_DIR: dir }, { generate: true, exampleText: example }).created).toBe(false);
+    expect(loadConfigFile({ AXLP_DATA_DIR: dir }, { generate: true, exampleText: example }).created).toBe(false);
   });
 
-  test('AXLAB_CONFIG 로 지정한 파일이 없으면 오류(오타로 설정이 빠지지 않게)', () => {
+  test('AXLP_CONFIG 로 지정한 파일이 없으면 오류(오타로 설정이 빠지지 않게)', () => {
     const dir = tmp();
-    expect(() => loadConfigFile({ AXLAB_DATA_DIR: dir, AXLAB_CONFIG: join(dir, 'nope.yaml') }, { generate: true, exampleText: example })).toThrow(/AXLAB_CONFIG.*없어요/);
+    expect(() => loadConfigFile({ AXLP_DATA_DIR: dir, AXLP_CONFIG: join(dir, 'nope.yaml') }, { generate: true, exampleText: example })).toThrow(/AXLP_CONFIG.*없어요/);
   });
 
   test('다른 사람이 읽을 수 있는 파일에 clientSecret 이 있으면 경고', () => {
     if (process.platform === 'win32') return;
     const dir = tmp();
-    const file = join(dir, 'axlab.yaml');
+    const file = join(dir, 'axlp.yaml');
     writeFileSync(file, 'auth:\n  oidc_providers: [{id: kc, name: a, type: oidc, discoveryUrl: "https://x/y", clientId: a, clientSecret: s}]\n');
     chmodSync(file, 0o644);
-    const r = loadConfigFile({ AXLAB_DATA_DIR: dir }, { generate: false, exampleText: example });
+    const r = loadConfigFile({ AXLP_DATA_DIR: dir }, { generate: false, exampleText: example });
     expect(r.warnings.join('\n')).toMatch(/chmod 600/);
   });
 
   test('bootConfig: 읽고 환경 변수에 반영, 사이트 설정은 getSiteConfig 로', () => {
     const dir = tmp();
-    writeFileSync(join(dir, 'axlab.yaml'), 'legal: {terms_url: "https://t.example/terms", min_age: 14}\nserver: {max_upload_mb: 10}\nnotice: 안녕\n');
-    const env: Record<string, string | undefined> = { AXLAB_DATA_DIR: dir };
+    writeFileSync(join(dir, 'axlp.yaml'), 'legal: {terms_url: "https://t.example/terms", min_age: 14}\nserver: {max_upload_mb: 10}\nnotice: 안녕\n');
+    const env: Record<string, string | undefined> = { AXLP_DATA_DIR: dir };
     const r = bootConfig(env, { exampleText: example });
-    expect(r.path).toBe(join(dir, 'axlab.yaml'));
-    expect(env.AXLAB_MAX_UPLOAD_MB).toBe('10');
+    expect(r.path).toBe(join(dir, 'axlp.yaml'));
+    expect(env.AXLP_MAX_UPLOAD_MB).toBe('10');
     expect(getSiteConfig(env).legal).toEqual({ termsUrl: 'https://t.example/terms', minAge: 14 });
     expect(getSiteConfig(env).notice).toBe('안녕');
   });
 
   test('getSiteConfig: 파일이 없으면(아직 만들기 전) 빈 설정 — 만들지 않는다', () => {
     const dir = tmp();
-    expect(getSiteConfig({ AXLAB_DATA_DIR: dir })).toEqual({ legal: {}, server: {}, auth: {} });
-    expect(existsSync(join(dir, 'axlab.yaml'))).toBe(false);
+    expect(getSiteConfig({ AXLP_DATA_DIR: dir })).toEqual({ legal: {}, server: {}, auth: {} });
+    expect(existsSync(join(dir, 'axlp.yaml'))).toBe(false);
   });
 
   test('publicLegal: 화면에 내려 줄 값만(서버 설정·비밀 없음)', () => {

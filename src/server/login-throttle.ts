@@ -1,5 +1,5 @@
 // 계정 단위 로그인 잠금 — IP 단위 제한(Better Auth rateLimit)만으로는 막을 수 없다.
-//  · 프록시 신뢰 헤더를 속이거나(AXLAB_TRUST_PROXY_HEADER 미설정) 신뢰할 IP 가 없으면('local') IP 제한이 꺼지거나 우회된다.
+//  · 프록시 신뢰 헤더를 속이거나(AXLP_TRUST_PROXY_HEADER 미설정) 신뢰할 IP 가 없으면('local') IP 제한이 꺼지거나 우회된다.
 //  · 학습자 아이디는 실명이라 추측하기 쉽고, 비밀번호 최소 길이는 6 이다.
 // 같은 아이디(이메일·사용자 이름)로 틀린 횟수가 늘수록 잠금이 길어진다 — 5회 1분, 8회 5분, 12회 30분, 20회 이상 1시간.
 // 1시간 동안 틀리지 않으면 처음부터. 맞게 로그인하면 지운다. 메모리에만 둔다(서버를 다시 띄우면 비워짐).
@@ -115,5 +115,5 @@ export function createLoginThrottle(clock: () => number = Date.now, secret: Buff
 }
 export type LoginThrottle = ReturnType<typeof createLoginThrottle>;
 
-const g = globalThis as unknown as { __axlabLoginThrottle?: LoginThrottle };
-export const loginThrottle: LoginThrottle = (g.__axlabLoginThrottle ??= createLoginThrottle());
+const g = globalThis as unknown as { __axlpLoginThrottle?: LoginThrottle };
+export const loginThrottle: LoginThrottle = (g.__axlpLoginThrottle ??= createLoginThrottle());

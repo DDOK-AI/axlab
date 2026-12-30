@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withTempDb } from './helpers/db';
 
-// OpenRouter 관리 키·학습자 키(spec F2): 가짜 OpenRouter(AXLAB_OPENROUTER_API)로 발급 이름·한도·회수 순서·오류 문구·
+// OpenRouter 관리 키·학습자 키(spec F2): 가짜 OpenRouter(AXLP_OPENROUTER_API)로 발급 이름·한도·회수 순서·오류 문구·
 // 암호문 저장·응답/로그/감사에 키 없음·권한·감사·OpenAI 호환 이름.
 let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
@@ -81,11 +81,11 @@ beforeAll(async () => {
     send(404, {});
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-  process.env.AXLAB_OPENROUTER_API = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
+  process.env.AXLP_OPENROUTER_API = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
 });
 afterAll(async () => {
   await new Promise((r) => server.close(r));
-  delete process.env.AXLAB_OPENROUTER_API;
+  delete process.env.AXLP_OPENROUTER_API;
   tmp.cleanup();
 });
 
@@ -100,7 +100,7 @@ const { eq } = await import('drizzle-orm');
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner' = 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 const member = (courseId: string, userId: string, role: 'instructor' | 'assistant' | 'learner') =>
   getDb().insert(schema.courseMembers).values({ courseId, userId, role, perms: [] }).run();
@@ -144,7 +144,7 @@ const auditRows = (action: string) => getDb().select().from(schema.auditEvents).
 const { flushLog } = await import('@/server/log');
 const logText = async () => {
   await flushLog(); // 파일 쓰기는 비동기 스트림
-  const f = join(tmp.dir, 'logs', 'axlab.log');
+  const f = join(tmp.dir, 'logs', 'axlp.log');
   return existsSync(f) ? readFileSync(f, 'utf8') : '';
 };
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -186,13 +186,13 @@ describe('관리 키', () => {
   test('형식이 틀린 키 400, 연결 안 되면 502 + 연결 문구', async () => {
     expect(await status(() => K.saveManagementKey(T1, 'c1', 'short'))).toBe(400);
     expect(await status(() => K.saveManagementKey(T1, 'c1', 123))).toBe(400);
-    const prev = process.env.AXLAB_OPENROUTER_API;
-    process.env.AXLAB_OPENROUTER_API = 'http://127.0.0.1:1/api/v1';
+    const prev = process.env.AXLP_OPENROUTER_API;
+    process.env.AXLP_OPENROUTER_API = 'http://127.0.0.1:1/api/v1';
     try {
       expect(await status(() => K.testManagementKey(T1, 'c1', MGMT))).toBe(502);
       expect(await messageOf(() => K.testManagementKey(T1, 'c1', MGMT))).toBe(K.OPENROUTER_UNREACHABLE);
     } finally {
-      process.env.AXLAB_OPENROUTER_API = prev;
+      process.env.AXLP_OPENROUTER_API = prev;
     }
   });
 
@@ -232,13 +232,13 @@ describe('발급·한도·회수', () => {
     expect(auditRows('keys.learner_issue')).toHaveLength(0);
   });
 
-  test('발급: 이름 axlab-<과정>-<사람>·한도 전달, 암호문 저장, 건너뛰기, 응답·감사·로그에 키 없음', async () => {
+  test('발급: 이름 axlp-<과정>-<사람>·한도 전달, 암호문 저장, 건너뛰기, 응답·감사·로그에 키 없음', async () => {
     const r = await K.issueLearnerKeys(T1, 'c1', ['s1', 's2'], 5);
     expect(r.issued.sort()).toEqual(['s1', 's2']);
     const posts = calls.filter((c) => c.method === 'POST');
     expect(posts).toHaveLength(2);
     // 과정·사람 이름은 OpenRouter 로 보내지 않는다 — id 해시 앞 8자리만
-    for (const p of posts) expect(p.body!.name).toMatch(/^axlab-[0-9a-f]{8}-[0-9a-f]{8}$/);
+    for (const p of posts) expect(p.body!.name).toMatch(/^axlp-[0-9a-f]{8}-[0-9a-f]{8}$/);
     expect(JSON.stringify(calls)).not.toMatch(/Kim|Min|AI Basics|ai-basics|이학생|s1|s2/);
     expect(posts.every((p) => p.body!.limit === 5)).toBe(true);
     expect(posts.every((p) => p.auth === `Bearer ${MGMT}`)).toBe(true);
@@ -349,7 +349,7 @@ describe('learnerEnv · OpenAI 호환 이름', () => {
     K.setOpenaiCompat(T1, 'c1', true);
     const e2 = K.learnerEnv('c1', 's3');
     expect(e2.OPENAI_API_KEY).toBe(e2.OPENROUTER_API_KEY);
-    expect(e2.OPENAI_BASE_URL).toBe(process.env.AXLAB_OPENROUTER_API);
+    expect(e2.OPENAI_BASE_URL).toBe(process.env.AXLP_OPENROUTER_API);
     expect(notify).toHaveBeenCalledWith('c1');
     expect(auditRows('course.settings').some((a) => a.summary.includes('OpenAI 호환'))).toBe(true);
 
@@ -419,7 +419,7 @@ describe('1차 수정', () => {
     getDb().insert(schema.courses).values({ id: C, name: '비공개 과정명', startDate: '2026-11-01', endDate: '2026-11-30' }).run();
     member(C, 't1', 'instructor');
     const now = new Date();
-    getDb().insert(schema.users).values({ id: 'an1', name: '익명 손님', email: 'an1@axlab.invalid', createdAt: now, updatedAt: now, accountKind: 'learner', isAnonymous: true }).run();
+    getDb().insert(schema.users).values({ id: 'an1', name: '익명 손님', email: 'an1@axlp.invalid', createdAt: now, updatedAt: now, accountKind: 'learner', isAnonymous: true }).run();
     member(C, 'an1', 'learner');
     for (const u of users.slice(1)) {
       addUser(u, 'Learner ' + u);
@@ -575,7 +575,7 @@ describe('명단에서 빼면 학습자 키 자동 회수', () => {
     getDb().insert(schema.courses).values({ id: C, name: 'removal', startDate: '2026-11-01', endDate: '2026-11-30' }).run();
     member(C, 't1', 'instructor');
     const now = new Date();
-    getDb().insert(schema.users).values({ id: 'rm-anon', name: '익명 입장자', email: 'rm-anon@axlab.invalid', createdAt: now, updatedAt: now, accountKind: 'learner', isAnonymous: true }).run();
+    getDb().insert(schema.users).values({ id: 'rm-anon', name: '익명 입장자', email: 'rm-anon@axlp.invalid', createdAt: now, updatedAt: now, accountKind: 'learner', isAnonymous: true }).run();
     member(C, 'rm-anon', 'learner');
     for (const u of ['rm1', 'rm2', 'rm3']) {
       addUser(u, 'Removed ' + u);

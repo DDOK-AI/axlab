@@ -16,11 +16,11 @@ const HANG = `http://127.0.0.1:${(hang.address() as AddressInfo).port}`;
 
 const BASE = 'http://10.0.0.5:3000';
 const tmp = withTempDb();
-process.env.AXLAB_PUBLIC_URL = BASE;
-delete process.env.AXLAB_SECRET;
-// 이메일 강사 가입은 AXLAB_ALLOW_SIGNUP=true 일 때만
-process.env.AXLAB_ALLOW_SIGNUP = 'true';
-process.env.AXLAB_OIDC_PROVIDERS = JSON.stringify([
+process.env.AXLP_PUBLIC_URL = BASE;
+delete process.env.AXLP_SECRET;
+// 이메일 강사 가입은 AXLP_ALLOW_SIGNUP=true 일 때만
+process.env.AXLP_ALLOW_SIGNUP = 'true';
+process.env.AXLP_OIDC_PROVIDERS = JSON.stringify([
   { id: 'sso', name: '사내', type: 'oidc', discoveryUrl: `${HANG}/.well-known/openid-configuration`, clientId: 'c', clientSecret: 's' },
 ]);
 vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -30,7 +30,7 @@ const route = await import('@/app/api/auth/[...all]/route');
 afterAll(() => {
   hang.closeAllConnections();
   hang.close();
-  delete process.env.AXLAB_ALLOW_SIGNUP;
+  delete process.env.AXLP_ALLOW_SIGNUP;
   tmp.cleanup();
 });
 

@@ -34,7 +34,7 @@ function S3Fields({ draft, saved, readOnly, err }: { draft: RpDraft; saved: RpSe
           {field('endpoint', '주소', 'https://s3.ap-northeast-2.amazonaws.com')}
           {field('bucket', '버킷', 'my-bucket')}
           {field('region', '리전', 'us-east-1')}
-          {field('prefix', '경로 접두사', 'axlab')}
+          {field('prefix', '경로 접두사', 'axlp')}
           {field('accessKeyId', '접근 키', 'AKIA…')}
           {!readOnly && field('secretAccessKey', '비밀 키', saved.s3?.hasSecret ? '저장됨 — 바꿀 때만' : '비밀 키', 'password')}
         </div>

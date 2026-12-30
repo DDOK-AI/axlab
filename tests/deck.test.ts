@@ -12,7 +12,7 @@ vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
 const tmp = withTempDb();
 afterAll(() => tmp.cleanup());
 afterEach(() => {
-  delete process.env.AXLAB_MAX_UPLOAD_MB;
+  delete process.env.AXLP_MAX_UPLOAD_MB;
 });
 
 const { getDb } = await import('@/server/db');
@@ -26,7 +26,7 @@ const { eq } = await import('drizzle-orm');
 
 function addUser(id: string, accountKind: 'instructor' | 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 addUser('t1', 'instructor');
 addUser('s1', 'learner');
@@ -84,7 +84,7 @@ test('.zip: 맨 위 폴더 하나 안의 index.html 도 진입점, 하위 파일
   const zip = makeZip([
     { name: 'deck/' },
     { name: 'deck/index.html', data: HTML, deflate: true },
-    { name: 'deck/app.js', data: 'parent.postMessage({type:"axlab:state",page:1,total:3},"*")' },
+    { name: 'deck/app.js', data: 'parent.postMessage({type:"axlp:state",page:1,total:3},"*")' },
     { name: 'deck/img/logo.svg', data: '<svg/>' },
     { name: '__MACOSX/deck/._index.html', data: 'junk' },
   ]);
@@ -131,9 +131,9 @@ test('zip 거부: ../ 경로·절대 경로·역슬래시·심볼릭 링크·ind
   expect((await uploadDeck(cid, 'deck.zip', 'not a zip at all')).status).toBe(400);
 });
 
-test('zip 폭탄: 풀린 크기 합이 AXLAB_MAX_UPLOAD_MB 를 넘으면 413', async () => {
+test('zip 폭탄: 풀린 크기 합이 AXLP_MAX_UPLOAD_MB 를 넘으면 413', async () => {
   const cid = setup();
-  process.env.AXLAB_MAX_UPLOAD_MB = '1';
+  process.env.AXLP_MAX_UPLOAD_MB = '1';
   const zeros = new Uint8Array(2 * 1024 * 1024);
   const zip = makeZip([{ name: 'index.html', data: HTML }, { name: 'big.bin', data: zeros, deflate: true }]);
   expect(zip.length).toBeLessThan(64 * 1024);
@@ -173,7 +173,7 @@ test('경로 조작: .. · 인코딩된 / · 없는 파일·폴더 → 404', asy
   const cid = setup();
   const up = await uploadDeck(cid, 'deck.zip', makeZip([{ name: 'index.html', data: HTML }, { name: 'css/a.css', data: 'p{}' }]));
   const k = D.deckKey(cid, up.body.slide!.id, 's1');
-  for (const p of [['..', '..', 'axlab.db'], ['..', 'secret'], ['css', '..', '..', 'x'], ['../../axlab.db'], ['css%2F..'], ['.'], ['css'], ['nope.js'], ['a\\b'], ['']]) {
+  for (const p of [['..', '..', 'axlp.db'], ['..', 'secret'], ['css', '..', '..', 'x'], ['../../axlp.db'], ['css%2F..'], ['.'], ['css'], ['nope.js'], ['a\\b'], ['']]) {
     expect((await get(cid, [k, ...p])).status, p.join('|')).toBe(404);
   }
   expect((await get(cid, [k, 'css', 'a.css'])).status).toBe(200);
@@ -213,17 +213,17 @@ test('교안 응답은 예상 못 한 오류(500)여도 샌드박스 CSP·nosnif
   const up = await uploadDeck(cid, 'deck.html', HTML);
   const k = D.deckKey(cid, up.body.slide!.id, 's1');
   const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-  const saved = process.env.AXLAB_DATA_DIR;
+  const saved = process.env.AXLP_DATA_DIR;
   // 데이터 폴더 자리에 파일 → 비밀 읽기가 예상 못 한 오류로 실패
-  const bogus = join(tmp.dir, 'axlab.db');
-  process.env.AXLAB_DATA_DIR = bogus;
+  const bogus = join(tmp.dir, 'axlp.db');
+  process.env.AXLP_DATA_DIR = bogus;
   try {
     const res = await get(cid, [k, 'index.html']);
     expect(res.status).toBe(500);
     expect(res.headers.get('content-security-policy')).toBe('sandbox allow-scripts allow-popups allow-forms');
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   } finally {
-    process.env.AXLAB_DATA_DIR = saved;
+    process.env.AXLP_DATA_DIR = saved;
     err.mockRestore();
   }
 });

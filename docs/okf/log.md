@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-12-30
+- **Update**: 제품 이름 AXLAB → AXLP(AX Learning Platform) — 코드·패키지·환경 변수·설정 파일·문서 전부. 이 로그와 decisions·설계 기록의 옛 이름은 당시 기록이라 그대로 둠
 - **Update**: README·README.en 재구성, 가이드 12쪽을 `docs/wiki/` 에 두고 GitHub 위키로 게시(`scripts/build-wiki.mjs`), 의존성 취약점 수정(next·better-auth·ws·engine.io·semver·tornado·soupsieve)
 - **Update**: operations(릴리스 게시·이미지 빌드 소스)·engineering-practices(릴리스 체크리스트)·known-limits·runpod-manual-e2e(v2 실파드 기록)·README·CHANGELOG — 1.0.0 공개 준비
 
@@ -51,7 +52,7 @@
 - **Update**: auth-and-access·design-notes — v1 과정 기능 Task 3: 기존 기능 감사 연결(로그인·가입·첫 설정·과정 설정 바뀐 칸 이름·명단·자료·교안·퀴즈 공개·착석·폐기·강사 실습 칸 열기 10분 묶음), 과정 설정 "감사 기록"·CSV(BOM·수식 주입 방지)·`/admin/audit`(관리자만)·학습 화면 "내 실습 칸을 연 기록", 색인 `audit_events_action_target_idx`(0011)
 - **Update**: operations·known-limits·CHANGELOG — 플랫폼 CI(`ci-matrix`): GitHub Actions `ci.yml`(checks Node 22·24 + platform 행렬 macOS arm64·x64·Linux x64·arm64·Windows x64 — pytest 3.11·3.14·번들 빌드·설치 시험 `scripts/ci/install-e2e.mjs`), 다섯 플랫폼 CI 확인으로 실측 범위 갱신, CI 가 찾은 이식성 버그(Windows 다른 드라이브 cwd `/setup` 500·기동 시험 배너·포트 범위·sdist 가상 환경·OS 전용 고지·시험 인코딩·IDE 경비의 시작 직후 신호 경쟁) 수정
 - **Update**: security-controls·auth-and-access·architecture — v1.0.0 출시 전 손질(`hyg-code`): 착석 고지(강사·보조강사가 실습 환경을 열 수 있음 — 페어 화면·/join·client), 자리 대시보드 '자리 폐기'(`revokeSeatAsStaff`), 학습자·과정별 업로드 저장 공간 한도(`files-quota.ts`), 첫 설정 POST 의 localhost 생략은 loopback Origin 필수, 데이터 폴더 0700 강제·짧은 `AXLAB_SECRET` 경고, tornado·certifi·esbuild 취약점 수정(uv 패키지 단위 예외), axlab-server macOS 태그 13_0
-- **Update**: overview·known-limits·operations·decisions·engineering-practices·index·auth-and-access·security-controls + README·README.en·CONTRIBUTING·SECURITY·CHANGELOG·docs/supply-chain-security — v1.0.0 공개 준비(hyg-docs): 공개 내보내기 `pnpm export:public`(`.publicignore`·`axlab-internal` 구간·유출 검사·`.publicleak-allow`), 내부 기록은 `internal/`(플랫폼 임시 운영·공급망 이력)과 `deploy/internal/` 로, macOS 13+ 하한, 외부 로그인 중개는 OSS 범위 밖, `AXLAB_ALLOW_SIGNUP` 설명 정정, v1 제약 목록 갱신
+- **Update**: overview·known-limits·operations·decisions·engineering-practices·index·auth-and-access·security-controls + README·README.en·CONTRIBUTING·SECURITY·CHANGELOG·docs/supply-chain-security — v1.0.0 공개 준비(hyg-docs): 공개 내보내기 `pnpm export:public`(`.publicignore`·`axlp-internal` 구간·유출 검사·`.publicleak-allow`), 내부 기록은 `internal/`(플랫폼 임시 운영·공급망 이력)과 `deploy/internal/` 로, macOS 13+ 하한, 외부 로그인 중개는 OSS 범위 밖, `AXLAB_ALLOW_SIGNUP` 설명 정정, v1 제약 목록 갱신
 - **Update**: operations·decisions·README·design-notes — 첫 설정: 서버 PC 의 localhost(소켓 127.x·::1, 원래 요청에 전달 헤더 없음 — server.ts 가 `x-axlab-local` 로 표시, `AXLAB_TRUST_PROXY` 꺼짐 — `peer.ts isLoopbackRequest`)에서 열면 설정 코드 칸 없이, 공개 서버·다른 PC·프록시 경유는 코드 유지
 - **Update**: operations·auth-and-access·security-controls·engineering-practices·architecture·decisions·known-limits — legal-config: Apache-2.0 라이선스·NOTICE·서드파티 고지 생성기(`scripts/third-party-notices.mjs`, lock 신선도 검사), SPDX 머리글 정책, 운영 설정 파일 `axlab.yaml`(검증·환경 변수 우선·처음 실행 예시), 가입 동의(약관·처리방침·최소 나이, 서버 강제·`users.consent_*`), 로그인 바닥글·`/licenses`, 개인정보 항목 목록·처리방침 템플릿(`docs/privacy-*.md`)
 - **Update**: architecture — 의존성 갱신(`deps-update`): Next 16.4·React 19.3·TypeScript 6.0(7.0 보류 — typescript-eslint 미지원)·ESLint 10·pdfjs-dist 6·@types/node 22, pnpm `minimumReleaseAge` 14일 재활성화(better-auth 1.7.14 묶음만 버전 단위 예외), uv `exclude-newer` 14일. 서버 번들은 Turbopack 외부 패키지 별칭(`.next/node_modules/<이름>-<해시>`)을 작은 패키지로 바꿔 담는다

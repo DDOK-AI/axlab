@@ -20,4 +20,4 @@ bash deploy/runpod-images/build.sh gpu <레지스트리>/<이름>-gpu:<태그>  
 
 - AI 코딩 도구는 담지 않습니다. 까닭은 `docs/okf/known-limits.md`.
 - 이미지에는 비밀번호·토큰·서버 주소를 넣지 않습니다. 서버가 파드 환경 변수로 넘깁니다(`LMS_ORIGIN`, `WS_*`).
-- 토큰 없이 뜨므로 파드 주소를 아는 사람은 누구나 쓸 수 있습니다. `JUPYTER_TOKEN`·`PASSWORD` 를 주면 인증을 켜지만 AXLAB 실습 칸은 이 값을 쓰지 않습니다.
+- 토큰 없이 뜨므로 파드 주소를 아는 사람은 누구나 쓸 수 있습니다. `JUPYTER_TOKEN`·`PASSWORD` 를 주면 인증을 켜지만 AXLP 실습 칸은 이 값을 쓰지 않습니다.

@@ -150,8 +150,8 @@ export function materialsResponse(m: MaterialsStream): Response {
       'content-type': 'application/gzip',
       'content-length': String(m.size),
       'content-disposition': attachmentName(MATERIALS_FILE_NAME),
-      'x-axlab-materials-version': String(m.version),
-      'x-axlab-materials-sha256': m.sha256,
+      'x-axlp-materials-version': String(m.version),
+      'x-axlp-materials-sha256': m.sha256,
       'x-content-type-options': 'nosniff',
       'cache-control': 'private, no-store',
     },
@@ -453,7 +453,7 @@ export interface ReceivedMaterials {
 
 /**
  * 요청 본문(multipart/form-data)의 파일들을 임시 폴더에 흘려 쓴다(메모리에 올리지 않는다). 파일 5,000개,
- * 합계 AXLAB_MAX_UPLOAD_MB(파일 하나 업로드와 같은 상한) — 넘으면 413. 받은 뒤 cleanup() 은 부르는 쪽이 꼭 부른다.
+ * 합계 AXLP_MAX_UPLOAD_MB(파일 하나 업로드와 같은 상한) — 넘으면 413. 받은 뒤 cleanup() 은 부르는 쪽이 꼭 부른다.
  */
 export function receiveMaterials(req: Request): Promise<ReceivedMaterials> {
   const type = req.headers.get('content-type') ?? '';

@@ -44,23 +44,23 @@ export function cleanDisplayName(raw: unknown): string | null {
   return s.length >= 1 && s.length <= USERNAME_MAX && !CONTROL.test(s) ? s : null;
 }
 
-// 강사 이메일 가입(/sign-up/email): AXLAB_ALLOW_SIGNUP=true 일 때만(추가 강사).
+// 강사 이메일 가입(/sign-up/email): AXLP_ALLOW_SIGNUP=true 일 때만(추가 강사).
 // 첫 강사는 첫 설정(/setup, src/server/setup.ts)이 설정 코드를 확인하고 만든다 — 공개 주소에서 처음 들어온 사람이 강사가 되지 않게.
 export function isSignupOpen(): boolean {
-  return process.env.AXLAB_ALLOW_SIGNUP?.trim().toLowerCase() === 'true';
+  return process.env.AXLP_ALLOW_SIGNUP?.trim().toLowerCase() === 'true';
 }
 
 // 첫 설정이 서버 안에서 부르는 가입(auth.api.signUpEmail)만 가입 제한을 지난다. 요청이 흉내 낼 수 없도록 헤더가 아니라 비동기 문맥으로 표시한다.
 // Next 번들과 server.ts 가 이 모듈을 따로 읽어도 같은 것을 보도록 globalThis 에 둔다.
-const scope = ((globalThis as unknown as { __axlabSetupScope?: AsyncLocalStorage<true> }).__axlabSetupScope ??= new AsyncLocalStorage<true>());
+const scope = ((globalThis as unknown as { __axlpSetupScope?: AsyncLocalStorage<true> }).__axlpSetupScope ??= new AsyncLocalStorage<true>());
 
 export function runAsSetup<T>(fn: () => Promise<T>): Promise<T> {
   return scope.run(true, fn);
 }
 
-// AXLAB_SECRET 이 없으면 AXLAB_DATA_DIR/secret 에 한 번 만들어 둔다(0600) — 재시작해도 세션 유지.
+// AXLP_SECRET 이 없으면 AXLP_DATA_DIR/secret 에 한 번 만들어 둔다(0600) — 재시작해도 세션 유지.
 export function resolveSecret(): string {
-  const fromEnv = process.env.AXLAB_SECRET?.trim();
+  const fromEnv = process.env.AXLP_SECRET?.trim();
   if (fromEnv) return fromEnv;
   const dir = dataDir();
   const file = join(dir, 'secret');
@@ -144,7 +144,7 @@ function failSoftGenericOAuth(config: Parameters<typeof genericOAuth>[0]['config
 // 라우트(src/app/api/auth/[...all]/route.ts)가 AUTH_IP_HEADER 에 넣고, Better Auth 는 그 헤더만 읽는다.
 // 믿을 IP 가 없으면(clientIp 'local') 헤더를 넣지 않고 Better Auth 제한을 건너뛴다 — 모두가 한 칸을 나눠 쓰지 않게.
 // 그때는 우리 제한(PIN 입장 joinLimiter)만 남는다.
-export const AUTH_IP_HEADER = 'x-axlab-client-ip';
+export const AUTH_IP_HEADER = 'x-axlp-client-ip';
 
 // 로그인 요청에서 잠금 기준 아이디 — 경로가 실제로 쓰는 필드만(Better Auth 도 /sign-in/email 은 email, /sign-in/username 은 username 만 본다).
 // 두 필드를 다 넣어 잠금 기준을 딴 곳으로 돌리는 우회(parser differential)를 막는다.
@@ -186,7 +186,7 @@ const HOST_COOKIES = {
 };
 
 /**
- * Better Auth 로그를 우리 구조화 로그(logs/axlab.log, 가림 규칙)로 보낸다. 공개 주소가 없을 때의 'Base URL is not set' 경고는
+ * Better Auth 로그를 우리 구조화 로그(logs/axlp.log, 가림 규칙)로 보낸다. 공개 주소가 없을 때의 'Base URL is not set' 경고는
  * 교육장 LAN 모드(요청 Host 를 그대로 출처로 — 의도한 설계)에서 늘 나와 처음 쓰는 강사에게 영어 경고로만 보였다(2026-11-02 QA) — 뺀다.
  */
 export function betterAuthLog(level: 'debug' | 'info' | 'warn' | 'error', message: string, ...args: unknown[]): void {
@@ -202,7 +202,7 @@ export function betterAuthLog(level: 'debug' | 'info' | 'warn' | 'error', messag
 function build(opts: { rateLimit?: boolean } = {}) {
   // 외부 로그인 공급자 — 설정이 틀리면 여기서(첫 getAuth) 바로 멈춘다
   const external = toAuthProviderOptions(loadProviders(process.env));
-  const publicUrl = process.env.AXLAB_PUBLIC_URL?.trim() || undefined;
+  const publicUrl = process.env.AXLP_PUBLIC_URL?.trim() || undefined;
   return betterAuth({
     // 공개 주소가 없으면 요청 주소(http://<IPv4>:<포트>)를 그대로 쓴다.
     baseURL: publicUrl,
@@ -388,13 +388,13 @@ export type Auth = ReturnType<typeof build>;
 // 테스트용: 캐시하지 않는 새 인스턴스(예: 빈도 제한을 켠 것)
 export const buildAuth = build;
 
-// 인스턴스는 AXLAB_DATA_DIR 의 DB·secret 에 묶인다 — 처음 쓸 때 만들고, 폴더가 바뀌면(테스트) 다시 만든다.
-const g = globalThis as unknown as { __axlabAuth?: { dir: string; auth: Auth } };
+// 인스턴스는 AXLP_DATA_DIR 의 DB·secret 에 묶인다 — 처음 쓸 때 만들고, 폴더가 바뀌면(테스트) 다시 만든다.
+const g = globalThis as unknown as { __axlpAuth?: { dir: string; auth: Auth } };
 
 export function getAuth(): Auth {
   const dir = dataDir();
-  if (!g.__axlabAuth || g.__axlabAuth.dir !== dir) g.__axlabAuth = { dir, auth: build() };
-  return g.__axlabAuth.auth;
+  if (!g.__axlpAuth || g.__axlpAuth.dir !== dir) g.__axlpAuth = { dir, auth: build() };
+  return g.__axlpAuth.auth;
 }
 
 // import 시점에 DB 를 열지 않도록 지연 프록시로 내보낸다. auth.api.* / auth.handler 로 쓴다.
@@ -405,7 +405,7 @@ export const auth = new Proxy({} as Auth, {
 // 강사가 수강생·보조강사 계정을 만든다(서버 전용).
 // - 이메일이 있으면 그 이메일이 로그인 아이디(username 없음).
 // - 없으면 username(이름)이 로그인 아이디이고, 이메일 칸에는 겹치지 않는 자리표시 주소를 넣는다.
-export const PLACEHOLDER_EMAIL_DOMAIN = '@axlab.invalid';
+export const PLACEHOLDER_EMAIL_DOMAIN = '@axlp.invalid';
 
 // createdByCourseId: 계정을 만든 과정(소유 과정) — 초기화·다른 과정에 붙이기 권한의 근거(src/server/roster.ts).
 export async function createLearnerAccount(input: { username?: string; email?: string; name: string; password: string; createdByCourseId?: string }) {

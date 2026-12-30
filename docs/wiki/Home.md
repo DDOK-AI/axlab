@@ -1,6 +1,6 @@
-# AXLAB 가이드
+# AXLP 가이드
 
-AXLAB은 강사 PC 한 대로 여는 실시간 강의·실습 플랫폼입니다. 강사가 교안에 판서하면 수강생 화면에 바로 보이고, 수강생의 Jupyter·VS Code가 강의 화면 안에 실습 칸으로 들어옵니다.
+AXLP(AX Learning Platform)는 강사 PC 한 대로 여는 실시간 강의·실습 플랫폼입니다. 강사가 교안에 판서하면 수강생 화면에 바로 보이고, 수강생의 Jupyter·VS Code가 강의 화면 안에 실습 칸으로 들어옵니다.
 
 ![강사 강의 화면](../images/lecture.png)
 
@@ -20,7 +20,7 @@ AXLAB은 강사 PC 한 대로 여는 실시간 강의·실습 플랫폼입니다
 flowchart LR
   T["강사 브라우저"] --> S
   L["수강생 브라우저"] --> S
-  S["강사 PC의 AXLAB 서버<br/>교안 · 판서 · 퀴즈 · 채팅 · 실습 중계"]
+  S["강사 PC의 AXLP 서버<br/>교안 · 판서 · 퀴즈 · 채팅 · 실습 중계"]
   C["수강생 PC의 client<br/>Jupyter · VS Code"] -- "바깥으로 나가는 연결 하나" --> S
   S --- D[("데이터 폴더 하나")]
 ```

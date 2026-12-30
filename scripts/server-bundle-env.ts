@@ -13,8 +13,8 @@ const root = dirname(fileURLToPath(import.meta.url));
 if (process.platform === 'win32' && parse(process.cwd()).root.toLowerCase() !== parse(root).root.toLowerCase()) {
   const cwd = process.cwd();
   const env = process.env as Record<string, string | undefined>;
-  env.AXLAB_DATA_DIR = resolve(cwd, env.AXLAB_DATA_DIR?.trim() || './data');
-  for (const k of ['AXLAB_CONFIG', 'AXLAB_MIGRATIONS_DIR']) {
+  env.AXLP_DATA_DIR = resolve(cwd, env.AXLP_DATA_DIR?.trim() || './data');
+  for (const k of ['AXLP_CONFIG', 'AXLP_MIGRATIONS_DIR']) {
     const v = env[k]?.trim();
     if (v) env[k] = resolve(cwd, v);
   }

@@ -13,19 +13,19 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const isWin = process.platform === 'win32';
 const port = process.env.E2E_PORT || '39170';
 const prod = process.env.E2E_DEV !== '1';
-const data = mkdtempSync(join(tmpdir(), 'axlab-e2e-data-'));
+const data = mkdtempSync(join(tmpdir(), 'axlp-e2e-data-'));
 
 // pdf.js 워커(public/pdfjs) — dev·build 스크립트가 하던 복사
 const copy = spawnSync(process.execPath, [join(root, 'scripts', 'copy-pdfjs.mjs')], { cwd: root, stdio: 'inherit' });
 if (copy.status !== 0) process.exit(copy.status ?? 1);
 
-const env = { ...process.env, PORT: port, HOST: '127.0.0.1', AXLAB_DATA_DIR: data, NODE_ENV: prod ? 'production' : 'development', NEXT_TELEMETRY_DISABLED: '1' };
+const env = { ...process.env, PORT: port, HOST: '127.0.0.1', AXLP_DATA_DIR: data, NODE_ENV: prod ? 'production' : 'development', NEXT_TELEMETRY_DISABLED: '1' };
 // 개발 PC 의 운영 설정이 끼지 않게(공개 주소·프록시 신뢰·설정 코드 등은 localhost 첫 설정을 바꾼다)
-for (const k of Object.keys(env)) if (k.startsWith('AXLAB_') && k !== 'AXLAB_DATA_DIR') delete env[k];
+for (const k of Object.keys(env)) if (k.startsWith('AXLP_') && k !== 'AXLP_DATA_DIR') delete env[k];
 // 빌드 폴더는 .next/e2e(next.config.ts) — 같은 폴더에서 개발 서버(.next)가 떠 있어도 잠금·빌드가 겹치지 않는다
-env.AXLAB_NEXT_DIST_DIR = '.next/e2e';
+env.AXLP_NEXT_DIST_DIR = '.next/e2e';
 // 첫 설정 코드는 어디서 열든 필요하다 — 스모크가 아는 고정 코드(운영에서는 시작 배너에 나오는 무작위 값)
-env.AXLAB_SETUP_CODE = 'E2E-SMOKE-CODE';
+env.AXLP_SETUP_CODE = 'E2E-SMOKE-CODE';
 
 if (prod) {
   const next = join(root, 'node_modules', '.bin', isWin ? 'next.cmd' : 'next');

@@ -2,7 +2,7 @@
 type: Reference
 title: 인증과 접근 제어
 description: 계정 종류, 로그인 방식, 과정 역할·권한, 계정 소유 규칙, 외부 로그인 제약
-tags: [axlab, auth, better-auth, roles, permissions]
+tags: [axlp, auth, better-auth, roles, permissions]
 timestamp: 2026-11-01
 ---
 
@@ -10,7 +10,7 @@ timestamp: 2026-11-01
 
 | 종류 | 만드는 방법 | 로그인 |
 |---|---|---|
-| instructor | 첫 실행 설정 / `AXLAB_ALLOW_SIGNUP=true` 일 때 이메일 가입 | 이메일 + 비밀번호 |
+| instructor | 첫 실행 설정 / `AXLP_ALLOW_SIGNUP=true` 일 때 이메일 가입 | 이메일 + 비밀번호 |
 | learner | 강사가 명단에 등록(초기 비밀번호 강사 지정, 6자 이상) / 외부 로그인으로 처음 들어온 사용자 | 아이디(실명 또는 이메일) + 비밀번호 / 외부 로그인 |
 | 익명 | PIN + 입장 비밀번호(4자리) + 닉네임 | 과정 하나에만 소속 |
 
@@ -19,13 +19,13 @@ timestamp: 2026-11-01
 
 # 가입 동의 (`src/server/consent.ts`)
 
-`axlab.yaml` 의 `legal.terms_url`·`privacy_url`·`min_age` 중 하나라도 있으면, **스스로 계정을 만드는 경로**는 동의가 빠진 요청으로 계정을 만들지 않는다(서버 강제). 만든 계정에는 `users.consent_at`(시각)·`consent_terms_url`·`consent_privacy_url`·`consent_min_age`·`consent_version`(그때의 설정)을 남긴다(마이그레이션 0009). 요청 본문으로는 이 칸들을 넣을 수 없다(Better Auth `input: false` → 400).
+`axlp.yaml` 의 `legal.terms_url`·`privacy_url`·`min_age` 중 하나라도 있으면, **스스로 계정을 만드는 경로**는 동의가 빠진 요청으로 계정을 만들지 않는다(서버 강제). 만든 계정에는 `users.consent_at`(시각)·`consent_terms_url`·`consent_privacy_url`·`consent_min_age`·`consent_version`(그때의 설정)을 남긴다(마이그레이션 0009). 요청 본문으로는 이 칸들을 넣을 수 없다(Better Auth `input: false` → 400).
 
 | 경로 | 동의 |
 |---|---|
 | 첫 설정 `/setup` | 본문 `consent: {terms, privacy, age}`(값은 정확히 `true`) — 빠지면 400 `Consent required`(설정 코드 확인 뒤, 시도 제한에 세지 않음) |
-| 강사 이메일 가입(`AXLAB_ALLOW_SIGNUP`) | 같은 `consent` — 빠지면 400 `code: CONSENT_REQUIRED` |
-| 외부 로그인 **첫** 로그인(새 계정) | 로그인 화면이 시작 전에 `POST /api/consent` → 서명한 쿠키 `axlab_consent`(10분, httpOnly, SameSite=Lax, 서버 비밀에서 뽑은 키). 콜백이 새 계정을 만들 때만 확인 — 없거나 만료·설정이 바뀌었으면 계정을 만들지 않고 `/login?error=consent_required`. 이미 있는 계정의 로그인은 그대로 |
+| 강사 이메일 가입(`AXLP_ALLOW_SIGNUP`) | 같은 `consent` — 빠지면 400 `code: CONSENT_REQUIRED` |
+| 외부 로그인 **첫** 로그인(새 계정) | 로그인 화면이 시작 전에 `POST /api/consent` → 서명한 쿠키 `axlp_consent`(10분, httpOnly, SameSite=Lax, 서버 비밀에서 뽑은 키). 콜백이 새 계정을 만들 때만 확인 — 없거나 만료·설정이 바뀌었으면 계정을 만들지 않고 `/login?error=consent_required`. 이미 있는 계정의 로그인은 그대로 |
 | 강사가 만든 명단 계정(`/admin/create-user`) | 없음 — **강사(운영자) 책임**. 수강생 고지·동의(만 14세 미만이면 법정대리인 동의 포함)는 수업 전에 강사·운영자가 받는다 |
 | PIN 익명 입장 | 없음 — 강사 과정에 닉네임으로만 참여(계정·이메일 없음). 위와 같이 강사 책임 |
 
@@ -60,7 +60,7 @@ Google·카카오·네이버 등은 사설 IP(`http://192.168.x.x`)를 콜백으
 
 # 세션
 
-Better Auth 세션 쿠키(httpOnly, `AXLAB_PUBLIC_URL` 이 https 일 때만 Secure). 로그아웃은 signOut 후 전체 새로고침(공용 PC 교대 시 상태가 남지 않게). 비밀번호 초기화는 세션 삭제 + 열린 소켓 끊기. 로그아웃·비밀번호 초기화는 그 사람의 자리 착석도 끝낸다(`src/server/devices.ts`). LMS 화면은 다른 출처의 틀(iframe)에 들어가지 않는다(`frame-ancestors 'self'`, `/login`·`/pair` 는 `'none'`).
+Better Auth 세션 쿠키(httpOnly, `AXLP_PUBLIC_URL` 이 https 일 때만 Secure). 로그아웃은 signOut 후 전체 새로고침(공용 PC 교대 시 상태가 남지 않게). 비밀번호 초기화는 세션 삭제 + 열린 소켓 끊기. 로그아웃·비밀번호 초기화는 그 사람의 자리 착석도 끝낸다(`src/server/devices.ts`). LMS 화면은 다른 출처의 틀(iframe)에 들어가지 않는다(`frame-ancestors 'self'`, `/login`·`/pair` 는 `'none'`).
 
 # 자리 페어링·실습 열기
 
@@ -87,7 +87,7 @@ Better Auth 세션 쿠키(httpOnly, `AXLAB_PUBLIC_URL` 이 https 일 때만 Secu
 - 상태를 바꾸는 도메인 함수는 마지막 인자로 `by: AuditBy`(`{ actor: Viewer, ip }` — 라우트가 `auditBy(viewer, req.headers)`)를 받는다. 없으면 기록하지 않는다(서버 안 호출).
 - 보기: 과정 설정 "감사 기록"(`GET /api/courses/<id>/audit`, CSV `audit.csv` — 그 과정 강사만), 서버 범위 `/admin/audit`·`GET /api/admin/audit`(서버 관리자 `users.isOwner` 만, 그 밖 404), 교육생 `GET /api/me/lab-opens`(내 자리에 대한 `lab.staff_open` 만 — 누가·언제).
 - PIN 익명 로그인 자체(`/sign-in/anonymous`)는 남기지 않는다(과정 입장이 위 `auth.pin_*` 로 남는다). 아직 기능이 없는 동작(보조강사 권한 변경 `roster.assistant_perms`·채팅 관리자 삭제 `chat.delete`)은 예약 이름 — 그 기능을 만들 때 연결한다.
-- 과정 설정 "감사 기록" 탭은 그 과정 강사에게만 보인다(보조강사는 숨김). CSV 는 20,000줄까지 — 넘으면 마지막 줄 안내 + `x-axlab-truncated: 1`.
+- 과정 설정 "감사 기록" 탭은 그 과정 강사에게만 보인다(보조강사는 숨김). CSV 는 20,000줄까지 — 넘으면 마지막 줄 안내 + `x-axlp-truncated: 1`.
 - 강사 실습 칸 열기 기록의 한계(12시간 실습 쿠키로 다시 열면 다시 남지 않음)는 `security-controls.md` 실습 출처 절.
 
 # Citations

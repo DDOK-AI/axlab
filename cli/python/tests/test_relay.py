@@ -10,11 +10,11 @@ from contextlib import asynccontextmanager
 import psutil
 import pytest
 
-from axlab.client import localproxy
-from axlab.client import protocol as p
-from axlab.client.config import ClientConfig
-from axlab.client.localproxy import StaticIde
-from axlab.client.tunnel import TunnelClient
+from axlp.client import localproxy
+from axlp.client import protocol as p
+from axlp.client.config import ClientConfig
+from axlp.client.localproxy import StaticIde
+from axlp.client.tunnel import TunnelClient
 
 from .conftest import BIG, register_device
 
@@ -188,7 +188,7 @@ async def test_slow_browser_backpressures_ide(server, ide):
 
 async def test_connection_inflight_cap(server, ide, monkeypatch):
     # 연결 전체 한도를 작게 해서: 스트림 4개 × 창 256KB 라도 credit 없이 받는 합계는 한도 이하
-    from axlab.client import mux
+    from axlp.client import mux
 
     monkeypatch.setattr(mux, "MAX_CONN_INFLIGHT", 300 * 1024)
     client, _ = client_for(server, ide)
@@ -554,7 +554,7 @@ async def test_cfg_latest_wins_null_ok_and_reset_on_reconnect(server, ide):
 
 async def test_course_frame_and_unknown_server_frames_do_not_drop_tunnel(server, ide, caplog):
     """규약 2: course 는 받고(적용은 Task 8), 모르는 server→client 종류는 끊지 않고 버린다(로그는 연결마다 종류당 한 번). 깨진 프레임은 여전히 1002."""
-    caplog.set_level(logging.DEBUG, logger="axlab.client")
+    caplog.set_level(logging.DEBUG, logger="axlp.client")
     client, _ = client_for(server, ide)
     async with running(client):
         conn = await server.next_conn()
@@ -695,7 +695,7 @@ async def test_oversized_response_headers_become_502(server, ide):
 
 
 def test_sample_caps_gpu_list(monkeypatch):
-    from axlab.client import stats
+    from axlp.client import stats
 
     async def many():
         return [{"util": 1, "memUsedMb": 1, "memTotalMb": 2}] * 64
@@ -725,7 +725,7 @@ async def test_client_never_listens(server, ide):
 
 
 async def test_token_never_logged(server, ide, caplog):
-    from axlab.client.cli import setup_logging
+    from axlp.client.cli import setup_logging
 
     setup_logging(verbose=True)
     caplog.set_level(logging.DEBUG)
@@ -766,7 +766,7 @@ async def test_tunnel_redirect_not_followed(server, ide):
 def test_response_headers_filter():
     from multidict import CIMultiDict
 
-    from axlab.client.localproxy import response_headers
+    from axlp.client.localproxy import response_headers
 
     h = CIMultiDict([("Content-Type", "text/html"), ("Set-Cookie", "a=1"), ("Set-Cookie", "b=2"), ("Connection", "x-hop"), ("X-Hop", "1"), ("Transfer-Encoding", "chunked"), ("X-Evil", "a\x01b"), ("ETag", '"e"')])
     assert response_headers(h) == {"content-type": "text/html", "set-cookie": ["a=1", "b=2"], "etag": '"e"'}
@@ -774,13 +774,13 @@ def test_response_headers_filter():
 
 @pytest.mark.parametrize("code,want", [(None, 1000), (1000, 1000), (1005, 1000), (1006, 1000), (1008, 1008), (1015, 1011), (2000, 1011), (4001, 4001), (5000, 1011)])
 def test_sendable_close(code, want):
-    from axlab.client.localproxy import sendable_close
+    from axlp.client.localproxy import sendable_close
 
     assert sendable_close(code) == want
 
 
 def test_stats_helpers():
-    from axlab.client import stats
+    from axlp.client import stats
 
     assert stats.parse_nvidia_smi("35, 1024, 8192\n0, 1, 2\n") == [{"util": 35, "memUsedMb": 1024, "memTotalMb": 8192}, {"util": 0, "memUsedMb": 1, "memTotalMb": 2}]
     assert stats.parse_nvidia_smi("garbage") is None
@@ -792,7 +792,7 @@ def test_stats_helpers():
 
 
 async def test_stats_sample_includes_ide_status():
-    from axlab.client import stats
+    from axlp.client import stats
 
     s = await stats.sample("running")
     assert s["ide"] == "running" and "cpu" in s

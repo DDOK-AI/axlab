@@ -1,7 +1,7 @@
 [project]
-name = "axlab"
+name = "axlp"
 version = "1.0.0"
-description = "AXLAB — 실시간 강의·실습 학습 지원 플랫폼 CLI"
+description = "AXLP(AX Learning Platform) — 실시간 강의·실습 학습 지원 플랫폼 CLI"
 readme = "README.md"
 # 위 한계(<3.15)는 강사·수강생 한 줄의 --python 이 건다 — 여기 넣으려면 uv.lock 을 다시 만들어야 한다(메타데이터만 바뀜)
 requires-python = ">=3.11,<3.15"
@@ -9,7 +9,7 @@ license = "Apache-2.0"
 # LICENSE·NOTICE·THIRD_PARTY_NOTICES.md 는 레포 루트 정본의 사본(node scripts/third-party-notices.mjs 가 맞춘다)
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "DDOK Inc.", email = "contact@ddok.ai" }]
-keywords = ["axlab", "lms", "education", "jupyter"]
+keywords = ["axlp", "lms", "education", "jupyter"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
@@ -27,29 +27,29 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/DDOK-AI/axlab"
-Repository = "https://github.com/DDOK-AI/axlab"
-Issues = "https://github.com/DDOK-AI/axlab/issues"
-Changelog = "https://github.com/DDOK-AI/axlab/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/DDOK-AI/axlp"
+Repository = "https://github.com/DDOK-AI/axlp"
+Issues = "https://github.com/DDOK-AI/axlp/issues"
+Changelog = "https://github.com/DDOK-AI/axlp/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-# 교육생 PC: 자리 등록·터널·로컬 IDE 중계(`uvx "axlab[client]" join <서버주소>`)
+# 교육생 PC: 자리 등록·터널·로컬 IDE 중계(`uvx "axlp[client]" join <서버주소>`)
 client = [
   "websockets==17.2",
   "aiohttp==3.14.5",
   "psutil==7.2.2",
   "jupyterlab==4.6.4",
 ]
-# 강사 PC: 서버(`uvx "axlab[server]==<버전>"`). 둘 다 전이 의존성이 없는 패키지를 정확한 버전으로 — uvx 는 uv.lock 을 읽지 않는다.
-# Node 런타임은 PyPI nodejs-wheel-binaries(서버 package.json engines 와 같은 주 버전), 서버 번들은 OS·아키텍처별 axlab-server wheel.
+# 강사 PC: 서버(`uvx "axlp[server]==<버전>"`). 둘 다 전이 의존성이 없는 패키지를 정확한 버전으로 — uvx 는 uv.lock 을 읽지 않는다.
+# Node 런타임은 PyPI nodejs-wheel-binaries(서버 package.json engines 와 같은 주 버전), 서버 번들은 OS·아키텍처별 axlp-server wheel.
 server = [
-  "axlab-server==1.0.0",
+  "axlp-server==1.0.0",
   "nodejs-wheel-binaries==24.19.0",
 ]
-all = ["axlab[client,server]"]
+all = ["axlp[client,server]"]
 
 [project.scripts]
-axlab = "axlab.cli:main"
+axlp = "axlp.cli:main"
 
 [dependency-groups]
 dev = [
@@ -64,8 +64,8 @@ dev = [
 exclude-newer = "2026-12-15T00:00:00Z"
 
 [tool.uv.sources]
-# 개발: 레포 안 서버 번들 패키지(게시본은 PyPI 의 axlab-server==<같은 버전>)
-axlab-server = { path = "../python-server" }
+# 개발: 레포 안 서버 번들 패키지(게시본은 PyPI 의 axlp-server==<같은 버전>)
+axlp-server = { path = "../python-server" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

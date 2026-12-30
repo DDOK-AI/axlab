@@ -1,6 +1,6 @@
 """Windows 텍스트 인코딩 — client 패키지는 기본 인코딩(cp1252·cp949)에 기대지 않는다.
 
-- 정적 검사: src/axlab 의 텍스트 파일 열기·읽기·쓰기와 텍스트 모드 subprocess 에 encoding 이 빠진 곳 0(바이너리 모드는 제외).
+- 정적 검사: src/axlp 의 텍스트 파일 열기·읽기·쓰기와 텍스트 모드 subprocess 에 encoding 이 빠진 곳 0(바이너리 모드는 제외).
 - 동작 검사: 기본 인코딩이 cp1252 인 Python(PYTHONUTF8=0 + PYTHONIOENCODING=cp1252, locale 흉내)에서 설치 로그·uv 출력·
   kernel.json·settings.json·.env 를 써도 UnicodeEncodeError 없이 utf-8 로 남는다.
 """
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "axlab"
+SRC = Path(__file__).resolve().parents[1] / "src" / "axlp"
 
 # open 처럼 텍스트/바이너리 모드를 받는 호출: 함수 이름 → 모드 인자 위치(위치 인자 기준)
 _MODE_POS = {"open": 1, "fdopen": 1, "write_text": None, "read_text": None, "TextIOWrapper": None}
@@ -82,7 +82,7 @@ def test_tests_also_use_explicit_encoding():
 
 def test_static_check_catches_missing_encoding(tmp_path):
     """검사기 자체 시험 — 빠진 곳은 잡고, 바이너리·os.open·tarfile.open 은 통과"""
-    pkg = tmp_path / "axlab"
+    pkg = tmp_path / "axlp"
     pkg.mkdir()
     (pkg / "m.py").write_text(
         textwrap.dedent(
@@ -123,8 +123,8 @@ from pathlib import Path
 work, uv, mode = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 enc = locale.getencoding().lower().replace("-", "")
 if mode == "server":
-    # 강사 PC 진입점(axlab server) — server 확장이 없을 때의 한국어 안내가 파이프에서 죽지 않고 utf-8 로 나간다
-    from axlab import cli as top
+    # 강사 PC 진입점(axlp server) — server 확장이 없을 때의 한국어 안내가 파이프에서 죽지 않고 utf-8 로 나간다
+    from axlp import cli as top
     top.server_mod.available = lambda: False
     rc = top.main(["server"])
     print("ENC", sys.stdout.encoding, sys.stderr.encoding, rc, flush=True)
@@ -137,9 +137,9 @@ if mode == "control":
         print("CONTROL-BROKE", enc)
     sys.exit(0)
 
-from axlab.client import cli, course_apply, ide_jupyter, ide_vscode, practice_env
+from axlp.client import cli, course_apply, ide_jupyter, ide_vscode, practice_env
 cli.setup_logging()
-logging.getLogger("axlab.test").warning("화면 로그 ╰─▶ 한국어")
+logging.getLogger("axlp.test").warning("화면 로그 ╰─▶ 한국어")
 print("화면 출력 ╰─▶ 한국어", flush=True)
 wd = work / "wd"
 wd.mkdir()
@@ -205,7 +205,7 @@ def test_client_writes_utf8_when_default_encoding_is_not_utf8(non_utf8):
 
 
 def ide_kernel(wd: Path) -> Path:
-    from axlab.client.ide_jupyter import course_kernel_file
+    from axlp.client.ide_jupyter import course_kernel_file
 
     return course_kernel_file(wd)
 
@@ -214,7 +214,7 @@ def test_uv_output_with_invalid_utf8_bytes_is_replaced_not_fatal(tmp_path):
     """uv 출력에 utf-8 이 아닌 바이트가 섞여도(errors='replace') 설치 스레드가 죽지 않고 실패 한 줄이 나온다"""
     import asyncio
 
-    from axlab.client import practice_env as pe
+    from axlp.client import practice_env as pe
     from tests.test_practice_env import FakeUv, settled
 
     uv = FakeUv(tmp_path)
@@ -254,7 +254,7 @@ def _streams(monkeypatch, out, err):
 
 
 def test_safe_console_pipe_becomes_utf8_tty_keeps_encoding(monkeypatch):
-    from axlab.console import safe_console
+    from axlp.console import safe_console
 
     pipe = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
     tty = _Tty(io.BytesIO(), encoding="cp949")
@@ -270,7 +270,7 @@ def test_safe_console_pipe_becomes_utf8_tty_keeps_encoding(monkeypatch):
 
 
 def test_safe_console_utf8_strict_gets_replace_for_lone_surrogates(monkeypatch):
-    from axlab.console import safe_console
+    from axlp.console import safe_console
 
     strict = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", errors="strict")
     other = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")

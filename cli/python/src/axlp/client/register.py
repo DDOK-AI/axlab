@@ -16,7 +16,7 @@ from typing import Any, Optional
 
 import aiohttp
 
-from axlab import __version__
+from axlp import __version__
 
 from .config import ClientConfig
 from .protocol import PROTOCOL_VERSION

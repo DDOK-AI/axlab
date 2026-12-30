@@ -215,7 +215,7 @@ export async function listLearnerKeys(viewer: Viewer, courseId: string, opts: { 
 
 const h8 = (id: string) => createHash('sha256').update(id).digest('hex').slice(0, 8);
 /** OpenRouter 쪽 키 이름 — 과정·사람 이름은 밖으로 보내지 않는다(id 해시 앞 8자리만) */
-export const learnerKeyName = (courseId: string, userId: string) => `axlab-${h8(courseId)}-${h8(userId)}`;
+export const learnerKeyName = (courseId: string, userId: string) => `axlp-${h8(courseId)}-${h8(userId)}`;
 
 export interface IssueResult {
   issued: string[];

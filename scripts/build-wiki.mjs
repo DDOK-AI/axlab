@@ -6,8 +6,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const REPO = 'https://github.com/DDOK-AI/axlab';
-const RAW = 'https://raw.githubusercontent.com/DDOK-AI/axlab/main';
+const REPO = 'https://github.com/DDOK-AI/axlp';
+const RAW = 'https://raw.githubusercontent.com/DDOK-AI/axlp/main';
 const LINK = /(!?)\[((?:[^\[\]]|\[[^\]]*\])*)\]\(([^)\s]+)\)/g;
 
 // GitHub 제목 앵커: 소문자, 글자·숫자·공백·-·_ 만 남기고 공백은 -

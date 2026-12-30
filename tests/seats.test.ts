@@ -11,8 +11,8 @@ let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | n
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
 
 const tmp = withTempDb();
-process.env.AXLAB_ALLOW_SIGNUP = 'true';
-delete process.env.AXLAB_SECRET;
+process.env.AXLP_ALLOW_SIGNUP = 'true';
+delete process.env.AXLP_SECRET;
 
 const { getAuth } = await import('@/server/auth');
 const { getDb } = await import('@/server/db');
@@ -121,7 +121,7 @@ beforeAll(async () => {
   attachSocket(http);
   await new Promise<void>((r) => http.listen(0, '127.0.0.1', r));
   url = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
-  process.env.AXLAB_PUBLIC_URL = url;
+  process.env.AXLP_PUBLIC_URL = url;
   feed = S.startSeatFeed({ hub: hub as never, labs, throttleMs: THROTTLE, origin: (id) => (originOf.has(id) ? originOf.get(id)! : `http://127.0.0.1:4${id.length}00`) });
 });
 
@@ -131,8 +131,8 @@ afterAll(async () => {
   http.closeAllConnections();
   await new Promise((r) => http.close(r));
   setTunnelHub(undefined);
-  delete process.env.AXLAB_ALLOW_SIGNUP;
-  delete process.env.AXLAB_PUBLIC_URL;
+  delete process.env.AXLP_ALLOW_SIGNUP;
+  delete process.env.AXLP_PUBLIC_URL;
   tmp.cleanup();
 });
 
@@ -251,11 +251,11 @@ test('대시보드 실습 패키지·자료 줄', () => {
   expect(fmtSeatMaterials({ materials: { version: 4, skipped: 2, failed: 1 } })).toBe('실습 자료 v4 · 건너뜀 2 · 못 만듦 1');
 });
 
-test('교육생 .env 가 있어 .env.axlab 에 썼다는 줄 — 알려진 파일 이름만 받는다', () => {
-  expect(S.sanitizeStats({ env: { file: '.env.axlab' } })).toEqual({ env: { file: '.env.axlab' } });
+test('교육생 .env 가 있어 .env.axlp 에 썼다는 줄 — 알려진 파일 이름만 받는다', () => {
+  expect(S.sanitizeStats({ env: { file: '.env.axlp' } })).toEqual({ env: { file: '.env.axlp' } });
   expect(S.sanitizeStats({ env: { file: '../x' } })).toEqual({});
   expect(S.sanitizeStats({ env: 'x' })).toEqual({});
-  expect(fmtSeatEnv({ env: { file: '.env.axlab' } })).toBe('내 .env 가 있어 과정 환경 변수는 .env.axlab 에 썼어요');
+  expect(fmtSeatEnv({ env: { file: '.env.axlp' } })).toBe('내 .env 가 있어 과정 환경 변수는 .env.axlp 에 썼어요');
   expect(fmtSeatEnv({ cpu: 1 })).toBeNull();
   expect(fmtSeatEnv(null)).toBeNull();
 });

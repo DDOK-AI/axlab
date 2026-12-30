@@ -24,8 +24,8 @@ const Q = await import('@/server/quizzes');
 
 const now = new Date();
 getDb().insert(schema.users).values([
-  { id: 't1', name: '김강사', email: 't1@axlab.invalid', createdAt: now, updatedAt: now, accountKind: 'instructor' },
-  { id: 's1', name: '홍길동', email: 's1@axlab.invalid', createdAt: now, updatedAt: now, accountKind: 'learner' },
+  { id: 't1', name: '김강사', email: 't1@axlp.invalid', createdAt: now, updatedAt: now, accountKind: 'instructor' },
+  { id: 's1', name: '홍길동', email: 's1@axlp.invalid', createdAt: now, updatedAt: now, accountKind: 'learner' },
 ]).run();
 const cid = C.createCourse('t1', { name: '파이썬', startDate: '2026-11-02', endDate: '2026-11-20' }).id;
 getDb().insert(schema.courseMembers).values({ courseId: cid, userId: 's1', role: 'learner' }).run();

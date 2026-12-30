@@ -32,7 +32,7 @@ from .mux import FrameTooLarge, Link
 from .protocol import CLOSE, MAX_FRAME_BYTES, PING_INTERVAL_MS, PROTOCOL_VERSION, REQUEST_IDLE_MS, STATS_MIN_INTERVAL_MS
 from .register import ServerError
 
-log = logging.getLogger("axlab.client")
+log = logging.getLogger("axlp.client")
 
 BACKOFF_MIN = 1.0
 BACKOFF_MAX = 30.0
@@ -185,7 +185,7 @@ class TunnelClient:
                 if close_code == CLOSE.replaced:
                     replaced += 1
                     if replaced >= MAX_REPLACED_STREAK:
-                        log.error("다른 PC 가 이 자리의 토큰으로 연결하고 있어요(연속 %d번 밀려남). 그 PC 의 client 를 끄거나, 이 PC 에서 `axlab client leave` 뒤 다시 join 하세요.", replaced)
+                        log.error("다른 PC 가 이 자리의 토큰으로 연결하고 있어요(연속 %d번 밀려남). 그 PC 의 client 를 끄거나, 이 PC 에서 `axlp client leave` 뒤 다시 join 하세요.", replaced)
                         return "replaced"
                 elif close_code is not None:
                     replaced = 0

@@ -4,10 +4,10 @@ import { withTempDb } from './helpers/db';
 // 과정 비밀값 암호화(spec "공통: 비밀값 저장"): 왕복·AAD 변조 탐지·비밀값 교체 시 null(던지지 않음).
 const tmp = withTempDb();
 afterAll(() => tmp.cleanup());
-const origSecret = process.env.AXLAB_SECRET;
+const origSecret = process.env.AXLP_SECRET;
 afterEach(() => {
-  if (origSecret === undefined) delete process.env.AXLAB_SECRET;
-  else process.env.AXLAB_SECRET = origSecret;
+  if (origSecret === undefined) delete process.env.AXLP_SECRET;
+  else process.env.AXLP_SECRET = origSecret;
 });
 
 const { seal, open } = await import('@/server/secrets');
@@ -52,13 +52,13 @@ describe('seal/open', () => {
     expect(open('c1', 'env', 'A', good + ':')).toBeNull();
   });
 
-  test('서버 비밀값(AXLAB_SECRET)이 바뀌면 null', () => {
-    process.env.AXLAB_SECRET = 'first-secret-value';
+  test('서버 비밀값(AXLP_SECRET)이 바뀌면 null', () => {
+    process.env.AXLP_SECRET = 'first-secret-value';
     const s = seal('c1', 'env', 'A', 'value');
     expect(open('c1', 'env', 'A', s)).toBe('value');
-    process.env.AXLAB_SECRET = 'second-secret-value';
+    process.env.AXLP_SECRET = 'second-secret-value';
     expect(open('c1', 'env', 'A', s)).toBeNull();
-    process.env.AXLAB_SECRET = 'first-secret-value';
+    process.env.AXLP_SECRET = 'first-secret-value';
     expect(open('c1', 'env', 'A', s)).toBe('value');
   });
 });

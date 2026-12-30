@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: Ctx) {
         'x-content-type-options': 'nosniff',
         'cache-control': 'private, no-store',
         // 상한(20,000줄)에서 잘렸으면 1 — 파일 마지막 줄에도 안내
-        ...(got.truncated ? { 'x-axlab-truncated': '1' } : {}),
+        ...(got.truncated ? { 'x-axlp-truncated': '1' } : {}),
       },
     });
   } catch (e) {

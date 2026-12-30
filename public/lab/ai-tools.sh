@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# AXLAB 실습 파드 — AI 코딩 도구 설치 도우미(교육생이 파드 터미널에서 직접 실행한다)
+# AXLP 실습 파드 — AI 코딩 도구 설치 도우미(교육생이 파드 터미널에서 직접 실행한다)
 #
-#   curl -fsSL <AXLAB 서버 주소>/lab/ai-tools.sh | bash            # 무엇을 깔지 물어봄
-#   curl -fsSL <AXLAB 서버 주소>/lab/ai-tools.sh | bash -s claude  # Claude Code 만
-#   curl -fsSL <AXLAB 서버 주소>/lab/ai-tools.sh | bash -s codex   # Codex 만
-#   curl -fsSL <AXLAB 서버 주소>/lab/ai-tools.sh | bash -s all     # 둘 다
+#   curl -fsSL <AXLP 서버 주소>/lab/ai-tools.sh | bash            # 무엇을 깔지 물어봄
+#   curl -fsSL <AXLP 서버 주소>/lab/ai-tools.sh | bash -s claude  # Claude Code 만
+#   curl -fsSL <AXLP 서버 주소>/lab/ai-tools.sh | bash -s codex   # Codex 만
+#   curl -fsSL <AXLP 서버 주소>/lab/ai-tools.sh | bash -s all     # 둘 다
 #
 # 이 스크립트가 하는 일: 각 제공사가 공식으로 배포하는 파일을 그 제공사 주소에서 직접 받아 이 파드의 사용자 폴더(~/.local/bin)에 설치한다.
 #   - Claude Code : https://claude.ai/install.sh (Anthropic 공식 설치 스크립트)
 #   - Codex CLI   : https://github.com/openai/codex/releases/latest (OpenAI 공식 릴리스, 수정 없이)
-# 하지 않는 일: 도구를 AXLAB·운영자가 대신 받아 두거나 고치지 않는다. 로그인 정보를 어디에도 보내거나 저장하지 않는다.
+# 하지 않는 일: 도구를 AXLP·운영자가 대신 받아 두거나 고치지 않는다. 로그인 정보를 어디에도 보내거나 저장하지 않는다.
 #
 # 중요 — 요금과 약관은 본인 몫이다
-#   두 도구 모두 **본인의 계정**(Claude 구독·API 키 / ChatGPT 계정·API 키)으로 로그인해서 쓴다. AXLAB 과 운영자는 AI 사용량을 제공하거나
+#   두 도구 모두 **본인의 계정**(Claude 구독·API 키 / ChatGPT 계정·API 키)으로 로그인해서 쓴다. AXLP 와 운영자는 AI 사용량을 제공하거나
 #   대신 결제하지 않는다. 사용 전에 각 제공사의 약관을 확인한다(Anthropic: https://www.anthropic.com/legal , OpenAI: https://openai.com/policies).
 #   회사·기관의 계정이나 키를 쓸 때는 그 조직의 규정을 따른다. 다른 사람의 계정·키를 쓰지 않는다.
 set -eu
@@ -104,5 +104,5 @@ case "$want" in codex|all) say "  Codex       : 터미널에서  codex login  (�
 say ""
 say "알아 두세요"
 say "  - 로그인 정보는 이 파드 안에만 저장돼요. 파드를 끄면 사라지니 다음에 열 때 다시 로그인해요."
-say "  - 요금과 약관은 본인 계정과 각 제공사 사이의 일이에요. AXLAB·운영자는 AI 사용량을 제공하거나 결제하지 않아요."
+say "  - 요금과 약관은 본인 계정과 각 제공사 사이의 일이에요. AXLP·운영자는 AI 사용량을 제공하거나 결제하지 않아요."
 add_path_hint

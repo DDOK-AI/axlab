@@ -41,7 +41,7 @@ from .protocol import (
     ws_parts,
 )
 
-log = logging.getLogger("axlab.client")
+log = logging.getLogger("axlp.client")
 
 OUTBOX_HIGH_WATER = 1024 * 1024
 IDLE_CHECK_SECS = 5.0

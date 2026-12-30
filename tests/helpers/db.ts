@@ -5,11 +5,11 @@ import { inject } from 'vitest';
 import { resetDbForTests } from '@/server/db';
 import './global-tmp';
 
-// 테스트 파일마다 격리된 AXLAB_DATA_DIR 을 만들고 DB 연결 캐시를 비운다.
+// 테스트 파일마다 격리된 AXLP_DATA_DIR 을 만들고 DB 연결 캐시를 비운다.
 // 실행 하나의 임시 폴더(tests/helpers/global-tmp.ts) 안에 — 늦게 다시 만들어진 폴더도 실행이 끝나면 함께 지워진다.
 export function withTempDb(): { dir: string; cleanup(): void } {
-  const dir = mkdtempSync(join(inject('axlabTestTmp') ?? tmpdir(), 'axlab-test-'));
-  process.env.AXLAB_DATA_DIR = dir;
+  const dir = mkdtempSync(join(inject('axlpTestTmp') ?? tmpdir(), 'axlp-test-'));
+  process.env.AXLP_DATA_DIR = dir;
   resetDbForTests(dir);
   return {
     dir,

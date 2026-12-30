@@ -13,17 +13,17 @@ vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
 vi.mock('@/server/course-frame', () => ({ notifyCourseChanged: () => {} }));
 
 // 가짜 S3 가 127.0.0.1(http) — 내부 주소 예외(시험 전용). 주소 검사는 tests/runpod-s3-guard.test.ts
-process.env.AXLAB_S3_ALLOW_PRIVATE = 'true';
+process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
 const tmp = withTempDb();
 const AK = 'DELIVERYACCESS01';
 const SECRET = 'DeliverySecret/abcdefghijklmnop0123456789';
 let s3: FakeS3;
 beforeAll(async () => {
-  s3 = await startFakeS3({ bucket: 'axlab-bucket', accessKeyId: AK, secret: SECRET });
+  s3 = await startFakeS3({ bucket: 'axlp-bucket', accessKeyId: AK, secret: SECRET });
 });
 afterAll(async () => {
   await s3.close();
-  delete process.env.AXLAB_PUBLIC_URL;
+  delete process.env.AXLP_PUBLIC_URL;
   tmp.cleanup();
 });
 
@@ -43,7 +43,7 @@ const { eq } = await import('drizzle-orm');
 
 function addUser(id: string, accountKind: 'instructor' | 'learner' = 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 const member = (courseId: string, userId: string, role: 'instructor' | 'assistant' | 'learner') =>
   getDb().insert(schema.courseMembers).values({ courseId, userId, role, perms: [] }).run();
@@ -80,11 +80,11 @@ const get = async (url: string) => {
 };
 const logText = async () => {
   await flushLog();
-  const f = join(tmp.dir, 'logs', 'axlab.log');
+  const f = join(tmp.dir, 'logs', 'axlp.log');
   return existsSync(f) ? readFileSync(f, 'utf8') : '';
 };
 const useS3 = (prefix?: string) =>
-  S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { endpoint: s3.endpoint, bucket: 'axlab-bucket', accessKeyId: AK, secretAccessKey: SECRET, ...(prefix ? { prefix } : {}) } });
+  S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { endpoint: s3.endpoint, bucket: 'axlp-bucket', accessKeyId: AK, secretAccessKey: SECRET, ...(prefix ? { prefix } : {}) } });
 const uploadMat = (text: string) => M.uploadMaterials(T1, 'c1', [{ name: 'lab.py', data: Buffer.from(text) }]);
 const tarHas = (gz: Buffer, text: string) => gunzipSync(gz).toString('latin1').includes(text);
 // 미리 올리기(kickDeliveryUpload)는 늦은 import 뒤 기다리지 않고 돈다 — 끝날 때까지
@@ -104,7 +104,7 @@ const ageRetained = () => {
 beforeEach(async () => {
   await settle();
   current = { userId: 't1', name: 't1', kind: 'account' };
-  delete process.env.AXLAB_PUBLIC_URL;
+  delete process.env.AXLP_PUBLIC_URL;
   getDb().delete(schema.courseRunpod).run();
   getDb().delete(schema.runpodPyproject).run();
   getDb().delete(schema.auditEvents).run();
@@ -144,19 +144,19 @@ describe('none 모드', () => {
       ['https://10.1.2.3', 'public_url_private'],
       ['https://[fd00::1]', 'public_url_private'],
       ['https://localhost:3000', 'public_url_private'],
-      ['https://axlab.local', 'public_url_private'],
+      ['https://axlp.local', 'public_url_private'],
       ['https://lms.lan', 'public_url_private'],
       ['https://myserver', 'public_url_private'],
     ];
     for (const [url, reason] of cases) {
-      process.env.AXLAB_PUBLIC_URL = url;
+      process.env.AXLP_PUBLIC_URL = url;
       expect(await D.deliveryUrls('c1', 's1')).toEqual({ mode: 'none', status: NONE_STATUS });
       expect(D.deliveryStatus('c1')).toMatchObject({ mode: 'none', reason });
     }
-    process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+    process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
     expect(D.deliveryStatus('c1')).toMatchObject({ mode: 'public', shared: 'ready', pyproject: 'ready' });
     // 공개 IP https 는 된다
-    process.env.AXLAB_PUBLIC_URL = 'https://203.0.114.10';
+    process.env.AXLP_PUBLIC_URL = 'https://203.0.114.10';
     expect(D.deliveryStatus('c1').mode).toBe('public');
   });
 });
@@ -169,9 +169,9 @@ describe('S3 모드', () => {
     expect(a.mode).toBe('s3');
     expect(a.WS_RESTORE_FRESH_CODES).toBe('404 403');
     const path = (u?: string) => new URL(u!).pathname;
-    expect(path(a.WS_RESTORE_URL)).toBe('/axlab-bucket/axlab/c1/s1/workspace.tar.gz');
-    expect(path(a.WS_UPLOAD_URL)).toBe('/axlab-bucket/axlab/c1/s1/workspace.tar.gz');
-    expect(path(b.WS_RESTORE_URL)).toBe('/axlab-bucket/axlab/c1/s2/workspace.tar.gz');
+    expect(path(a.WS_RESTORE_URL)).toBe('/axlp-bucket/axlp/c1/s1/workspace.tar.gz');
+    expect(path(a.WS_UPLOAD_URL)).toBe('/axlp-bucket/axlp/c1/s1/workspace.tar.gz');
+    expect(path(b.WS_RESTORE_URL)).toBe('/axlp-bucket/axlp/c1/s2/workspace.tar.gz');
     for (const u of [a.WS_RESTORE_URL, a.WS_UPLOAD_URL, a.WS_PYPROJECT_URL]) expect(new URL(u!).searchParams.get('X-Amz-Expires')).toBe('604800');
     // 파드에는 자격증명이 가지 않는다(서명 URL 만)
     expect(JSON.stringify(a)).not.toContain(SECRET);
@@ -182,26 +182,26 @@ describe('S3 모드', () => {
     expect((await get(a.WS_RESTORE_URL!)).body.toString()).toBe('snapshot-s1');
     // s1 의 URL 로 s2 키를 못 건드린다(서명이 키에 묶임)
     const forged = new URL(a.WS_UPLOAD_URL!);
-    forged.pathname = '/axlab-bucket/axlab/c1/s2/workspace.tar.gz';
+    forged.pathname = '/axlp-bucket/axlp/c1/s2/workspace.tar.gz';
     expect((await fetch(forged, { method: 'PUT', body: 'x' })).status).toBe(403);
   });
 
   test('접두사를 바꾸면 키도 그 아래', async () => {
     await useS3('team/2026');
     const a = await D.deliveryUrls('c1', 's1');
-    expect(new URL(a.WS_RESTORE_URL!).pathname).toBe('/axlab-bucket/team/2026/c1/s1/workspace.tar.gz');
+    expect(new URL(a.WS_RESTORE_URL!).pathname).toBe('/axlp-bucket/team/2026/c1/s1/workspace.tar.gz');
   });
 
   test('S3 로 바꾸면·자료가 바뀌면 미리 올린다 — 열기는 올린 것을 쓰고 다시 올리지 않음', async () => {
     const m1 = await uploadMat('print("v1")');
     await useS3();
     await settle();
-    expect(s3.objects.has(`axlab/c1/shared/materials-${m1.sha256}.tar.gz`)).toBe(true);
-    expect([...s3.objects.keys()].some((k) => /^axlab\/c1\/shared\/pyproject-[0-9a-f]{16}\.toml$/.test(k))).toBe(true);
+    expect(s3.objects.has(`axlp/c1/shared/materials-${m1.sha256}.tar.gz`)).toBe(true);
+    expect([...s3.objects.keys()].some((k) => /^axlp\/c1\/shared\/pyproject-[0-9a-f]{16}\.toml$/.test(k))).toBe(true);
     expect(D.deliveryStatus('c1')).toMatchObject({ mode: 's3', shared: 'ready', pyproject: 'ready' });
     const m2 = await uploadMat('print("v2")');
     await settle();
-    expect(s3.objects.has(`axlab/c1/shared/materials-${m2.sha256}.tar.gz`)).toBe(true);
+    expect(s3.objects.has(`axlp/c1/shared/materials-${m2.sha256}.tar.gz`)).toBe(true);
     // 프리셋을 바꾸면 pyproject 도
     const before = s3.objects.size;
     P.savePractice(T1, 'c1', { preset: 'web' });
@@ -219,7 +219,7 @@ describe('S3 모드', () => {
     const m = await uploadMat('print("v1")');
     const a = await D.deliveryUrls('c1', 's1');
     expect(a.WS_SHARED_VERSION).toBe(`v${m.version}-${m.sha256.slice(0, 12)}`);
-    expect(new URL(a.WS_SHARED_URL!).pathname).toBe(`/axlab-bucket/axlab/c1/shared/materials-${m.sha256}.tar.gz`);
+    expect(new URL(a.WS_SHARED_URL!).pathname).toBe(`/axlp-bucket/axlp/c1/shared/materials-${m.sha256}.tar.gz`);
     expect(tarHas((await get(a.WS_SHARED_URL!)).body, 'print("v1")')).toBe(true);
     const py = (await get(a.WS_PYPROJECT_URL!)).body.toString();
     expect(py).toContain('"pandas==3.0.6"');
@@ -229,12 +229,12 @@ describe('S3 모드', () => {
     // 60초 지난 것처럼: 운영자가 객체를 지웠다 → HEAD 로 알아채고 다시 올린다
     vi.useFakeTimers({ now: Date.now() + 61_000, toFake: ['Date'] });
     try {
-      s3.objects.delete(`axlab/c1/shared/materials-${m.sha256}.tar.gz`);
+      s3.objects.delete(`axlp/c1/shared/materials-${m.sha256}.tar.gz`);
       s3.requests.length = 0;
       const b = await D.deliveryUrls('c1', 's1');
       expect(b.status.shared).toBe('ready');
       expect(s3.requests.filter((r) => r.key.includes('materials-')).map((r) => r.method)).toEqual(['HEAD', 'HEAD', 'PUT']);
-      expect(s3.objects.has(`axlab/c1/shared/materials-${m.sha256}.tar.gz`)).toBe(true);
+      expect(s3.objects.has(`axlp/c1/shared/materials-${m.sha256}.tar.gz`)).toBe(true);
     } finally {
       vi.useRealTimers();
     }
@@ -277,7 +277,7 @@ describe('S3 모드', () => {
     expect(b.WS_SHARED_URL).not.toBe(a.WS_SHARED_URL);
     expect(tarHas((await get(b.WS_SHARED_URL!)).body, 'print("v2")')).toBe(true);
     await settle();
-    expect(s3.requests.filter((r) => r.method === 'PUT' && r.key.includes('materials-')).map((r) => r.key)).toContain(`axlab/c1/shared/materials-${m2.sha256}.tar.gz`);
+    expect(s3.requests.filter((r) => r.method === 'PUT' && r.key.includes('materials-')).map((r) => r.key)).toContain(`axlp/c1/shared/materials-${m2.sha256}.tar.gz`);
   });
 
   test('pyproject 를 올리면(uv.lock 포함) 버전이 바뀌어 다시 올리고 WS_UVLOCK_URL 도', async () => {
@@ -385,8 +385,8 @@ describe('S3 모드', () => {
 });
 
 describe('공개 주소 모드', () => {
-  test('S3 가 아니고 AXLAB_PUBLIC_URL 이 공개 https 면 서버 서명 주소, 스냅샷 주소 없음', async () => {
-    process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+  test('S3 가 아니고 AXLP_PUBLIC_URL 이 공개 https 면 서버 서명 주소, 스냅샷 주소 없음', async () => {
+    process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
     const m = await uploadMat('print("pub")');
     const a = await D.deliveryUrls('c1', 's1');
     expect(a.mode).toBe('public');
@@ -408,7 +408,7 @@ describe('공개 주소 모드', () => {
   });
 
   test('토큰: 변조·종류 바꿔치기·만료·과정이 RunPod 아님·공개 주소 없음/http → 404', async () => {
-    process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+    process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
     await uploadMat('print("a")');
     const a = await D.deliveryUrls('c1', 's1');
     const url = a.WS_SHARED_URL!;
@@ -431,16 +431,16 @@ describe('공개 주소 모드', () => {
     expect((await fetchUrl(url)).status).toBe(404);
     getDb().update(schema.courses).set({ labBackend: 'runpod' }).run();
     // 공개 주소를 없애거나 http 로 바꾸면
-    delete process.env.AXLAB_PUBLIC_URL;
+    delete process.env.AXLP_PUBLIC_URL;
     expect((await fetchUrl(url)).status).toBe(404);
-    process.env.AXLAB_PUBLIC_URL = 'http://lms.example.com';
+    process.env.AXLP_PUBLIC_URL = 'http://lms.example.com';
     expect((await fetchUrl(url)).status).toBe(404);
-    process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+    process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
     expect((await fetchUrl(url)).status).toBe(200);
   });
 
   test('바뀐 뒤에도 이전 버전은 24시간 받을 수 있다(다시 켜지는 파드), 지나면 404', async () => {
-    process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+    process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
     await uploadMat('print("a")');
     const a = await D.deliveryUrls('c1', 's1');
     await uploadMat('print("b")');
@@ -472,7 +472,7 @@ describe('공개 주소 모드', () => {
   });
 
   test('uv.lock 이 있으면 WS_UVLOCK_URL, 지우면(프리셋으로) 이전 주소는 24시간 보관본으로', async () => {
-    process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+    process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
     PY.savePracticePyproject(T1, 'c1', { pyproject: '[project]\nname = "x"\nversion = "0"\n', uvLock: 'version = 1\n[[package]]\nname = "x"\n' });
     const a = await D.deliveryUrls('c1', 's1');
     const lock = await fetchUrl(a.WS_UVLOCK_URL!);

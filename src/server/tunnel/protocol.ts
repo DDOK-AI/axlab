@@ -1,5 +1,5 @@
 // 실습 터널 프로토콜 — 교육생 PC 의 client 가 server 의 /tunnel 로 연 WebSocket 하나에 HTTP·WebSocket 스트림을 다중화한다.
-// Python client(cli/python/src/axlab/client/protocol.py)와 같은 규약 — 양쪽 테스트가 tests/fixtures/tunnel-frames.json 골든 픽스처를 쓴다.
+// Python client(cli/python/src/axlp/client/protocol.py)와 같은 규약 — 양쪽 테스트가 tests/fixtures/tunnel-frames.json 골든 픽스처를 쓴다.
 //
 // 프레임 두 종류:
 //   텍스트 프레임 = JSON 제어 프레임(아래 ControlFrame). 키 순서는 자유, 인코딩은 공백 없는 JSON.

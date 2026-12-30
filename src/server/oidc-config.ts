@@ -1,4 +1,4 @@
-// 외부 로그인 공급자 설정 — AXLAB_OIDC_PROVIDERS (JSON 배열). 설정하지 않으면 외부 로그인은 꺼져 있다.
+// 외부 로그인 공급자 설정 — AXLP_OIDC_PROVIDERS (JSON 배열). 설정하지 않으면 외부 로그인은 꺼져 있다.
 //   [{ "id": "keycloak", "name": "사내 계정", "type": "oidc", "discoveryUrl": "https://.../.well-known/openid-configuration",
 //      "clientId": "...", "clientSecret": "...", "scopes": ["openid","profile","email"] }]
 // - id 가 google·kakao·naver 이고 discoveryUrl/authorizationUrl/tokenUrl/userInfoUrl 이 하나도 없으면 Better Auth 내장 social provider 를 쓴다.
@@ -32,7 +32,7 @@ export function isBuiltinSocial(p: ProviderConfig): boolean {
 
 function fail(index: number, id: unknown, problem: string): never {
   const who = typeof id === 'string' && id ? ` (id "${id.slice(0, 40)}")` : '';
-  throw new Error(`AXLAB_OIDC_PROVIDERS[${index}]${who}: ${problem}`);
+  throw new Error(`AXLP_OIDC_PROVIDERS[${index}]${who}: ${problem}`);
 }
 
 const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
@@ -76,7 +76,7 @@ function validateEntry(raw: unknown, index: number): ProviderConfig {
 
 // env 에서 공급자 목록을 읽어 검증한다. 비었거나 없으면 []. 잘못되면 Error(어느 항목이 왜 틀렸는지).
 export function loadProviders(env: Record<string, string | undefined>): ProviderConfig[] {
-  const text = env.AXLAB_OIDC_PROVIDERS?.trim();
+  const text = env.AXLP_OIDC_PROVIDERS?.trim();
   if (!text) return [];
   let parsed: unknown;
   try {
@@ -84,9 +84,9 @@ export function loadProviders(env: Record<string, string | undefined>): Provider
   } catch (e) {
     // JSON 오류 메시지에 원문 조각이 섞일 수 있어 위치 정보만 남긴다
     const pos = /position (\d+)/.exec(e instanceof Error ? e.message : '')?.[1];
-    throw new Error(`AXLAB_OIDC_PROVIDERS 가 올바른 JSON 이 아닙니다${pos ? ` (위치 ${pos})` : ''}`);
+    throw new Error(`AXLP_OIDC_PROVIDERS 가 올바른 JSON 이 아닙니다${pos ? ` (위치 ${pos})` : ''}`);
   }
-  if (!Array.isArray(parsed)) throw new Error('AXLAB_OIDC_PROVIDERS 는 JSON 배열이어야 합니다');
+  if (!Array.isArray(parsed)) throw new Error('AXLP_OIDC_PROVIDERS 는 JSON 배열이어야 합니다');
   const list = parsed.map(validateEntry);
   const seen = new Set<string>();
   list.forEach((p, i) => {

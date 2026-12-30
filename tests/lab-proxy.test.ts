@@ -40,7 +40,7 @@ afterAll(() => setRealtimeServer(undefined));
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 addUser('t1', '김강사', 'instructor');
 addUser('t2', '박강사', 'instructor');
@@ -66,7 +66,7 @@ afterEach(() => {
   getDb().delete(schema.labPorts).run();
   current = null;
   emitted.length = 0;
-  delete process.env.AXLAB_PUBLIC_URL;
+  delete process.env.AXLP_PUBLIC_URL;
 });
 
 // LMS 대역(본 서버): /tunnel 만 허브로, 나머지는 'lms' — 공개 모드면 실습 Host 를 먼저 가른다
@@ -335,7 +335,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect(res.headers.location).toBe(`/lab/${labId}/`);
     expect(res.headers['referrer-policy']).toBe('no-referrer');
     const sc = [res.headers['set-cookie']].flat()[0]!;
-    expect(sc).toMatch(new RegExp(`^axlab_lab_${labId}=`));
+    expect(sc).toMatch(new RegExp(`^axlp_lab_${labId}=`));
     expect(sc).toContain(`Path=/lab/${labId}/`);
     expect(sc).toContain('HttpOnly');
     expect(sc).toContain('SameSite=Lax');
@@ -356,7 +356,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     const denied = await get(port, `/lab/${labId}/`);
     expect(denied.status).toBe(403);
     // 403 화면은 LMS 실습 칸에 알린다(IdePane 이 새 티켓을 한 번 받는다) — 대상은 LMS 출처만, 비밀 없음
-    expect(denied.body).toContain(`postMessage({type:'axlab:lab-denied'}`);
+    expect(denied.body).toContain(`postMessage({type:'axlp:lab-denied'}`);
     expect(denied.body).toContain(JSON.stringify([`http://127.0.0.1:${ctx.port}`]));
     const { url } = (await (await ticketFor(labId, 's1', `127.0.0.1:${ctx.port}`)).json()) as { url: string };
     const first = await enter(port, url.replace('?t=', '?a=1&t='));
@@ -379,7 +379,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     const pb = (await ctx.labs.ready(b.labId))!;
     expect(ea.port).not.toBe(pb);
     // A 쿠키를 B 의 이름으로 바꿔 B 출처에 보내도(서명에 labId) 403
-    const forged = ea.cookie.replace(`axlab_lab_${a.labId}`, `axlab_lab_${b.labId}`);
+    const forged = ea.cookie.replace(`axlp_lab_${a.labId}`, `axlp_lab_${b.labId}`);
     expect((await get(pb, `/lab/${b.labId}/`, { cookie: forged })).status).toBe(403);
     // B 출처에서 A 경로(A 쿠키가 실리는 경로) → 404, A 출처에서 B 경로 → 404, 경로 우회도 404
     expect((await get(pb, `/lab/${a.labId}/`, { cookie: ea.cookie })).status).toBe(404);
@@ -461,7 +461,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
   });
 
   test('응답 머리글: X-Frame-Options 제거, IDE CSP 의 frame-ancestors 를 LMS 출처로, nosniff · no-referrer, LMS 쿠키 이름 Set-Cookie 는 버림', async () => {
-    process.env.AXLAB_PUBLIC_URL = 'http://10.0.0.5:3000';
+    process.env.AXLP_PUBLIC_URL = 'http://10.0.0.5:3000';
     const ctx = await start(lanMode());
     const { labId, client } = await seatClient(ctx, 's1');
     client.respond = () => ({
@@ -470,7 +470,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
         'x-frame-options': 'DENY',
         'content-security-policy': "frame-ancestors 'self'; default-src 'self'",
         'referrer-policy': 'unsafe-url',
-        'set-cookie': ['better-auth.session_token=evil; Path=/', `axlab_lab_${labId}=evil`, 'ide=1; Path=/'],
+        'set-cookie': ['better-auth.session_token=evil; Path=/', `axlp_lab_${labId}=evil`, 'ide=1; Path=/'],
       },
       body: 'x',
     });
@@ -681,7 +681,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
 
 describe('실습 출처 — 공개(자리마다 하위 도메인)', () => {
   test('Host 로 가른다: 자리마다 다른 Host, 틀린 Host 는 404, 실습 도메인 밖 Host 는 LMS 로', async () => {
-    process.env.AXLAB_PUBLIC_URL = 'https://lms.test';
+    process.env.AXLP_PUBLIC_URL = 'https://lms.test';
     const ctx = await start(PUBLIC);
     const a = await seatClient(ctx, 's1');
     const b = await seatClient(ctx, 's2');
@@ -801,7 +801,7 @@ describe('LAN 포트 장부 — 출처를 자리끼리 다시 쓰지 않는다(�
     await sleep(50);
     expect(ctx.labs.portOf(b.labId)).toBeNull();
     await (await import('@/server/log')).flushLog();
-    expect(readFileSync(join(tmp.dir, 'logs', 'axlab.log'), 'utf8')).toContain('실습 포트가 모자라요');
+    expect(readFileSync(join(tmp.dir, 'logs', 'axlp.log'), 'utf8')).toContain('실습 포트가 모자라요');
 
     // 같은 자리는 예전 포트를 다시
     D.endSeatsForUser('s2');

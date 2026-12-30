@@ -33,7 +33,7 @@ const C = await import('@/server/courses');
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner', isOwner = false) {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind, isOwner }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind, isOwner }).run();
 }
 addUser('owner', '관리자', 'instructor', true);
 addUser('t1', '김강사', 'instructor');
@@ -235,7 +235,7 @@ describe('감사 기록 보기·CSV', () => {
     expect((await csvRoute.GET(req(`/api/courses/${cid}/audit.csv`), p({ id: cid }))).status).toBe(403);
   });
 
-  test('CSV 상한: 20,000줄을 넘으면 거기까지 + 마지막 줄 안내, x-axlab-truncated: 1', async () => {
+  test('CSV 상한: 20,000줄을 넘으면 거기까지 + 마지막 줄 안내, x-axlp-truncated: 1', async () => {
     const now = Date.now();
     const values = Array.from({ length: A.AUDIT_CSV_MAX_ROWS + 1 }, (_, i) => ({
       at: now - i, actorUserId: 't1', actorLabel: '김강사', actorKind: 'instructor' as const, courseId: cid, action: 'files.upload', targetType: 'file', summary: '줄 ' + i,
@@ -247,7 +247,7 @@ describe('감사 기록 보기·CSV', () => {
     as('t1');
     const res = await csvRoute.GET(req(`/api/courses/${cid}/audit.csv`), p({ id: cid }));
     expect(res.status).toBe(200);
-    expect(res.headers.get('x-axlab-truncated')).toBe('1');
+    expect(res.headers.get('x-axlp-truncated')).toBe('1');
     const lines = (await res.text()).split('\r\n');
     // 머리글 + 20,000줄 + 안내 + 끝 빈 줄
     expect(lines).toHaveLength(A.AUDIT_CSV_MAX_ROWS + 3);
@@ -257,7 +257,7 @@ describe('감사 기록 보기·CSV', () => {
     // 상한 안이면 표시·안내 없음
     A.recordAudit({ actor: { userId: 't1', name: '김강사', kind: 'account' }, courseId: cid, action: 'files.upload', targetType: 'file', summary: '하나' });
     const small = await csvRoute.GET(req(`/api/courses/${cid}/audit.csv`), p({ id: cid }));
-    expect(small.headers.get('x-axlab-truncated')).toBeNull();
+    expect(small.headers.get('x-axlp-truncated')).toBeNull();
     expect(await small.text()).not.toContain('까지만 내보냈어요');
   });
 

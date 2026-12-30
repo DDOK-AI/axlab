@@ -1,5 +1,5 @@
 {
-  "comment": "AXLAB 실습 터널 골든 프레임 — src/server/tunnel/protocol.ts 와 cli/python/src/axlab/client/protocol.py 가 같은 결과를 내야 한다. control[].text 는 공백 없는 JSON(키 순서는 frame 과 같음), 바이너리는 hex.",
+  "comment": "AXLP 실습 터널 골든 프레임 — src/server/tunnel/protocol.ts 와 cli/python/src/axlp/client/protocol.py 가 같은 결과를 내야 한다. control[].text 는 공백 없는 JSON(키 순서는 frame 과 같음), 바이너리는 hex.",
   "protocol": 3,
   "constants": {
     "maxFrameBytes": 1048576,

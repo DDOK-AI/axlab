@@ -29,7 +29,7 @@ const SHA = 'ab'.repeat(32);
 
 function addUser(id: string) {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind: 'learner' }).run();
+  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind: 'learner' }).run();
 }
 for (const u of ['t1', 's1', 's2']) addUser(u);
 for (const c of ['c1', 'c2']) getDb().insert(schema.courses).values({ id: c, name: c, startDate: '2026-11-01', endDate: '2026-11-30' }).run();

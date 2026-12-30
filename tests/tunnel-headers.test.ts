@@ -5,7 +5,7 @@ const BASE = labBasePath('dev-a');
 
 describe('터널 헤더 거르기', () => {
   it('서버 소유 쿠키 이름(대소문자 무관)', () => {
-    for (const n of ['better-auth.session_token', '__Secure-better-auth.session_token', '__Host-x', '__secure-y', 'AXLAB_LAB_dev', `${LAB_COOKIE_PREFIX}_abc`]) expect(isServerCookie(n), n).toBe(true);
+    for (const n of ['better-auth.session_token', '__Secure-better-auth.session_token', '__Host-x', '__secure-y', 'AXLP_LAB_dev', `${LAB_COOKIE_PREFIX}_abc`]) expect(isServerCookie(n), n).toBe(true);
     for (const n of ['_xsrf', 'username-localhost-8888', 'code-server-session', 'better-authx']) expect(isServerCookie(n), n).toBe(false);
   });
 
@@ -14,7 +14,7 @@ describe('터널 헤더 거르기', () => {
       cookie: 'better-auth.session_token=S; _xsrf=x;  username-a=u ; __Host-h=1',
       authorization: 'Bearer t',
       'proxy-authorization': 'x',
-      'x-axlab-peer': '1',
+      'x-axlp-peer': '1',
       'x-forwarded-host': 'h',
       forwarded: 'for=1',
       'x-real-ip': '1',
@@ -37,7 +37,7 @@ describe('터널 헤더 거르기', () => {
   it('응답: 서버 쿠키 Set-Cookie 버림, 나머지는 Domain 제거(host-only)·Path 는 실습 경로 아래로, 다 버리면 헤더 없음', () => {
     const out = responseHeadersForBrowser(
       {
-        'set-cookie': ['better-auth.session_token=e; Path=/', '_xsrf=y; Domain=lab.example; Path=/', 'k=v;Domain;Secure', 'axlab_lab_x=f'],
+        'set-cookie': ['better-auth.session_token=e; Path=/', '_xsrf=y; Domain=lab.example; Path=/', 'k=v;Domain;Secure', 'axlp_lab_x=f'],
         'content-type': 'text/html',
         'transfer-encoding': 'chunked',
       },

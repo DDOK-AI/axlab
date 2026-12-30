@@ -22,7 +22,7 @@ function addUser(id: string, name: string, accountKind: 'instructor' | 'learner'
   const now = new Date();
   getDb()
     .insert(schema.users)
-    .values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind, isAnonymous })
+    .values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind, isAnonymous })
     .run();
 }
 addUser('t1', '김강사', 'instructor');
@@ -176,11 +176,11 @@ test('없는 PIN·꺼진 PIN·틀린 비밀번호는 모두 같은 403·같은 �
 });
 
 async function withTrustProxy<T>(fn: () => Promise<T>): Promise<T> {
-  process.env.AXLAB_TRUST_PROXY = 'true';
+  process.env.AXLP_TRUST_PROXY = 'true';
   try {
     return await fn();
   } finally {
-    delete process.env.AXLAB_TRUST_PROXY;
+    delete process.env.AXLP_TRUST_PROXY;
   }
 }
 const join = (pin: string, password: string, headers: Record<string, string> = {}) =>
@@ -191,7 +191,7 @@ const joinAs = (userId: string, pin: string, password: string, headers: Record<s
   return join(pin, password, headers);
 };
 
-test('IP 를 모르면(AXLAB_TRUST_PROXY 없음, 헤더를 바꿔 보내도 local) PIN·IP 한도는 쓰지 않고, 한 PIN 50회 실패 뒤 51회째 429, 10분 뒤 풀린다', async () => {
+test('IP 를 모르면(AXLP_TRUST_PROXY 없음, 헤더를 바꿔 보내도 local) PIN·IP 한도는 쓰지 않고, 한 PIN 50회 실패 뒤 51회째 429, 10분 뒤 풀린다', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '313131', password: '9999' } });
   for (let i = 0; i < 50; i++) {
@@ -215,7 +215,7 @@ test('한 사용자가 PIN 21개를 돌아가며 실패하면 21회째는 429 (�
   expect((await join('121212', '3434')).status).toBe(200);
 });
 
-test('AXLAB_TRUST_PROXY=true: 한 IP 에서 여러 사용자가 PIN 31개째 실패하면 429, 다른 IP 는 된다', async () => {
+test('AXLP_TRUST_PROXY=true: 한 IP 에서 여러 사용자가 PIN 31개째 실패하면 429, 다른 IP 는 된다', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '151515', password: '5656' } });
   await withTrustProxy(async () => {
@@ -227,7 +227,7 @@ test('AXLAB_TRUST_PROXY=true: 한 IP 에서 여러 사용자가 PIN 31개째 실
   });
 });
 
-test('AXLAB_TRUST_PROXY=true: cf-connecting-ip 별로 따로 세지만, 한 PIN 에 50회 실패하면 51회째는 429(10분 잠금)', async () => {
+test('AXLP_TRUST_PROXY=true: cf-connecting-ip 별로 따로 세지만, 한 PIN 에 50회 실패하면 51회째는 429(10분 잠금)', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '646464', password: '2468' } });
   await withTrustProxy(async () => {
@@ -250,7 +250,7 @@ test('AXLAB_TRUST_PROXY=true: cf-connecting-ip 별로 따로 세지만, 한 PIN 
   });
 });
 
-test('AXLAB_TRUST_PROXY=true: 한 IP 가 10회 실패해도 다른 IP 의 입장은 된다(한도 아래)', async () => {
+test('AXLP_TRUST_PROXY=true: 한 IP 가 10회 실패해도 다른 IP 의 입장은 된다(한도 아래)', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '868686', password: '3579' } });
   as('anon1', 'anonymous');
@@ -263,7 +263,7 @@ test('AXLAB_TRUST_PROXY=true: 한 IP 가 10회 실패해도 다른 IP 의 입장
   });
 });
 
-test('clientIp: 기본은 전달 헤더를 무시하고 local, AXLAB_TRUST_PROXY=true 면 cf-connecting-ip → x-forwarded-for 맨 오른쪽', async () => {
+test('clientIp: 기본은 전달 헤더를 무시하고 local, AXLP_TRUST_PROXY=true 면 cf-connecting-ip → x-forwarded-for 맨 오른쪽', async () => {
   const h = new Headers({ 'x-forwarded-for': ' 1.2.3.4 , 5.6.7.8', 'x-real-ip': '9.9.9.9', 'cf-connecting-ip': '7.7.7.7' });
   expect(C.clientIp(h)).toBe('local');
   await withTrustProxy(async () => {

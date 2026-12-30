@@ -7,7 +7,7 @@ describe('parseNoticesMarkdown', () => {
   test('생성기가 쓰는 모양(주석·제목·목록·표·코드 블록)', () => {
     const md = [
       '<!-- 숨김 -->',
-      '<!-- axlab-third-party-manifest',
+      '<!-- axlp-third-party-manifest',
       '{"npm":[]}',
       '-->',
       '# 제목',
@@ -38,7 +38,7 @@ describe('parseNoticesMarkdown', () => {
   });
 });
 
-test('페이지: AXLAB 라이선스와 서드파티 고지를 그린다(HTML 은 글자로)', async () => {
+test('페이지: AXLP 라이선스와 서드파티 고지를 그린다(HTML 은 글자로)', async () => {
   const Page = (await import('@/app/licenses/page')).default;
   const html = renderToStaticMarkup(await Page());
   expect(html).toContain('오픈소스 라이선스');
@@ -47,6 +47,6 @@ test('페이지: AXLAB 라이선스와 서드파티 고지를 그린다(HTML 은
   expect(html).toContain('better-auth');
   expect(html).toContain('id="license-');
   expect(html).toContain('href="#license-');
-  expect(html).not.toContain('axlab-third-party-manifest');
+  expect(html).not.toContain('axlp-third-party-manifest');
   expect(html).not.toMatch(/<script/);
 });

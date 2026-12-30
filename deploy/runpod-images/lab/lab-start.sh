@@ -1,6 +1,6 @@
 #!/bin/bash
-# AXLAB 실습 파드 통합 서비스 래퍼(CMD). lms-start.sh 의 자식으로 돌며 JupyterLab(8888)과 code-server(8080)를 함께 띄운다.
-# 화면(AXLAB)이 두 포트를 탭으로 오간다. 둘 중 하나가 죽어도 다른 하나는 계속 돈다(둘 다 끝나면 종료).
+# AXLP 실습 파드 통합 서비스 래퍼(CMD). lms-start.sh 의 자식으로 돌며 JupyterLab(8888)과 code-server(8080)를 함께 띄운다.
+# 화면(AXLP)가 두 포트를 탭으로 오간다. 둘 중 하나가 죽어도 다른 하나는 계속 돈다(둘 다 끝나면 종료).
 # TERM/INT: 두 서비스에 TERM 을 보내고 기다린 뒤 종료한다(lms-start.sh 가 그 뒤 최종 저장을 한다).
 set -u
 

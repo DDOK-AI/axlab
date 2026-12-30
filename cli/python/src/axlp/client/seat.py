@@ -20,17 +20,17 @@ course 프레임(.env·실습 자료 — course_apply.CourseSync):
   새 프레임·착석이 오면 그것부터. 다시 해도 같은 결과일 실패(묶음 검사·해시 불일치·404)는 새 프레임을 기다린다.
 - IDE 시작 전 한 번: 그 사람의 첫 적용이 끝나기를 course_wait 초까지 기다리고(자료가 크거나 느려도 IDE 는 연다),
   IDE 환경 변수 = 그 사람 프레임의 env(None 이면 그 사람 폴더의 관리 .env). 새 어댑터라 앞사람 변수는 없다.
-- 교육생이 만든 .env 가 있으면 관리 값은 .env.axlab 에(course_apply) — 자리 카드에 한 줄(course_report env.file).
-- 착석이 끝나면(사람 바뀜·아무도 없음·close) 앞사람의 관리 .env·.env.axlab 을 지우고 과정 커널 spec 의 env 를 뺀다(_scrub).
+- 교육생이 만든 .env 가 있으면 관리 값은 .env.axlp 에(course_apply) — 자리 카드에 한 줄(course_report env.file).
+- 착석이 끝나면(사람 바뀜·아무도 없음·close) 앞사람의 관리 .env·.env.axlp 를 지우고 과정 커널 spec 의 env 를 뺀다(_scrub).
   WriteGate 는 지금 앉은 사람 폴더에만 열려 있어, 취소된 앞사람 적용의 늦은 쓰기 스레드가 지운 비밀 파일을 되살리지 못한다.
 - 이후 갱신: .env·자료는 바로 반영. 떠 있는 IDE 의 환경은 바꿀 수 없어(다시 띄우면 커널을 잃는다) 그대로 두고 로그로 알린다 —
   다음 IDE 시작(다시 앉기·IDE 재시작·client 재시작)부터 새 값. Jupyter 는 과정 커널 spec 의 env 를 프레임마다 다시 써서
   새로 띄우거나 다시 시작한 커널부터 새 값.
 
 실습 패키지(practice — practice_env):
-- 프레임마다 한 번(같은 프레임의 다시 해 보기에는 다시 하지 않는다), .env·자료 적용보다 먼저: 과정 venv(`~/axlab/<과정>/.venv`)를
+- 프레임마다 한 번(같은 프레임의 다시 해 보기에는 다시 하지 않는다), .env·자료 적용보다 먼저: 과정 venv(`~/axlp/<과정>/.venv`)를
   ensure_course_venv 로 맞춘다 — 설치는 백그라운드라 IDE 시작을 붙들지 않는다. 사람이 바뀌어도 과정 venv 설치는 계속된다(과정 것).
-- Jupyter: 과정 커널 spec(axlab-course)을 그 사람 데이터 폴더에 쓴다 — 설치가 끝나면(on_change) 지금 앉은 사람 것으로 다시 쓴다.
+- Jupyter: 과정 커널 spec(axlp-course)을 그 사람 데이터 폴더에 쓴다 — 설치가 끝나면(on_change) 지금 앉은 사람 것으로 다시 쓴다.
   VS Code·code-server: venv 가 준비되면 `.vscode/settings.json` 의 기본 인터프리터를 그 venv 로.
 - 커널 python 은 쓸 수 있는 venv 가 있으면 다시 설치 중·실패 뒤에도 그 venv(이름은 늘 '과정 환경' — 상태는 대시보드로).
 - 잠시의 설치 실패(인터넷·시간 초과)는 같은 목록으로 다시(course_retry 간격, 새 프레임이면 처음부터). 풀이가 없음·쓸 수 없는 요구사항·
@@ -56,7 +56,7 @@ from .ide_vscode import set_interpreter
 from .localproxy import IdeTarget
 from .workspace import WorkspaceError, workspace_for, workspace_path
 
-log = logging.getLogger("axlab.client")
+log = logging.getLogger("axlp.client")
 
 SETTLE = 0.3
 CHECK_INTERVAL = 2.0
@@ -113,7 +113,7 @@ class SeatIde:
         self._gate = WriteGate()  # 비밀 파일(.env·커널 spec)은 지금 앉은 사람 폴더에만 쓴다
         if isinstance(course, CourseSync):
             course.gate = self._gate
-        self._env_fallback = False  # 지금 앉은 사람 폴더에 교육생 .env 가 있어 .env.axlab 에 썼다(자리 카드 한 줄)
+        self._env_fallback = False  # 지금 앉은 사람 폴더에 교육생 .env 가 있어 .env.axlp 에 썼다(자리 카드 한 줄)
         # course_report 가 바뀔 만한 일(설치 시작·끝, 자료·.env 반영)이 생기면 부른다 — TunnelClient 가 stats 를 바로 보낸다
         self.report_listener: Optional[Callable[[], None]] = None
         self._scrub_tasks: set[asyncio.Future] = set()  # 끝난 착석의 비밀 파일 정리
@@ -428,11 +428,11 @@ class SeatIde:
         self._stop_tasks.add(t)
         t.add_done_callback(self._stop_tasks.discard)
 
-    # ── 비밀 파일(.env·.env.axlab·커널 spec) ──
+    # ── 비밀 파일(.env·.env.axlp·커널 spec) ──
 
     @staticmethod
     def _env_diverted(workdir: Path) -> bool:
-        """(스레드) 교육생 .env 가 있어 관리 값이 .env.axlab 에 있다"""
+        """(스레드) 교육생 .env 가 있어 관리 값이 .env.axlp 에 있다"""
         return learner_env(workdir) and (workdir / ENV_FALLBACK).is_file()
 
     def _spawn_scrub(self, old: dict[str, str]) -> None:

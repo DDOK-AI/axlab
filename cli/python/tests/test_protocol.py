@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from axlab.client import protocol as p
+from axlp.client import protocol as p
 
 FIXTURE = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "tunnel-frames.json"
 fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -131,7 +131,7 @@ def test_shared_formats_match_fixture():
     """작업 폴더 이름·페어 주소 모양 — server(devices.ts)와 같은 픽스처"""
     import re
 
-    from axlab.client import register, workspace
+    from axlp.client import register, workspace
 
     f = fx["formats"]
     assert workspace.SLUG_RE.pattern == f["workspaceSlug"].strip("^$")
@@ -149,6 +149,6 @@ def test_shared_formats_match_fixture():
 
 def test_remote_access_notice_matches_server():
     # 페어 화면·/join 스크립트(src/lib/seats.ts)와 같은 착석 고지 문장
-    from axlab.client.cli import REMOTE_ACCESS_NOTICE
+    from axlp.client.cli import REMOTE_ACCESS_NOTICE
 
     assert REMOTE_ACCESS_NOTICE == fx["formats"]["remoteAccessNotice"]

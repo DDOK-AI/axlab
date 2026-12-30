@@ -17,11 +17,11 @@ import aiohttp
 import psutil
 import pytest
 
-from axlab.client import ide_base
-from axlab.client.ide_base import IdeUnavailable, child_env
-from axlab.client.ide_jupyter import JupyterIde, jupyter_command
-from axlab.client.seat import SeatIde
-from axlab.client.workspace import WorkspaceError, workspace_for
+from axlp.client import ide_base
+from axlp.client.ide_base import IdeUnavailable, child_env
+from axlp.client.ide_jupyter import JupyterIde, jupyter_command
+from axlp.client.seat import SeatIde
+from axlp.client.workspace import WorkspaceError, workspace_for
 
 from .ide_helpers import FakeIde, alive, seat, tagged, until
 
@@ -80,14 +80,14 @@ def test_workspace_rejects_symlinked_person_or_course_dir(tmp_path):
 
 
 def test_child_env_is_an_allowlist(monkeypatch):
-    for k in ("AXLAB_HOME", "JUPYTER_TOKEN", "VSCODE_CLI_TOKEN", "PASSWORD", "OPENAI_API_KEY", "AWS_SECRET_ACCESS_KEY", "MY_VAR"):
+    for k in ("AXLP_HOME", "JUPYTER_TOKEN", "VSCODE_CLI_TOKEN", "PASSWORD", "OPENAI_API_KEY", "AWS_SECRET_ACCESS_KEY", "MY_VAR"):
         monkeypatch.setenv(k, "secret")
     monkeypatch.setenv("LANG", "ko_KR.UTF-8")
     monkeypatch.setenv("LC_ALL", "ko_KR.UTF-8")
     env = child_env({"EXTRA": "1"})
     assert env["EXTRA"] == "1" and env["LANG"] == "ko_KR.UTF-8" and env["LC_ALL"] == "ko_KR.UTF-8"
     assert "PATH" in env and "HOME" in env
-    assert not {"AXLAB_HOME", "JUPYTER_TOKEN", "VSCODE_CLI_TOKEN", "PASSWORD", "OPENAI_API_KEY", "AWS_SECRET_ACCESS_KEY", "MY_VAR"} & set(env)
+    assert not {"AXLP_HOME", "JUPYTER_TOKEN", "VSCODE_CLI_TOKEN", "PASSWORD", "OPENAI_API_KEY", "AWS_SECRET_ACCESS_KEY", "MY_VAR"} & set(env)
 
 
 async def test_secret_looking_env_does_not_reach_ide_and_state_is_per_person(tmp_path, monkeypatch):
@@ -101,8 +101,8 @@ async def test_secret_looking_env_does_not_reach_ide_and_state_is_per_person(tmp
     finally:
         await ide.stop()
     assert "OPENAI_API_KEY" not in env["keys"]
-    assert env["IPYTHONDIR"] == str(wd / ".axlab" / "ipython")  # 커널이 물려받는 IPython 기록·시작 스크립트는 사람 폴더 안
-    assert env["HISTFILE"] == str(wd / ".axlab" / "shell_history")
+    assert env["IPYTHONDIR"] == str(wd / ".axlp" / "ipython")  # 커널이 물려받는 IPython 기록·시작 스크립트는 사람 폴더 안
+    assert env["HISTFILE"] == str(wd / ".axlp" / "shell_history")
 
 
 async def test_process_ide_start_requires_token_and_stop_kills_tree(tmp_path):
@@ -142,7 +142,7 @@ async def test_guard_kills_ide_when_client_is_killed(tmp_path):
     script = (
         "import sys, time\n"
         "from pathlib import Path\n"
-        "from axlab.client.ide_base import spawn_guarded\n"
+        "from axlp.client.ide_base import spawn_guarded\n"
         f"p = spawn_guarded([sys.executable, '-c', 'import time; time.sleep(600)', '{tag}'], cwd=Path('.'), env={{}}, log_path=Path('g.log'))\n"
         "print(p.pid, flush=True)\n"
         "time.sleep(600)\n"
@@ -520,10 +520,10 @@ def test_private_dir_falls_back_to_short_tmp_when_socket_path_too_long(tmp_path,
     long_tmp = tmp_path / ("t" * 90)
     long_tmp.mkdir()
     monkeypatch.setattr(ide_base.tempfile, "tempdir", str(long_tmp))
-    d = ide_base.private_dir("axlab-jupyter-")
+    d = ide_base.private_dir("axlp-jupyter-")
     try:
         assert len(str(d / "ide.sock").encode()) <= ide_base.SOCKET_PATH_MAX
-        assert str(d).startswith("/tmp/") and d.name.startswith("axlab-jupyter-")
+        assert str(d).startswith("/tmp/") and d.name.startswith("axlp-jupyter-")
         assert d.stat().st_mode & 0o777 == 0o700  # setgid 는 /tmp 에서 물려받을 수 있다
         assert list(long_tmp.iterdir()) == []  # 긴 쪽에 만든 것은 지웠다
     finally:
@@ -532,7 +532,7 @@ def test_private_dir_falls_back_to_short_tmp_when_socket_path_too_long(tmp_path,
 
     base = Path(tempfile.mkdtemp(dir="/tmp"))  # 짧은 TMPDIR 이면 그대로 거기에
     monkeypatch.setattr(ide_base.tempfile, "tempdir", str(base))
-    short = ide_base.private_dir("axlab-x-")
+    short = ide_base.private_dir("axlp-x-")
     assert short.parent == base
     short.rmdir()
     base.rmdir()
@@ -578,12 +578,12 @@ async def test_pass_env_reaches_ide(tmp_path, monkeypatch):
 async def test_guard_removes_secret_dir_when_client_is_killed(tmp_path):
     # client 가 SIGKILL 로 죽으면 client 의 정리 코드(rmtree)는 돌지 않는다 → 경비가 비밀 폴더(토큰)를 지운다
     tag = uuid.uuid4().hex
-    secret = ide_base.private_dir("axlab-test-guard-")
+    secret = ide_base.private_dir("axlp-test-guard-")
     (secret / "token").write_text("t", encoding="utf-8")
     script = (
         "import sys, time\n"
         "from pathlib import Path\n"
-        "from axlab.client.ide_base import spawn_guarded\n"
+        "from axlp.client.ide_base import spawn_guarded\n"
         f"p = spawn_guarded([sys.executable, '-c', 'import time; time.sleep(600)', '{tag}'], cwd=Path('.'), env={{}}, log_path=Path({str(secret / 'ide.log')!r}), cleanup_dir=Path({str(secret)!r}))\n"
         "print(p.pid, flush=True)\n"
         "time.sleep(600)\n"
@@ -602,14 +602,14 @@ async def test_guard_removes_secret_dir_when_client_is_killed(tmp_path):
         shutil.rmtree(secret, ignore_errors=True)
 
 
-def test_guard_cleanup_only_removes_axlab_dirs(tmp_path):
-    from axlab.client import ide_guard
+def test_guard_cleanup_only_removes_axlp_dirs(tmp_path):
+    from axlp.client import ide_guard
 
     other = tmp_path / "precious"
     other.mkdir()
     ide_guard.remove_secret_dir(str(other))
     assert other.exists()
-    mine = tmp_path / "axlab-jupyter-abc"
+    mine = tmp_path / "axlp-jupyter-abc"
     (mine / "config").mkdir(parents=True)
     ide_guard.remove_secret_dir(str(mine))
     assert not mine.exists()
@@ -620,7 +620,7 @@ def test_reap_zombies_reaps_adopted_children_but_not_the_ide(tmp_path):
     # subreaper(Linux)로 경비 밑에 온 고아가 끝나면 좀비로 남는다 → 경비가 거둔다(IDE 자식 자신은 Popen.wait 가 거둔다)
     script = (
         "import os, sys, time, psutil\n"
-        "from axlab.client.ide_guard import reap_zombies\n"
+        "from axlp.client.ide_guard import reap_zombies\n"
         "keep = os.posix_spawn(sys.executable, [sys.executable, '-c', 'pass'], os.environ)\n"
         "orphan = os.posix_spawn(sys.executable, [sys.executable, '-c', 'pass'], os.environ)\n"
         "me = psutil.Process()\n"

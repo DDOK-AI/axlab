@@ -141,7 +141,7 @@ function writePrefs(key: string, p: InkBarPrefs) {
 }
 // 다른 탭에서 자리를 바꾸면(storage 사건) 이 탭도 따라간다
 const onStorage = (e: StorageEvent) => {
-  if (e.key !== null && !e.key.startsWith('axlab.inkbar.')) return;
+  if (e.key !== null && !e.key.startsWith('axlp.inkbar.')) return;
   if (e.key === null) prefsCache.clear();
   else prefsCache.delete(e.key);
   prefsListeners.forEach((l) => l());
@@ -188,7 +188,7 @@ export default function InkToolbar({
   const canRedo = useCourse((s) => inkHistOf(s, layer).redo.length > 0);
   const hasInk = useCourse((s) => s.ink[layer].length > 0);
   const follow = useCourse((s) => s.sharing);
-  const prefsKey = 'axlab.inkbar.' + (writer ? 'writer' : 'note');
+  const prefsKey = 'axlp.inkbar.' + (writer ? 'writer' : 'note');
   const prefs = useSyncExternalStore(subscribePrefs, () => readPrefs(prefsKey), () => INK_BAR_DEFAULT);
   const [pop, setPop] = useState<'color' | 'width' | null>(null);
   const [drag, setDrag] = useState<{ fx: number; fy: number } | null>(null);

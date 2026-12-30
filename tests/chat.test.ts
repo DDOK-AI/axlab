@@ -10,9 +10,9 @@ let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | n
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
 
 const tmp = withTempDb();
-process.env.AXLAB_ALLOW_SIGNUP = 'true';
-process.env.AXLAB_PUBLIC_URL = 'http://127.0.0.1:3000';
-delete process.env.AXLAB_SECRET;
+process.env.AXLP_ALLOW_SIGNUP = 'true';
+process.env.AXLP_PUBLIC_URL = 'http://127.0.0.1:3000';
+delete process.env.AXLP_SECRET;
 
 const { getAuth } = await import('@/server/auth');
 const { getDb } = await import('@/server/db');
@@ -83,8 +83,8 @@ afterAll(async () => {
   // polling 의 keep-alive 연결까지 닫는다
   http.closeAllConnections();
   await new Promise((r) => http.close(r));
-  delete process.env.AXLAB_ALLOW_SIGNUP;
-  delete process.env.AXLAB_PUBLIC_URL;
+  delete process.env.AXLP_ALLOW_SIGNUP;
+  delete process.env.AXLP_PUBLIC_URL;
   tmp.cleanup();
 });
 
@@ -133,34 +133,34 @@ test('핸드셰이크 출처: 다른 출처 Origin 은 유효한 쿠키여도 �
     await expect(connected(withOrigin('http://127.0.0.1:1', t))).rejects.toThrow();
     await expect(connected(withOrigin(url, t))).resolves.toBeUndefined();
   }
-  // AXLAB_PUBLIC_URL 의 출처
+  // AXLP_PUBLIC_URL 의 출처
   await expect(connected(withOrigin('http://127.0.0.1:3000', 'websocket'))).resolves.toBeUndefined();
   // Origin 없음 → 통과, 그다음 쿠키 인증
   await expect(connected(connect(s1.cookie))).resolves.toBeUndefined();
 });
 
-test('isAllowedOrigin: https 는 공개 주소가 https 거나 AXLAB_TRUST_PROXY + x-forwarded-proto https 일 때만', async () => {
+test('isAllowedOrigin: https 는 공개 주소가 https 거나 AXLP_TRUST_PROXY + x-forwarded-proto https 일 때만', async () => {
   const { isAllowedOrigin } = await import('@/server/socket');
   const h = (headers: Record<string, string>) => ({ headers });
   expect(isAllowedOrigin(h({ host: '10.0.0.5:3000' }))).toBe(true);
   expect(isAllowedOrigin(h({ host: '10.0.0.5:3000', origin: 'http://10.0.0.5:3000' }))).toBe(true);
   expect(isAllowedOrigin(h({ host: '10.0.0.5:3000', origin: 'https://10.0.0.5:3000' }))).toBe(false);
   expect(isAllowedOrigin(h({ host: 'lms.example.com', origin: 'https://lms.example.com', 'x-forwarded-proto': 'https' }))).toBe(false);
-  process.env.AXLAB_TRUST_PROXY = 'true';
+  process.env.AXLP_TRUST_PROXY = 'true';
   try {
     expect(isAllowedOrigin(h({ host: 'lms.example.com', origin: 'https://lms.example.com', 'x-forwarded-proto': 'https' }))).toBe(true);
     expect(isAllowedOrigin(h({ host: 'lms.example.com', origin: 'http://lms.example.com', 'x-forwarded-proto': 'https' }))).toBe(false);
   } finally {
-    delete process.env.AXLAB_TRUST_PROXY;
+    delete process.env.AXLP_TRUST_PROXY;
   }
-  const prev = process.env.AXLAB_PUBLIC_URL;
-  process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+  const prev = process.env.AXLP_PUBLIC_URL;
+  process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
   try {
     expect(isAllowedOrigin(h({ host: 'lms.example.com', origin: 'https://lms.example.com' }))).toBe(true);
     expect(isAllowedOrigin(h({ host: '10.0.0.5:3000', origin: 'https://10.0.0.5:3000' }))).toBe(true);
     expect(isAllowedOrigin(h({ host: '10.0.0.5:3000', origin: 'http://10.0.0.5:3000' }))).toBe(false);
   } finally {
-    process.env.AXLAB_PUBLIC_URL = prev;
+    process.env.AXLP_PUBLIC_URL = prev;
   }
 });
 

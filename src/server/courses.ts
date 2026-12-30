@@ -123,7 +123,7 @@ export async function hashEntryPassword(pw: string): Promise<string> {
 
 // 없는 PIN·꺼진 PIN 에도 scrypt 한 번을 돌려 응답 시간으로 PIN 존재 여부를 알 수 없게 한다(2026-11-08 보안 점검 — 없는 PIN 은 즉시 403 이었다)
 let dummyEntryHash: Promise<string> | undefined;
-const dummyHash = () => (dummyEntryHash ??= hashEntryPassword('axlab-dummy-' + randomBytes(8).toString('hex')));
+const dummyHash = () => (dummyEntryHash ??= hashEntryPassword('axlp-dummy-' + randomBytes(8).toString('hex')));
 
 export async function verifyEntryPassword(pw: string, stored: string | null): Promise<boolean> {
   if (!stored) return false;
@@ -469,8 +469,8 @@ export function createJoinLimiter(clock: () => number = Date.now) {
 }
 export type JoinLimiter = ReturnType<typeof createJoinLimiter>;
 
-const g = globalThis as unknown as { __axlabJoinLimiterV3?: JoinLimiter };
-export const joinLimiter: JoinLimiter = (g.__axlabJoinLimiterV3 ??= createJoinLimiter());
+const g = globalThis as unknown as { __axlpJoinLimiterV3?: JoinLimiter };
+export const joinLimiter: JoinLimiter = (g.__axlpJoinLimiterV3 ??= createJoinLimiter());
 
 // 요청 IP — src/server/peer.ts 로 옮겼다(Better Auth 빈도 제한도 같은 값을 쓴다).
 export { clientIp } from './peer';
@@ -479,8 +479,8 @@ export const JOIN_FAILED = 'Wrong PIN or entry password';
 
 // PIN 입장 실패 감사(auth.pin_failed)는 IP 하나당 1분에 한 줄까지 — 추측 공격이 기록을 채우지 않게(메모리 — 단일 프로세스)
 export const PIN_FAIL_AUDIT_MS = 60_000;
-const gpf = globalThis as unknown as { __axlabPinFailAudit?: Map<string, number> };
-const pinFailAudit = (gpf.__axlabPinFailAudit ??= new Map<string, number>());
+const gpf = globalThis as unknown as { __axlpPinFailAudit?: Map<string, number> };
+const pinFailAudit = (gpf.__axlpPinFailAudit ??= new Map<string, number>());
 function auditPinFailed(by: AuditBy | undefined, ip: string, courseId: string | undefined): void {
   if (!by) return;
   const now = Date.now();
@@ -498,11 +498,11 @@ export function resetPinFailAudit(): void {
 
 // 비밀번호 확인이 비동기라, 제한 확인 → 확인 → 실패 기록이 다른 요청과 섞이지 않게 한 줄로 세운다(단일 프로세스).
 // 예전(동기 scrypt)에는 이벤트 루프가 이 구간을 한 번에 돌렸다 — 같은 순서·같은 한도를 지킨다.
-const gj = globalThis as unknown as { __axlabJoinLock?: Promise<unknown> };
+const gj = globalThis as unknown as { __axlpJoinLock?: Promise<unknown> };
 function serializedJoin<T>(fn: () => Promise<T>): Promise<T> {
-  const prev = gj.__axlabJoinLock ?? Promise.resolve();
+  const prev = gj.__axlpJoinLock ?? Promise.resolve();
   const run = prev.then(fn, fn);
-  gj.__axlabJoinLock = run.catch(() => {});
+  gj.__axlpJoinLock = run.catch(() => {});
   return run;
 }
 

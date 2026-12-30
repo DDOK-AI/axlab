@@ -22,7 +22,7 @@ import { annotations, channelMembers, channels, courseMembers, courses, files, m
 
 export type { FilesView };
 
-// 자료·교안 파일. 디스크: AXLAB_DATA_DIR/files/<courseId>/<fileId> — 원래 이름은 DB 에만 둔다.
+// 자료·교안 파일. 디스크: AXLP_DATA_DIR/files/<courseId>/<fileId> — 원래 이름은 DB 에만 둔다.
 // 폴더(원본 FileItem.folder): slides(교안) · data(자료) · submit(과제 제출) · ref(참고).
 //  - 올리기·지우기: instructor 또는 perms 에 files 가 있는 assistant. 그 외 소속은 submit 에만 올린다(지우기는 못 함).
 //  - 목록·내려받기: 소속 전원. 단 learner 는 남의 submit 파일을 보지 못한다(스태프는 전부 본다).
@@ -40,9 +40,9 @@ export const TOO_LARGE = 'File too large';
 export const NOT_PDF = 'Only PDF files can be used as slides';
 export const NOT_DECK = 'Slides must be a PDF, an HTML file or a zip with index.html';
 
-// 파일 하나의 크기 상한(바이트). AXLAB_MAX_UPLOAD_MB, 기본 200.
+// 파일 하나의 크기 상한(바이트). AXLP_MAX_UPLOAD_MB, 기본 200.
 export function maxUploadMb(): number {
-  const n = Number(process.env.AXLAB_MAX_UPLOAD_MB);
+  const n = Number(process.env.AXLP_MAX_UPLOAD_MB);
   return Number.isFinite(n) && n > 0 ? n : 200;
 }
 export const maxUploadBytes = () => Math.floor(maxUploadMb() * 1024 * 1024);

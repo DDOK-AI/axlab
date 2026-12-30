@@ -9,14 +9,14 @@
   page_config_hook 으로 비운다.
 - Host 머리글은 브라우저 것 그대로라(실습 출처) allow_remote_access 가 필요하다 — 위 두 조건과 함께일 때만 켠다.
 - 설정 폴더(JUPYTER_CONFIG_DIR)는 시작마다 만든 비밀 폴더 — 사용자의 ~/.jupyter 설정이 토큰·바인드를 덮지 못한다.
-- JupyterLab 설정·작업 공간(열린 탭 목록)은 사람 폴더 안(.axlab/lab) — 다음 사람에게 앞사람의 파일 이름이 보이지 않게.
-- 커널 목록: 데이터 폴더(JUPYTER_DATA_DIR)를 사람 폴더 안(.axlab/jupyter)으로, 커널을 찾는 곳은 그 폴더의 kernels 하나로
+- JupyterLab 설정·작업 공간(열린 탭 목록)은 사람 폴더 안(.axlp/lab) — 다음 사람에게 앞사람의 파일 이름이 보이지 않게.
+- 커널 목록: 데이터 폴더(JUPYTER_DATA_DIR)를 사람 폴더 안(.axlp/jupyter)으로, 커널을 찾는 곳은 그 폴더의 kernels 하나로
   (KernelSpecManager.kernel_dirs) — PC 주인의 전역 커널(~/Library/Jupyter·~/.local/share/jupyter·/usr/local/share/jupyter)은
   보이지 않고, 함께 설치된 python3(이 client 의 인터프리터) + 그 사람이 `ipykernel install --user` 로 만든 커널만 보인다.
-- 과정 커널 `axlab-course`("과정 환경"): course 프레임마다 SeatIde 가 그 사람 데이터 폴더에 다시 쓴다(write_course_kernel —
+- 과정 커널 `axlp-course`("과정 환경"): course 프레임마다 SeatIde 가 그 사람 데이터 폴더에 다시 쓴다(write_course_kernel —
   0600·원자적 쓰기). python 은 준비된 과정 venv(아니면 client 의 Python), `env` 에 과정 환경 변수 — 떠 있는 Jupyter 도 새로 띄우거나
   다시 시작한 커널부터 지금 값을 받는다(IDE 를 다시 띄우지 않는다). 시작할 때 그 커널이 있으면 기본 커널로 정한다.
-  과정 venv 를 쓰는 과정(spec metadata.axlab.courseVenv)이면 시작할 때 사람 폴더의 커널만 허용(allowed_kernelspecs)해 client 의 기본
+  과정 venv 를 쓰는 과정(spec metadata.axlp.courseVenv)이면 시작할 때 사람 폴더의 커널만 허용(allowed_kernelspecs)해 client 의 기본
   python3(과정 패키지 없음)를 숨긴다 — 묶음 없음(none)·실습 꺼짐이면 그대로 둔다. (ensure_native_kernel=False 만으로는 실측에서 빠지지 않았다.)
   착석이 끝나면 env 만 뺀 spec 으로 다시 쓴다(scrub_course_kernel — 다음 사람이 앞사람 키를 읽지 못하게).
 """
@@ -34,7 +34,7 @@ from .ide_base import ProcessIde, free_port, new_token, write_secret
 from .localproxy import LOOPBACK, IdeTarget
 
 _CONFIG = """\
-# axlab client 가 만든 설정(이 IDE 가 끝나면 지워진다)
+# axlp client 가 만든 설정(이 IDE 가 끝나면 지워진다)
 def _hide_token(handler, page_config):
     page_config = dict(page_config)
     page_config["token"] = ""
@@ -48,12 +48,12 @@ c.KernelSpecManager.allowed_kernelspecs = {allowed!r}
 """
 _DEFAULT_KERNEL = "c.MultiKernelManager.default_kernel_name = {name!r}\n"
 
-COURSE_KERNEL = "axlab-course"
+COURSE_KERNEL = "axlp-course"
 
 
 def person_jupyter_dir(workdir: Path) -> Path:
     """사람별 Jupyter 데이터 폴더(JUPYTER_DATA_DIR) — 커널 목록은 그 안 kernels 하나만 본다"""
-    return workdir / ".axlab" / "jupyter"
+    return workdir / ".axlp" / "jupyter"
 
 
 def course_kernel_file(workdir: Path) -> Path:
@@ -64,7 +64,7 @@ def write_course_kernel(workdir: Path, python: Path, env: Mapping[str, str], dis
     """과정 커널 spec 을 (다시) 쓴다. env 에 비밀값(학습자 키 등)이 있어 0600(POSIX), 같은 폴더 임시 파일 → 바꿔치기.
     course_venv: 과정 패키지 venv 를 쓰는 과정(묶음·직접 추가가 있음) — Jupyter 를 띄울 때 기본 python3 커널을 숨긴다(only_course_kernel)."""
     path = course_kernel_file(workdir)
-    state = workdir / ".axlab"
+    state = workdir / ".axlp"
     state.mkdir(mode=0o700, exist_ok=True)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     spec = {
@@ -72,21 +72,21 @@ def write_course_kernel(workdir: Path, python: Path, env: Mapping[str, str], dis
         "display_name": display_name,
         "language": "python",
         "env": dict(env),
-        "metadata": {"debugger": True, "axlab": {"courseVenv": bool(course_venv)}},
+        "metadata": {"debugger": True, "axlp": {"courseVenv": bool(course_venv)}},
     }
     _atomic_write(path, json.dumps(spec, ensure_ascii=False, indent=1) + "\n", private=True)
     return path
 
 
 def only_course_kernel(workdir: Path) -> bool:
-    """과정 커널이 과정 venv 를 쓰는가(spec metadata.axlab.courseVenv) — 그러면 client 의 기본 python3 커널(패키지 없음)을 목록에서 뺀다.
+    """과정 커널이 과정 venv 를 쓰는가(spec metadata.axlp.courseVenv) — 그러면 client 의 기본 python3 커널(패키지 없음)을 목록에서 뺀다.
     교육생이 그걸 골라 ModuleNotFoundError 를 만나던 문제(2026-11-02 QA). 묶음 없음(none)·실습 꺼짐이면 기본 커널을 그대로 둔다."""
     try:
         spec = json.loads(course_kernel_file(workdir).read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeDecodeError):
         return False
     meta = spec.get("metadata") if isinstance(spec, dict) else None
-    ax = meta.get("axlab") if isinstance(meta, dict) else None
+    ax = meta.get("axlp") if isinstance(meta, dict) else None
     return isinstance(ax, dict) and ax.get("courseVenv") is True
 
 
@@ -153,7 +153,7 @@ class JupyterIde(ProcessIde):
         if course_kernel_file(workdir).is_file():
             config += _DEFAULT_KERNEL.format(name=COURSE_KERNEL)
         write_secret(config_dir / "jupyter_server_config.py", config)
-        lab_dir = workdir / ".axlab" / "lab"
+        lab_dir = workdir / ".axlp" / "lab"
         env = {
             "JUPYTER_DATA_DIR": str(data_dir),
             "JUPYTER_CONFIG_DIR": str(config_dir),
@@ -180,4 +180,4 @@ def available() -> bool:
     return True
 
 
-UNAVAILABLE = "Jupyter 가 이 환경에 없어요. `uvx \"axlab[client]\" join <서버주소>` 로 다시 실행하세요."
+UNAVAILABLE = "Jupyter 가 이 환경에 없어요. `uvx \"axlp[client]\" join <서버주소>` 로 다시 실행하세요."

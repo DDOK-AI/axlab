@@ -8,7 +8,7 @@ import { useId, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react
 import { HL_ALPHA } from '@/lib/ink/strokes';
 import { HL_PX, PEN_PX, QUICK_SIZES, TEXT_SIZES, normalizeHex, pxToSize, sizeToPx, type InkStyleKey } from '@/lib/ink/tool-style';
 
-/** 색(AXLAB 디자인 색 — 포인트 파랑·경고 빨강·성공 초록·글자 검정 — 과 판서용 몇 가지) */
+/** 색(AXLP 디자인 색 — 포인트 파랑·경고 빨강·성공 초록·글자 검정 — 과 판서용 몇 가지) */
 export const INK_COLORS: readonly { c: string; label: string }[] = [
   { c: '#D93F21', label: '빨강' }, { c: '#2F5BEA', label: '파랑' }, { c: '#1E7B45', label: '초록' }, { c: '#16181D', label: '검정' },
   { c: '#F2B705', label: '노랑' }, { c: '#7C3AED', label: '보라' }, { c: '#1F3A5F', label: '남색' }, { c: '#FFFFFF', label: '흰색' },

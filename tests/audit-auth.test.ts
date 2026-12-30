@@ -4,8 +4,8 @@ import { withTempDb } from './helpers/db';
 // 로그인·로그아웃·가입·비밀번호 변경·첫 설정 → 서버 범위 감사 기록(과정 없음). 실제 Better Auth 라우트로 부른다.
 const BASE = 'http://10.0.0.5:3000';
 const tmp = withTempDb();
-process.env.AXLAB_PUBLIC_URL = BASE;
-delete process.env.AXLAB_SECRET;
+process.env.AXLP_PUBLIC_URL = BASE;
+delete process.env.AXLP_SECRET;
 vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 const { createLearnerAccount } = await import('@/server/auth');
@@ -110,13 +110,13 @@ test('username 로그인 실패는 그 계정으로, PIN 익명 로그인 자체
   expect(r[1].actorKind).toBe('learner');
 });
 
-test('강사 이메일 가입(AXLAB_ALLOW_SIGNUP) → auth.instructor_signup', async () => {
+test('강사 이메일 가입(AXLP_ALLOW_SIGNUP) → auth.instructor_signup', async () => {
   jar.clear();
-  process.env.AXLAB_ALLOW_SIGNUP = 'true';
+  process.env.AXLP_ALLOW_SIGNUP = 'true';
   try {
     expect((await call('/sign-up/email', { email: 'kim@example.com', password: 'secret1', name: '김강사' })).status).toBe(200);
   } finally {
-    delete process.env.AXLAB_ALLOW_SIGNUP;
+    delete process.env.AXLP_ALLOW_SIGNUP;
   }
   const r = rows();
   expect(r.map((x) => [x.action, x.actorLabel, x.actorKind])).toEqual([['auth.instructor_signup', '김강사', 'instructor']]);

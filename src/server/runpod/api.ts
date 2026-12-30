@@ -1,6 +1,6 @@
 // RunPod API 클라이언트 — 여기서만 RunPod 로 요청을 보낸다. REST v2(api.runpod.io/v2) 하나만 쓴다(v1 은 2026-11-15 폐기, GraphQL 은 2027 년 초 폐기 예정).
 // 키는 모든 호출에 `Authorization: Bearer` 머리글로만 — URL(?api_key=)에 넣지 않는다(프록시·로그·오류에 남지 않게).
-// 주소는 AXLAB_RUNPOD_API(시험의 가짜 서버), 없으면 공식 주소. 모든 호출 20초 제한(RunPod 가 응답을 멈추는 일이 있다).
+// 주소는 AXLP_RUNPOD_API(시험의 가짜 서버), 없으면 공식 주소. 모든 호출 20초 제한(RunPod 가 응답을 멈추는 일이 있다).
 // 호출 한도(계정마다 분당 180회)에 걸리면(429) Retry-After 만큼 기다려 두 번까지 다시 — 받아들여지지 않은 요청이라 파드 만들기도 안전하다.
 // 오류는 RunpodError(kind)로 분류한다: auth(키 무효) · no_stock(재고 없음) · quota(한도·잔액) · transient(연결·시간 초과·5xx·429) ·
 // not_found · conflict(지금은 지울 수 없음 — 만든 지 5분 안 된 볼륨) · invalid(그 밖의 거부).
@@ -18,7 +18,7 @@ const MAX_PAGES = 50;
 /** 파드 안 작업 폴더(이미지 Jupyter root_dir) — 네트워크 볼륨도 여기 붙인다 */
 export const WORKSPACE_MOUNT = '/workspace';
 
-const apiBase = () => (process.env.AXLAB_RUNPOD_API?.trim() || RUNPOD_API).replace(/\/+$/, '');
+const apiBase = () => (process.env.AXLP_RUNPOD_API?.trim() || RUNPOD_API).replace(/\/+$/, '');
 
 export type RunpodErrorKind = 'auth' | 'no_stock' | 'quota' | 'transient' | 'not_found' | 'conflict' | 'invalid';
 
@@ -94,7 +94,7 @@ export interface DataCenter {
 export const isNvidiaGpu = (id: string, displayName = ''): boolean => /^NVIDIA /.test(id) && !/\b(AMD|Instinct|Radeon)\b/i.test(`${id} ${displayName}`);
 
 export interface DeploySpec {
-  /** 파드 이름 — 정리기가 접두사(axlab-<서버 id>-)로 찾는다 */
+  /** 파드 이름 — 정리기가 접두사(axlp-<서버 id>-)로 찾는다 */
   name: string;
   /** 공개 이미지 2종 중 하나(@/lib/runpod RUNPOD_IMAGES) */
   image: string;

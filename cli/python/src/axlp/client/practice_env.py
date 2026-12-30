@@ -1,11 +1,11 @@
-"""과정 가상 환경 — `~/axlab/<과정>/.venv` 에 uv 로 실습 패키지를 설치한다(spec F5).
+"""과정 가상 환경 — `~/axlp/<과정>/.venv` 에 uv 로 실습 패키지를 설치한다(spec F5).
 
 - 과정마다 하나(같은 PC·같은 과정의 사람들이 함께 쓴다). 사람 폴더와 별개. preset 'none'(패키지 목록이 빔)이면 만들지 않는다 —
   커널은 client 의 Python 그대로.
 - Python 은 client 와 같은 판(major.minor): `uv venv --python <sys.executable>`(uvx 의 임시 환경이어도 uv 가 그 바탕 인터프리터로 만든다).
-- 요구사항 해시(Python 판 + 패키지 목록)를 `.venv/.axlab-req` 에 적어 같으면 건너뛴다. 설치를 시작할 때 먼저 지운다 — 도중에 끊기면
+- 요구사항 해시(Python 판 + 패키지 목록)를 `.venv/.axlp-req` 에 적어 같으면 건너뛴다. 설치를 시작할 때 먼저 지운다 — 도중에 끊기면
   다음에 다시 설치한다. 목록이 바뀌면 같은 venv 에 다시 설치(Python 판이 다르면 venv 를 지우고 새로).
-- 설치는 백그라운드 스레드(IDE 시작을 붙들지 않는다). 로그는 `~/axlab/<과정>/.venv-install.log`(설치마다 새로).
+- 설치는 백그라운드 스레드(IDE 시작을 붙들지 않는다). 로그는 `~/axlp/<과정>/.venv-install.log`(설치마다 새로).
   설치 중에 다른 목록이 오면 지금 것을 끝낸 뒤 새 목록으로 한 번 더. 끝나면 on_change 로 알린다(부른 스레드가 아니라 설치 스레드에서).
 - uv 의 환경 변수는 허용 목록만(PATH·HOME·로캘·프록시·UV_CACHE_DIR, Windows 시스템 변수) — 과정 env(학습자 키 등)는 넣지 않는다.
 - 상태: installing | ready | failed | none + 실패 한 줄(인터넷 문제면 OFFLINE_ERROR). 자리 대시보드에 그대로 보인다 — 알려 둔 비밀값·
@@ -35,10 +35,10 @@ from typing import Any, Optional
 
 from .log import redact
 
-log = logging.getLogger("axlab.client")
+log = logging.getLogger("axlp.client")
 
 VENV_DIR = ".venv"
-REQ_FILE = ".axlab-req"
+REQ_FILE = ".axlp-req"
 INSTALL_LOG = ".venv-install.log"
 INSTALL_TIMEOUT = 30 * 60.0  # 큰 묶음(ml)도 이 안에 — 넘으면 멈추고 실패
 ERROR_MAX = 200
@@ -48,7 +48,7 @@ LOCK_POLL = 1.0
 
 OFFLINE_ERROR = "패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요"
 INSTALL_ERROR = "패키지를 설치하지 못했어요"
-NO_UV_ERROR = "패키지를 설치하지 못했어요 — uv 를 찾지 못했어요(axlab 을 /join 한 줄로 다시 실행해 주세요)"
+NO_UV_ERROR = "패키지를 설치하지 못했어요 — uv 를 찾지 못했어요(axlp 를 /join 한 줄로 다시 실행해 주세요)"
 TIMEOUT_ERROR = "패키지를 설치하지 못했어요 — 시간이 너무 오래 걸려 멈췄어요"
 STOPPED_ERROR = "패키지 설치를 멈췄어요"
 
@@ -119,12 +119,12 @@ def _is_cwd(d: str) -> bool:
 
 
 def find_uv(environ: Optional[Mapping[str, str]] = None, *, home: Optional[Path] = None, windows: Optional[bool] = None) -> Optional[Path]:
-    """AXLAB_UV → PATH → /join 이 설치하는 곳(UV_INSTALL_DIR · XDG_BIN_HOME · ~/.local/bin).
+    """AXLP_UV → PATH → /join 이 설치하는 곳(UV_INSTALL_DIR · XDG_BIN_HOME · ~/.local/bin).
     PATH 는 직접 훑는다 — 지금 폴더(빈 항목·`.`·cwd)는 보지 않는다(Windows shutil.which 는 cwd 를 먼저 본다). Windows 는 uv.exe 만."""
     env = os.environ if environ is None else environ
     windows = os.name == "nt" if windows is None else windows
     name = "uv.exe" if windows else "uv"
-    forced = env.get("AXLAB_UV")
+    forced = env.get("AXLP_UV")
     if forced:
         p = Path(forced).expanduser()
         return p if _uv_ok(p, windows) else None
@@ -298,7 +298,7 @@ def ensure_course_venv(
             job.state = PracticeState("failed", NO_UV_ERROR)
             return job.state
         job.state = PracticeState("installing")
-        job.thread = threading.Thread(target=_run_job, args=(job,), name="axlab-venv", daemon=True)
+        job.thread = threading.Thread(target=_run_job, args=(job,), name="axlp-venv", daemon=True)
         job.thread.start()
         return job.state
 
@@ -387,7 +387,7 @@ def _install_locked(job: _Job, pkgs: tuple[str, ...], req: str, uv: Path) -> Pra
     log.info("과정 실습 패키지를 설치해요(%d개) — 로그 %s", len(pkgs), course_dir / INSTALL_LOG)
     try:
         with open(course_dir / INSTALL_LOG, "w", encoding="utf-8", errors="replace") as lf:
-            lf.write("# axlab 과정 가상 환경 설치 로그\n# 패키지: " + " ".join(pkgs) + "\n")
+            lf.write("# axlp 과정 가상 환경 설치 로그\n# 패키지: " + " ".join(pkgs) + "\n")
             lf.flush()
             try:
                 (venv / REQ_FILE).unlink()

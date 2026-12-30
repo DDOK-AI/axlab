@@ -169,8 +169,8 @@ test('begin: 잠겨 있으면 locked(남은 초)', () => {
 // ── Better Auth 경로에 실제로 걸린다 ──
 const BASE = 'http://10.0.0.5:3000';
 const tmp = withTempDb();
-process.env.AXLAB_PUBLIC_URL = BASE;
-delete process.env.AXLAB_SECRET;
+process.env.AXLP_PUBLIC_URL = BASE;
+delete process.env.AXLP_SECRET;
 const route = await import('@/app/api/auth/[...all]/route');
 const { loginThrottle } = await import('@/server/login-throttle');
 const { runSetup, ensureSetupCode } = await import('@/server/setup');

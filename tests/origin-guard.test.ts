@@ -16,7 +16,7 @@ const oneRoute = await import('@/app/api/courses/[id]/route');
 const { assertSameOrigin } = await import('@/server/origin-guard');
 
 const now = new Date();
-getDb().insert(schema.users).values({ id: 't1', name: '김강사', email: 't1@axlab.invalid', createdAt: now, updatedAt: now, accountKind: 'instructor', isAnonymous: false }).run();
+getDb().insert(schema.users).values({ id: 't1', name: '김강사', email: 't1@axlp.invalid', createdAt: now, updatedAt: now, accountKind: 'instructor', isAnonymous: false }).run();
 current = { userId: 't1', name: 't1', kind: 'account' };
 const course = C.createCourse('t1', { name: '딥러닝 입문', startDate: '2026-11-02', endDate: '2026-11-20' } as never);
 
@@ -31,8 +31,8 @@ const patch = (headers: Record<string, string> = {}) =>
   );
 
 afterEach(() => {
-  delete process.env.AXLAB_PUBLIC_URL;
-  delete process.env.AXLAB_TRUST_PROXY;
+  delete process.env.AXLP_PUBLIC_URL;
+  delete process.env.AXLP_TRUST_PROXY;
 });
 
 test('실습 출처(다른 포트)에서 온 과정 PATCH 는 403, 바뀌지 않는다', async () => {
@@ -47,9 +47,9 @@ test('같은 출처 · Origin 없음(비브라우저)은 통과', async () => {
   expect((await patch()).status).toBe(200);
 });
 
-test('AXLAB_PUBLIC_URL 출처는 통과, 하위 도메인 형제는 403', async () => {
-  process.env.AXLAB_PUBLIC_URL = 'https://axlab.example.com';
-  expect((await patch({ origin: 'https://axlab.example.com' })).status).toBe(200);
+test('AXLP_PUBLIC_URL 출처는 통과, 하위 도메인 형제는 403', async () => {
+  process.env.AXLP_PUBLIC_URL = 'https://axlp.example.com';
+  expect((await patch({ origin: 'https://axlp.example.com' })).status).toBe(200);
   expect((await patch({ origin: 'https://lab.example.com' })).status).toBe(403);
 });
 
@@ -57,11 +57,11 @@ test('Origin: null(샌드박스 iframe 등)은 403', async () => {
   expect((await patch({ origin: 'null' })).status).toBe(403);
 });
 
-test('x-forwarded-proto 는 AXLAB_TRUST_PROXY 일 때만 믿는다', () => {
+test('x-forwarded-proto 는 AXLP_TRUST_PROXY 일 때만 믿는다', () => {
   const r = (h: Record<string, string>) => new Request('http://lms.example.com/x', { method: 'POST', headers: h });
   const h = { host: 'lms.example.com', origin: 'https://lms.example.com', 'x-forwarded-proto': 'https' };
   expect(() => assertSameOrigin(r(h))).toThrow('Cross-origin request');
-  process.env.AXLAB_TRUST_PROXY = 'true';
+  process.env.AXLP_TRUST_PROXY = 'true';
   expect(() => assertSameOrigin(r(h))).not.toThrow();
 });
 

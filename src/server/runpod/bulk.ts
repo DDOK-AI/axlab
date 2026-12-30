@@ -70,7 +70,7 @@ interface StartAllJob {
   aborted: boolean;
   promise: Promise<StartAllProgress>;
 }
-const startAllJobs = ((globalThis as unknown as { __axlabRunpodStartAll?: Map<string, StartAllJob> }).__axlabRunpodStartAll ??= new Map());
+const startAllJobs = ((globalThis as unknown as { __axlpRunpodStartAll?: Map<string, StartAllJob> }).__axlpRunpodStartAll ??= new Map());
 
 /** 시험용 — 진행 중인 모두 시작이 다 끝날 때까지 */
 export async function startAllIdleForTests(): Promise<void> {
@@ -273,7 +273,7 @@ export interface ScheduleWindowRef {
 
 /**
  * 예약 시작 적용. 미리 열기면 모두 시작(유휴 시계 = 수업 시작 시각), 아니면 실습 시작만. 실패하면 던진다(예약이 다음 주기에 다시).
- * 미리 열기인데 출처를 모르면(AXLAB_PUBLIC_URL·기억한 출처 없음) 시작만 하고 강사에게 알린다(성공으로 본다).
+ * 미리 열기인데 출처를 모르면(AXLP_PUBLIC_URL·기억한 출처 없음) 시작만 하고 강사에게 알린다(성공으로 본다).
  */
 export function applyScheduleStart(courseId: string, w: ScheduleWindowRef, labOrigin: string | null): void {
   if (w.prewarm) {

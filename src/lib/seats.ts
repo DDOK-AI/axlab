@@ -24,12 +24,12 @@ export interface SeatStats {
   practice?: { state: SeatPracticeState; error?: string; warning?: string };
   /** 마지막 실습 자료 적용 결과: 버전 · 이미 있어 건너뛴 파일 수 · 만들지 못한 파일 수 */
   materials?: { version: number; skipped: number; failed: number };
-  /** 교육생이 만든 .env 가 있어 과정 환경 변수를 .env.axlab 에 썼다(client 가 그때만 보낸다 — 파일 이름 하나뿐) */
+  /** 교육생이 만든 .env 가 있어 과정 환경 변수를 .env.axlp 에 썼다(client 가 그때만 보낸다 — 파일 이름 하나뿐) */
   env?: { file: typeof SEAT_ENV_FALLBACK };
 }
 
 /** 교육생 .env 를 건드리지 않을 때 client 가 관리 값을 쓰는 파일(client course_apply.ENV_FALLBACK 와 같음) */
-export const SEAT_ENV_FALLBACK = '.env.axlab';
+export const SEAT_ENV_FALLBACK = '.env.axlp';
 
 export type SeatPracticeState = 'installing' | 'ready' | 'failed' | 'none';
 export const SEAT_PRACTICE_STATES: readonly SeatPracticeState[] = ['installing', 'ready', 'failed', 'none'];
@@ -84,7 +84,7 @@ export const LAB_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-po
 export function isLabDeniedMessage(e: { origin: string; source: unknown; data: unknown }, frameWindow: unknown, src: string | null): boolean {
   if (!frameWindow || !src || e.source !== frameWindow) return false;
   const d = e.data as { type?: unknown } | null;
-  if (!d || typeof d !== 'object' || d.type !== 'axlab:lab-denied') return false;
+  if (!d || typeof d !== 'object' || d.type !== 'axlp:lab-denied') return false;
   try {
     return new URL(src).origin === e.origin;
   } catch {
@@ -138,7 +138,7 @@ export function fmtSeatMaterials(s: SeatStats | null): string | null {
   return parts.join(' · ');
 }
 
-// 자리 카드의 .env 한 줄 — 교육생 .env 가 있어 .env.axlab 에 썼을 때만(아니면 null)
+// 자리 카드의 .env 한 줄 — 교육생 .env 가 있어 .env.axlp 에 썼을 때만(아니면 null)
 export function fmtSeatEnv(s: SeatStats | null): string | null {
   return s?.env?.file === SEAT_ENV_FALLBACK ? `내 .env 가 있어 과정 환경 변수는 ${SEAT_ENV_FALLBACK} 에 썼어요` : null;
 }

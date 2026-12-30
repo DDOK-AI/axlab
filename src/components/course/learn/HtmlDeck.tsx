@@ -2,7 +2,7 @@
 
 // HTML 교안(원본에 없음 — docs/html-decks.md). PDF 쪽 틀(.page)과 같은 자리에 샌드박스 iframe 으로 띄운다.
 // sandbox 에 allow-same-origin 을 넣지 않는다 — 교안 스크립트는 불투명 출처에서 돌아 앱 쿠키·API 에 닿지 못한다(서버도 CSP sandbox 를 붙인다).
-// 쪽 맞추기(선택 규약): 앱 → 교안 {type:'axlab:goto', page}, 교안 → 앱 {type:'axlab:state', page, total}.
+// 쪽 맞추기(선택 규약): 앱 → 교안 {type:'axlp:goto', page}, 교안 → 앱 {type:'axlp:state', page, total}.
 // 교안이 state 를 알려 오면 앱의 쪽 이동 막대·강사 따라가기·공유가 그 값을 쓰고, 알려 오지 않으면 막대를 숨기고 교안이 스스로 넘긴다.
 // 판서(overlay)는 iframe 위 투명 층 — 판서 도구를 골랐을 때만 포인터를 받고, 아니면 pointer-events:none 이라 교안 클릭·스크롤이 그대로 된다.
 // 판서 쪽은 state 의 page, 규약을 따르지 않는 교안은 한 쪽(0)으로 본다(앱 쪽이 1 에 머문다).
@@ -41,7 +41,7 @@ const isPage = (v: unknown): v is number => typeof v === 'number' && Number.isIn
 export function parseDeckState(data: unknown): { page: number; total: number } | null {
   if (!data || typeof data !== 'object') return null;
   const d = data as { type?: unknown; page?: unknown; total?: unknown };
-  if (d.type !== 'axlab:state' || !isPage(d.page) || !isPage(d.total) || d.page > d.total) return null;
+  if (d.type !== 'axlp:state' || !isPage(d.page) || !isPage(d.total) || d.page > d.total) return null;
   return { page: d.page, total: d.total };
 }
 
@@ -51,8 +51,8 @@ export function parseDeckState(data: unknown): { page: number; total: number } |
  * 까닭: 서버 렌더 페이지에서 iframe 은 hydration 전에 불러와지고, 교안이 처음 보낸 state 는 앱 리스너가 붙기 전에 사라진다 —
  * 그러면 쪽 이동 막대·쪽 공유·강사 따라가기가 끝까지 나타나지 않았다(새로 고침·바로 열기, 2026-11-02 QA).
  */
-export function deckStateProbe(reported: number, page: number): { type: 'axlab:goto'; page: number } | null {
-  return reported > 0 ? null : { type: 'axlab:goto', page: Math.max(1, Math.floor(page) || 1) };
+export function deckStateProbe(reported: number, page: number): { type: 'axlp:goto'; page: number } | null {
+  return reported > 0 ? null : { type: 'axlp:goto', page: Math.max(1, Math.floor(page) || 1) };
 }
 
 export default function HtmlDeck({ url, page, synced, zoom, ratio, label, onState, onPrev, onNext, children }: HtmlDeckProps) {
@@ -69,7 +69,7 @@ export default function HtmlDeck({ url, page, synced, zoom, ratio, label, onStat
       if (key === 'ArrowLeft') onPrev();
       else onNext();
     } else {
-      frameRef.current?.contentWindow?.postMessage({ type: 'axlab:key', key }, '*');
+      frameRef.current?.contentWindow?.postMessage({ type: 'axlp:key', key }, '*');
     }
   });
 
@@ -99,7 +99,7 @@ export default function HtmlDeck({ url, page, synced, zoom, ratio, label, onStat
   useEffect(() => {
     if (!synced || page === reported.current) return;
     // 교안은 불투명 출처라 대상 출처를 '*' 로 보낸다(쪽 번호뿐 — 비밀 없음)
-    frameRef.current?.contentWindow?.postMessage({ type: 'axlab:goto', page }, '*');
+    frameRef.current?.contentWindow?.postMessage({ type: 'axlp:goto', page }, '*');
   }, [page, synced]);
 
   // iframe 에 초점이 없을 때 ←/→ 를 교안으로 넘긴다(입력 칸·화면 나누기 막대 등에서는 그대로)

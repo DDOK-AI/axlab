@@ -107,7 +107,7 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
       </>,
     );
   } else if (view === 'offline') {
-    body = box('자리 PC 가 아직 연결되지 않았어요', <span style={{ fontSize: 13 }}>자리 PC 에서 axlab client 가 켜져 있는지 확인해 주세요. 연결되면 저절로 열려요.</span>);
+    body = box('자리 PC 가 아직 연결되지 않았어요', <span style={{ fontSize: 13 }}>자리 PC 에서 axlp client 가 켜져 있는지 확인해 주세요. 연결되면 저절로 열려요.</span>);
   } else if (view === 'error') {
     body = box(
       '실습 화면을 열지 못했어요',

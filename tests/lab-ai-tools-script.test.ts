@@ -25,7 +25,7 @@ describe('public/lab/ai-tools.sh', () => {
 
   test('AI 사용량을 대신 제공·결제하지 않고 본인 계정으로 로그인하라고 안내한다', () => {
     expect(text).toMatch(/본인의 \*\*?계정|본인 계정/);
-    expect(text).toContain('AXLAB·운영자는 AI 사용량을 제공하거나 결제하지 않아요');
+    expect(text).toContain('AXLP·운영자는 AI 사용량을 제공하거나 결제하지 않아요');
   });
 
   test('키·토큰을 읽거나 보내지 않고, sudo 도 쓰지 않는다', () => {
@@ -34,7 +34,7 @@ describe('public/lab/ai-tools.sh', () => {
   });
 
   test('이상한 인자는 거절한다', () => {
-    const r = spawnSync('bash', [file, 'rm-rf'], { encoding: 'utf8', env: { ...process.env, HOME: '/tmp/axlab-aitools-test' } });
+    const r = spawnSync('bash', [file, 'rm-rf'], { encoding: 'utf8', env: { ...process.env, HOME: '/tmp/axlp-aitools-test' } });
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('claude, codex, all 중 하나');
   });

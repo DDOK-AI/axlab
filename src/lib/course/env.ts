@@ -21,10 +21,10 @@ export const RESERVED_ENV: readonly string[] = [
   // RunPod 실습 이미지가 쓰는 이름(이미지 README — 작업 보존·인증·허용 출처)
   'PASSWORD', 'HASHED_PASSWORD', 'CS_TRUSTED_ORIGINS',
 ];
-/** 이 접두사로 시작하는 이름도 예약: AXLAB 이 넣을 자리(AXLAB_ — 지금은 비어 있음), 설치기·인터프리터·로더·IDE 설정
+/** 이 접두사로 시작하는 이름도 예약: AXLP 가 넣을 자리(AXLP_ — 지금은 비어 있음), 설치기·인터프리터·로더·IDE 설정
  * (UV_·PIP_ — 패키지 주소를 바꿈, PYTHON — PYTHONPATH·PYTHONSTARTUP 등 시작 코드, LD_·DYLD_ — 라이브러리 주입, JUPYTER_·CONDA_), 로캘(LC_),
  * RunPod 실습 이미지 예약(WS_ — 자료·작업 보존 주소, LMS_ — 허용 출처·부팅 설정, RUNPOD_ — RunPod 가 넣는 값) */
-export const RESERVED_ENV_PREFIXES: readonly string[] = ['AXLAB_', 'UV_', 'PIP_', 'PYTHON', 'LD_', 'DYLD_', 'JUPYTER_', 'CONDA_', 'LC_', 'WS_', 'LMS_', 'RUNPOD_'];
+export const RESERVED_ENV_PREFIXES: readonly string[] = ['AXLP_', 'UV_', 'PIP_', 'PYTHON', 'LD_', 'DYLD_', 'JUPYTER_', 'CONDA_', 'LC_', 'WS_', 'LMS_', 'RUNPOD_'];
 
 /** 예약 이름인지. openaiCompat(학습자 .env 에 OPENAI_* 도 넣기)이 켜져 있으면 OPENAI_ 로 시작하는 이름도 예약 */
 export function isReservedEnv(name: string, opts: { openaiCompat?: boolean } = {}): boolean {

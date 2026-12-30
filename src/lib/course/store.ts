@@ -186,7 +186,7 @@ export interface CourseState {
   uploads: UploadItem[];
   /** 서버가 정한 자료 올리기·지우기 권한(강사·자료 권한 보조강사) */
   filesManage: boolean;
-  /** 파일당 크기 상한(MB, 서버 AXLAB_MAX_UPLOAD_MB) */
+  /** 파일당 크기 상한(MB, 서버 AXLP_MAX_UPLOAD_MB) */
   maxUploadMb: number;
   sort: SortState;
   meMenu: boolean;

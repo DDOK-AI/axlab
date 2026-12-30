@@ -7,7 +7,7 @@ import { LAB_COOKIE_PREFIX } from './tunnel/headers';
 // 실습 출처 입장권(티켓)과 실습 세션 쿠키 — 서명만으로 검증한다(DB 없음). 권한은 쓸 때마다 canOpenLab 으로 다시 본다.
 // - 티켓: LMS 출처의 POST /api/labs/<labId>/ticket 이 발급 → 실습 출처 /lab/<labId>/?t= 가 한 번 쓰고 쿠키로 바꾼다.
 //   60초, 한 번만(쓴 nonce 를 만료까지 메모리에 둔다 — 실습 프록시 프로세스 하나가 소비하므로 충분).
-// - 쿠키 `axlab_lab_<labId>`: 12시간, labId·userId 에 묶인다. 다른 labId 의 쿠키·티켓은 서명이 맞아도 거부.
+// - 쿠키 `axlp_lab_<labId>`: 12시간, labId·userId 에 묶인다. 다른 labId 의 쿠키·티켓은 서명이 맞아도 거부.
 // - 목적(purpose)이 서명에 들어가 티켓을 쿠키로(또는 거꾸로) 쓸 수 없다. 키는 서버 비밀(resolveSecret)에서 따로 뽑는다.
 
 export const LAB_TICKET_TTL_MS = 60_000;
@@ -28,7 +28,7 @@ export type LabSession = { labId: string; userId: string; exp: number };
 let cachedKey: { secret: string; key: Buffer } | null = null;
 function key(): Buffer {
   const secret = resolveSecret();
-  if (cachedKey?.secret !== secret) cachedKey = { secret, key: createHmac('sha256', secret).update('axlab-lab-proxy-v1').digest() };
+  if (cachedKey?.secret !== secret) cachedKey = { secret, key: createHmac('sha256', secret).update('axlp-lab-proxy-v1').digest() };
   return cachedKey.key;
 }
 
@@ -144,8 +144,8 @@ export function readLabSession(cookieHeader: string | undefined, labId: string, 
 }
 
 // 티켓 발급 빈도 제한(메모리 — 단일 프로세스). 티켓 라우트(Next 번들)가 쓰므로 globalThis 에.
-const g = globalThis as unknown as { __axlabTicketLimiter?: SlidingWindow };
-export const ticketLimiter: SlidingWindow = (g.__axlabTicketLimiter ??= createSlidingWindow(TICKET_ISSUE_WINDOW_MS, Date.now));
+const g = globalThis as unknown as { __axlpTicketLimiter?: SlidingWindow };
+export const ticketLimiter: SlidingWindow = (g.__axlpTicketLimiter ??= createSlidingWindow(TICKET_ISSUE_WINDOW_MS, Date.now));
 
 /** 이 사람이 티켓을 하나 더 받을 수 있으면 기록하고 true */
 export function takeTicketQuota(userId: string, now = Date.now()): boolean {

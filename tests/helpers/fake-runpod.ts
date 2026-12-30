@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 
-// 가짜 RunPod — REST v2(/v2/...). AXLAB_RUNPOD_API 를 이 주소로 맞춘다. 응답 모양은 공식 OpenAPI(api.runpod.io/v2/openapi.json, 2026-12-29)와 실제 응답을 따른다.
+// 가짜 RunPod — REST v2(/v2/...). AXLP_RUNPOD_API 를 이 주소로 맞춘다. 응답 모양은 공식 OpenAPI(api.runpod.io/v2/openapi.json, 2026-12-29)와 실제 응답을 따른다.
 // 받은 요청을 모두 남기고(url·Authorization·본문), 키가 다르면 401.
 export interface FakeRunpodCall {
   method: string;
@@ -155,6 +155,6 @@ export async function startFakeRunpod(key: string): Promise<FakeRunpod> {
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  process.env.AXLAB_RUNPOD_API = `${base}/v2`;
+  process.env.AXLP_RUNPOD_API = `${base}/v2`;
   return fake;
 }

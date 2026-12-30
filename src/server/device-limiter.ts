@@ -44,5 +44,5 @@ export function createDeviceLimiter(clock: () => number = Date.now) {
 }
 export type DeviceLimiter = ReturnType<typeof createDeviceLimiter>;
 
-const g = globalThis as unknown as { __axlabDeviceLimiter?: DeviceLimiter };
-export const deviceLimiter: DeviceLimiter = (g.__axlabDeviceLimiter ??= createDeviceLimiter());
+const g = globalThis as unknown as { __axlpDeviceLimiter?: DeviceLimiter };
+export const deviceLimiter: DeviceLimiter = (g.__axlpDeviceLimiter ??= createDeviceLimiter());

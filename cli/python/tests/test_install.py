@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-import axlab
-from axlab import cli as top
-from axlab import server as srv
-from axlab.client.register import IncompatibleServer, check_version
+import axlp
+from axlp import cli as top
+from axlp import server as srv
+from axlp.client.register import IncompatibleServer, check_version
 
 ROOT = Path(__file__).resolve().parents[3]
 PYPROJECT = tomllib.loads((ROOT / "cli" / "python" / "pyproject.toml").read_text(encoding="utf-8"))
@@ -28,17 +28,17 @@ SERVER_PYPROJECT = tomllib.loads((ROOT / "cli" / "python-server" / "pyproject.to
 
 def test_all_packages_share_one_version():
     v = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
-    assert axlab.__version__ == v
+    assert axlp.__version__ == v
     assert PYPROJECT["project"]["version"] == v
     assert SERVER_PYPROJECT["project"]["version"] == v
     assert json.loads((ROOT / "cli" / "npm" / "package.json").read_text(encoding="utf-8"))["version"] == v
-    server_init = (ROOT / "cli" / "python-server" / "src" / "axlab_server" / "__init__.py").read_text(encoding="utf-8")
+    server_init = (ROOT / "cli" / "python-server" / "src" / "axlp_server" / "__init__.py").read_text(encoding="utf-8")
     assert f'__version__ = "{v}"' in server_init
     # 강사 한 줄(README·운영 문서)이 지금 버전을 가리킨다
     for doc in (ROOT / "README.md", ROOT / "docs" / "okf" / "operations.md"):
         text = doc.read_text(encoding="utf-8")
-        assert f'"axlab[server]=={v}"' in text, doc
-        assert not re.search(r'axlab\[server\]==(?!' + re.escape(v) + r'")', text), doc
+        assert f'"axlp[server]=={v}"' in text, doc
+        assert not re.search(r'axlp\[server\]==(?!' + re.escape(v) + r'")', text), doc
     # CHANGELOG 에 이 버전 항목 — 아직 게시하지 않은 버전이면 [Unreleased] 에 모아 두고 릴리스 때 번호를 붙인다
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert f"## [{v}]" in changelog or "## [Unreleased]" in changelog
@@ -51,7 +51,7 @@ def test_all_packages_share_one_version():
 def test_server_extra_pins_exact_versions():
     # uvx 는 uv.lock 을 읽지 않는다 — server extra 는 전이 의존성이 없는 두 패키지를 정확한 버전으로
     extra = PYPROJECT["project"]["optional-dependencies"]["server"]
-    assert f"axlab-server=={axlab.__version__}" in extra
+    assert f"axlp-server=={axlp.__version__}" in extra
     node = [d for d in extra if d.startswith("nodejs-wheel-binaries")]
     assert len(node) == 1 and re.fullmatch(r"nodejs-wheel-binaries==\d+\.\d+\.\d+", node[0])
     assert SERVER_PYPROJECT["project"].get("dependencies", []) == []
@@ -87,7 +87,7 @@ def test_no_managed_platform_domain_in_oss_packages():
         ROOT / "cli" / "python" / "pyproject.toml",
         ROOT / "cli" / "python-server" / "pyproject.toml",
         ROOT / "cli" / "npm" / "package.json",
-        ROOT / "cli" / "npm" / "bin" / "axlab.js",
+        ROOT / "cli" / "npm" / "bin" / "axlp.js",
         ROOT / "cli" / "npm" / "README.md",
         ROOT / "cli" / "python" / "README.md",
         *(ROOT / "cli" / "python" / "src").rglob("*.py"),
@@ -101,7 +101,7 @@ def test_no_managed_platform_domain_in_oss_packages():
 
 
 def test_server_wheel_platform_tags_match_build_script_and_node_runtime():
-    # nodejs-wheel-binaries(서버 extra 의 Node 런타임)는 macOS 13 이상 wheel 만 낸다 — axlab-server 태그도 13 으로 맞춘다.
+    # nodejs-wheel-binaries(서버 extra 의 Node 런타임)는 macOS 13 이상 wheel 만 낸다 — axlp-server 태그도 13 으로 맞춘다.
     hook = (ROOT / "cli" / "python-server" / "hatch_build.py").read_text(encoding="utf-8")
     allowed = set(re.findall(r'"((?:macosx|manylinux|win)_[a-z0-9_]+)"', hook))
     script = (ROOT / "scripts" / "build-server-bundle.mjs").read_text(encoding="utf-8")
@@ -129,27 +129,27 @@ def test_incompatible_server_tells_to_rerun_join_line():
 
 
 def test_server_env_defaults_data_dir_under_home_and_binds_all(tmp_path, monkeypatch):
-    monkeypatch.delenv("AXLAB_DATA_DIR", raising=False)
+    monkeypatch.delenv("AXLP_DATA_DIR", raising=False)
     monkeypatch.delenv("PORT", raising=False)
     monkeypatch.delenv("HOST", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     env = srv.server_env(dict(os.environ))
-    assert env["AXLAB_DATA_DIR"] == str(tmp_path / "axlab-data")
+    assert env["AXLP_DATA_DIR"] == str(tmp_path / "axlp-data")
     assert env["HOST"] == "0.0.0.0" and env["PORT"] == "3000"
     assert env["NODE_ENV"] == "production" and env["NEXT_TELEMETRY_DISABLED"] == "1"
 
 
 def test_server_env_respects_env_then_flags(tmp_path):
-    base = {"AXLAB_DATA_DIR": str(tmp_path / "e"), "PORT": "4000", "HOST": "127.0.0.1", "NODE_ENV": "development"}
+    base = {"AXLP_DATA_DIR": str(tmp_path / "e"), "PORT": "4000", "HOST": "127.0.0.1", "NODE_ENV": "development"}
     env = srv.server_env(base)
-    assert (env["AXLAB_DATA_DIR"], env["PORT"], env["HOST"], env["NODE_ENV"]) == (str(tmp_path / "e"), "4000", "127.0.0.1", "production")
+    assert (env["AXLP_DATA_DIR"], env["PORT"], env["HOST"], env["NODE_ENV"]) == (str(tmp_path / "e"), "4000", "127.0.0.1", "production")
     env = srv.server_env(base, data_dir=tmp_path / "f", port=5000, host="0.0.0.0")
-    assert (env["AXLAB_DATA_DIR"], env["PORT"], env["HOST"]) == (str((tmp_path / "f").resolve()), "5000", "0.0.0.0")
+    assert (env["AXLP_DATA_DIR"], env["PORT"], env["HOST"]) == (str((tmp_path / "f").resolve()), "5000", "0.0.0.0")
 
 
 def test_prepare_data_dir_is_private(tmp_path):
-    d = srv.prepare_data_dir(tmp_path / "axlab-data")
+    d = srv.prepare_data_dir(tmp_path / "axlp-data")
     assert d.is_dir()
     if os.name == "posix":
         assert d.stat().st_mode & 0o777 == 0o700
@@ -200,7 +200,7 @@ def test_launcher_runs_bundle_entry_with_node_and_env(tmp_path, monkeypatch, cap
     bundle = tmp_path / "bundle"
     bundle.mkdir()
     (bundle / "server.mjs").write_text(
-        "console.log(JSON.stringify({node: process.versions.node, env: process.env.NODE_ENV, data: process.env.AXLAB_DATA_DIR, port: process.env.PORT, argv: process.argv.slice(2)}))\n",
+        "console.log(JSON.stringify({node: process.versions.node, env: process.env.NODE_ENV, data: process.env.AXLP_DATA_DIR, port: process.env.PORT, argv: process.argv.slice(2)}))\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(srv, "bundle_dir", lambda: bundle)
@@ -218,11 +218,11 @@ def test_launcher_runs_bundle_entry_with_node_and_env(tmp_path, monkeypatch, cap
 def test_launcher_without_server_extra_explains(monkeypatch, capsys):
     monkeypatch.setattr(srv, "available", lambda: False)
     assert top.main(["server"]) == 1
-    assert f'"axlab[server]=={axlab.__version__}"' in capsys.readouterr().out
+    assert f'"axlp[server]=={axlp.__version__}"' in capsys.readouterr().out
 
 
-def test_bare_axlab_starts_server_when_extra_installed(monkeypatch):
-    # 강사 한 줄 `uvx "axlab[server]==<버전>"` 은 명령 없이 axlab 을 부른다
+def test_bare_axlp_starts_server_when_extra_installed(monkeypatch):
+    # 강사 한 줄 `uvx "axlp[server]==<버전>"` 은 명령 없이 axlp 를 부른다
     seen = {}
     monkeypatch.setattr(srv, "available", lambda: True)
     monkeypatch.setattr(srv, "run", lambda **kw: seen.setdefault("kw", kw) and 0)
@@ -233,11 +233,11 @@ def test_bare_axlab_starts_server_when_extra_installed(monkeypatch):
     assert seen["kw"] == {"port": 4100, "host": None, "data_dir": Path("/tmp/x")}
 
 
-def test_bare_axlab_without_server_extra_prints_hints(monkeypatch, capsys):
+def test_bare_axlp_without_server_extra_prints_hints(monkeypatch, capsys):
     monkeypatch.setattr(srv, "available", lambda: False)
     assert top.main([]) == 0
     out = capsys.readouterr().out
-    assert axlab.__version__ in out and "/join" in out and "axlab[server]" in out
+    assert axlp.__version__ in out and "/join" in out and "axlp[server]" in out
 
 
 def test_open_command_removed():
@@ -256,7 +256,7 @@ def test_python_range_is_bounded_and_same_everywhere():
     rng = _client_python()
     assert re.fullmatch(r">=3\.11,<3\.\d+", rng)
     want = f'--python "{rng}"'
-    for f in (ROOT / "README.md", ROOT / "docs" / "okf" / "operations.md", ROOT / "cli" / "npm" / "bin" / "axlab.js", ROOT / "cli" / "python-server" / "README.md"):
+    for f in (ROOT / "README.md", ROOT / "docs" / "okf" / "operations.md", ROOT / "cli" / "npm" / "bin" / "axlp.js", ROOT / "cli" / "python-server" / "README.md"):
         text = f.read_text(encoding="utf-8")
         assert want in text, f
         assert not re.search(r'--python "(?!' + re.escape(rng) + r'")', text), f

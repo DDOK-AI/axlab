@@ -2,12 +2,12 @@
 // - reap(now) (30초마다): 유휴(lastActivityAt 이 idleMinutes 넘게 지남 — 처음 값 = 시작 시각, 활동은 Task 4 폴링이 touchActivity 로)·
 //   최대 수명(maxHours) 넘은 파드 정지, 삭제가 안 된 stopping 행 다시 시도, 오래된 creating 행은 reconcile 로, 과정 예산 넘으면 강사 알림(새 파드는 openPod 가 막음).
 //   예약(schedule.ts scheduleTick)도 같은 주기에.
-// - reconcile() (시작할 때 한 번, 그 뒤 10분마다): 관리 키 계정마다 RunPod 의 axlab-<서버 id>- 파드 목록과 DB 를 맞춘다.
+// - reconcile() (시작할 때 한 번, 그 뒤 10분마다): 관리 키 계정마다 RunPod 의 axlp-<서버 id>- 파드 목록과 DB 를 맞춘다.
 //   · 켜진 행인데 목록에 없음 → 파드별 조회(podStatus)로 한 번 더 확인해 404·TERMINATED 면 정지로 닫음(조회 실패면 그대로) · creating 행이 목록에 있음 → 붙임 / 없음(유예 지남) → 실패로 닫음
 //   · 목록에 있는데 켜진 행이 없음(DB 가 잊은 파드 — 과정 삭제·옛 기록 등) → 고아: 지우고 강사 알림 · EXITED·ERROR → 지움
 //   RunPod 호출이 실패하면 행을 그대로 둔다(다음 주기에 다시) — 파드를 잃어버리지 않는다.
 //   켜진 파드가 있는데 키가 없거나 풀 수 없는 과정은 경고(warnKeyProblems — 로그·강사 알림·감사, 10분에 한 번).
-//   · 네트워크 볼륨도 이름 접두사(axlab-<서버 id>-vol-)로 맞춘다 — 기록에 없는 볼륨은 붙이거나 적고(지우지 않음), 남은 볼륨은 강사·서버 관리자에게 하루 한 번 알린다(volumes.ts).
+//   · 네트워크 볼륨도 이름 접두사(axlp-<서버 id>-vol-)로 맞춘다 — 기록에 없는 볼륨은 붙이거나 적고(지우지 않음), 남은 볼륨은 강사·서버 관리자에게 하루 한 번 알린다(volumes.ts).
 // - 정리기가 파드를 끄지 못하면(키·인증·연결) 강사 알림 stop_failed + 감사 runpod.stop_failed(과정마다 10분에 한 번).
 import { RUNPOD_READY_LIMITS, runpodImageInfo } from '@/lib/runpod';
 import { recordAudit } from '../audit';
@@ -86,7 +86,7 @@ export async function reap(now = Date.now()): Promise<number> {
 export const STOP_FAILED_ALERT_MS = 10 * 60_000;
 /** 키 문제(없음·풀 수 없음) 경고를 같은 과정에 다시 보내기 전 간격 */
 export const KEY_WARN_MS = 10 * 60_000;
-const limiter = (globalThis as unknown as { __axlabRunpodReaperAlerts?: { stopFailed: Map<string, number>; key: Map<string, number> } }).__axlabRunpodReaperAlerts ??= {
+const limiter = (globalThis as unknown as { __axlpRunpodReaperAlerts?: { stopFailed: Map<string, number>; key: Map<string, number> } }).__axlpRunpodReaperAlerts ??= {
   stopFailed: new Map(),
   key: new Map(),
 };
@@ -120,7 +120,7 @@ function stopFailed(r: PodRow, reason: StopReason, now: number): void {
 }
 
 /**
- * 켜진 파드가 있는데 RunPod 관리 키가 없거나 풀 수 없는 과정(AXLAB_SECRET·데이터 폴더 비밀이 바뀜 등) — 정리기가 끌 수 없어 비용이 계속 나간다.
+ * 켜진 파드가 있는데 RunPod 관리 키가 없거나 풀 수 없는 과정(AXLP_SECRET·데이터 폴더 비밀이 바뀜 등) — 정리기가 끌 수 없어 비용이 계속 나간다.
  * 서버 시작·맞추기 때 부른다: 로그 경고 + 강사 알림 key_problem + 감사 runpod.key_problem(과정마다 10분에 한 번). 문제 있는 과정 id
  */
 export function warnKeyProblems(now = Date.now()): string[] {

@@ -7,12 +7,12 @@ import json
 
 import pytest
 
-from axlab.client import protocol as p
-from axlab.client import register
-from axlab.client import tunnel as tunnel_mod
-from axlab.client.config import ClientConfig
-from axlab.client.localproxy import StaticIde
-from axlab.client.tunnel import TunnelClient
+from axlp.client import protocol as p
+from axlp.client import register
+from axlp.client import tunnel as tunnel_mod
+from axlp.client.config import ClientConfig
+from axlp.client.localproxy import StaticIde
+from axlp.client.tunnel import TunnelClient
 
 from .conftest import register_device
 from .test_relay import client_for, http_get, make_cfg, running
@@ -80,7 +80,7 @@ async def test_reregister_failure_retries_instead_of_crashing(server, ide):
 
 
 async def test_stream_caps(server, ide, monkeypatch):
-    from axlab.client import mux
+    from axlp.client import mux
 
     monkeypatch.setattr(mux, "MAX_STREAMS", 2)
     monkeypatch.setattr(mux, "MAX_WS_STREAMS", 1)

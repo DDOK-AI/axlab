@@ -720,7 +720,7 @@ describe('TunnelHub — 헤더 거르기·한도·교체', () => {
         'set-cookie': [
           'better-auth.session_token=evil; Path=/',
           '__Secure-better-auth.session_token=e2; Secure',
-          'axlab_lab_dev-a=forged; Path=/lab/dev-a/',
+          'axlp_lab_dev-a=forged; Path=/lab/dev-a/',
           '__Host-x=1; Path=/; Secure',
           '_xsrf=y; Path=/; Domain=127.0.0.1; HttpOnly',
           'username-a=u; domain=.example.com',
@@ -729,9 +729,9 @@ describe('TunnelHub — 헤더 거르기·한도·교체', () => {
     });
     const r = await browserGet(port, '/lab/dev-a/x', {
       headers: {
-        cookie: 'better-auth.session_token=SECRET; _xsrf=x; __Host-h=1; __Secure-better-auth.session_data=S2; axlab_lab_dev-a=T; username-localhost-8888=u',
+        cookie: 'better-auth.session_token=SECRET; _xsrf=x; __Host-h=1; __Secure-better-auth.session_data=S2; axlp_lab_dev-a=T; username-localhost-8888=u',
         authorization: 'Bearer lms',
-        'x-axlab-peer': '1.2.3.4',
+        'x-axlp-peer': '1.2.3.4',
         'x-forwarded-for': '9.9.9.9',
         'x-forwarded-proto': 'https',
         forwarded: 'for=1.1.1.1',
@@ -743,7 +743,7 @@ describe('TunnelHub — 헤더 거르기·한도·교체', () => {
     });
     const h = (c.controls.find((f) => f.t === 'req') as ReqFrame).headers;
     expect(h.cookie).toBe('_xsrf=x; username-localhost-8888=u');
-    for (const k of ['authorization', 'x-axlab-peer', 'x-forwarded-for', 'x-forwarded-proto', 'forwarded', 'x-real-ip', 'cf-connecting-ip', 'proxy-authorization']) expect(h[k], k).toBeUndefined();
+    for (const k of ['authorization', 'x-axlp-peer', 'x-forwarded-for', 'x-forwarded-proto', 'forwarded', 'x-real-ip', 'cf-connecting-ip', 'proxy-authorization']) expect(h[k], k).toBeUndefined();
     expect(h['x-keep']).toBe('k');
     expect(r.headers['set-cookie']).toEqual(['_xsrf=y; HttpOnly; Path=/lab/dev-a/', 'username-a=u; Path=/lab/dev-a/']);
 

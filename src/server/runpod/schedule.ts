@@ -158,7 +158,7 @@ export function cleanSchedule(input: unknown, now = Date.now()): RunpodScheduleE
 }
 
 /**
- * 예약 저장(강사만, 전체 바꾸기). origin = 저장한 요청의 AXLAB 출처 — 예약 "모두 시작"이 파드 LMS_ORIGIN 으로 쓴다(AXLAB_PUBLIC_URL 이 있으면 그것).
+ * 예약 저장(강사만, 전체 바꾸기). origin = 저장한 요청의 AXLP 출처 — 예약 "모두 시작"이 파드 LMS_ORIGIN 으로 쓴다(AXLP_PUBLIC_URL 이 있으면 그것).
  * 지금 칸이 사라지면 다음 주기에 모두 정지된다.
  */
 export function saveSchedule(viewer: Viewer, courseId: string, input: unknown, origin: unknown, opts: { ip?: string } = {}): { schedule: RunpodScheduleEntry[] } {
@@ -183,7 +183,7 @@ export function saveSchedule(viewer: Viewer, courseId: string, input: unknown, o
 }
 
 // 시작 적용 실패 횟수(과정·칸 키) — 서버를 다시 켜면 처음부터
-const startFailures = ((globalThis as unknown as { __axlabRunpodSchedFail?: Map<string, number> }).__axlabRunpodSchedFail ??= new Map());
+const startFailures = ((globalThis as unknown as { __axlpRunpodSchedFail?: Map<string, number> }).__axlpRunpodSchedFail ??= new Map());
 
 /** 시험용 */
 export function resetScheduleForTests(): void {

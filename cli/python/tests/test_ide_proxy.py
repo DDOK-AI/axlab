@@ -13,12 +13,12 @@ from pathlib import Path
 import psutil
 import pytest
 
-from axlab.client.ide_base import IdeUnavailable
-from axlab.client.ide_codeserver import CodeServerIde
-from axlab.client.ide_vscode import TOKEN_COOKIE, VscodeIde
-from axlab.client.proxy_headers import BodyGuard, SecretInBody, merge_cookies, response_headers
-from axlab.client.seat import SeatIde
-from axlab.client.tunnel import TunnelClient
+from axlp.client.ide_base import IdeUnavailable
+from axlp.client.ide_codeserver import CodeServerIde
+from axlp.client.ide_vscode import TOKEN_COOKIE, VscodeIde
+from axlp.client.proxy_headers import BodyGuard, SecretInBody, merge_cookies, response_headers
+from axlp.client.seat import SeatIde
+from axlp.client.tunnel import TunnelClient
 
 from .conftest import register_device
 from .ide_helpers import FakeIde, seat, shim, tagged, until
@@ -29,7 +29,7 @@ posix_only = pytest.mark.skipif(os.name != "posix", reason="POSIX(가짜 실행 
 
 @pytest.fixture(autouse=True)
 def workspace(tmp_path, monkeypatch):
-    monkeypatch.setenv("AXLAB_WORKSPACE", str(tmp_path / "ws"))  # ~/axlab 를 건드리지 않는다
+    monkeypatch.setenv("AXLP_WORKSPACE", str(tmp_path / "ws"))  # ~/axlp 를 건드리지 않는다
 
 
 # ── 단위: 쿠키 합치기·머리글 거르기·바디 감시 ───────────────────────────────────

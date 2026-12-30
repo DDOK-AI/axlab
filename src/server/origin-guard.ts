@@ -9,12 +9,12 @@ export interface OriginParts {
   forwardedProto?: string;
 }
 
-// Origin 이 없으면(브라우저 아님 — 피해자 쿠키가 없다) 통과, 있으면 이 요청의 출처(<proto>://<Host>) 또는 AXLAB_PUBLIC_URL 의 출처만.
-// proto: AXLAB_PUBLIC_URL 이 https 거나, AXLAB_TRUST_PROXY=true 이고 x-forwarded-proto 가 https 면 https, 아니면 http.
+// Origin 이 없으면(브라우저 아님 — 피해자 쿠키가 없다) 통과, 있으면 이 요청의 출처(<proto>://<Host>) 또는 AXLP_PUBLIC_URL 의 출처만.
+// proto: AXLP_PUBLIC_URL 이 https 거나, AXLP_TRUST_PROXY=true 이고 x-forwarded-proto 가 https 면 https, 아니면 http.
 export function originAllowed({ origin, host, forwardedProto }: OriginParts): boolean {
   if (origin === undefined) return true;
   const allowed = new Set<string>();
-  const publicUrl = process.env.AXLAB_PUBLIC_URL?.trim();
+  const publicUrl = process.env.AXLP_PUBLIC_URL?.trim();
   let publicHttps = false;
   if (publicUrl) {
     try {
@@ -26,7 +26,7 @@ export function originAllowed({ origin, host, forwardedProto }: OriginParts): bo
     }
   }
   if (host && /^[a-z0-9.\-:[\]]+$/i.test(host)) {
-    const trustProxy = process.env.AXLAB_TRUST_PROXY?.trim().toLowerCase() === 'true';
+    const trustProxy = process.env.AXLP_TRUST_PROXY?.trim().toLowerCase() === 'true';
     const xfp = (forwardedProto ?? '').split(',')[0].trim().toLowerCase();
     const proto = publicHttps || (trustProxy && xfp === 'https') ? 'https' : 'http';
     allowed.add(`${proto}://${host.toLowerCase()}`);
@@ -42,7 +42,7 @@ export function assertSameOrigin(req: Request): void {
     try {
       host = new URL(req.url).host;
     } catch {
-      // URL 을 읽을 수 없으면 host 없음 → AXLAB_PUBLIC_URL 만 허용
+      // URL 을 읽을 수 없으면 host 없음 → AXLP_PUBLIC_URL 만 허용
     }
   }
   const ok = originAllowed({ origin: h.get('origin') ?? undefined, host, forwardedProto: h.get('x-forwarded-proto') ?? undefined });

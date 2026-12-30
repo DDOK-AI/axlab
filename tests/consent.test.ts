@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withTempDb } from './helpers/db';
 
-// 가입 동의: axlab.yaml 의 legal.terms_url·privacy_url·min_age 가 있으면 스스로 계정을 만드는 경로(첫 설정·강사 가입·외부 로그인 첫 로그인)는
+// 가입 동의: axlp.yaml 의 legal.terms_url·privacy_url·min_age 가 있으면 스스로 계정을 만드는 경로(첫 설정·강사 가입·외부 로그인 첫 로그인)는
 // 동의 없이는 계정을 만들지 않고, 동의 시각·주소·판·나이를 계정에 남긴다. 강사가 만든 명단 계정·PIN 익명 입장은 대상이 아니다.
 let profile: Record<string, unknown> = {};
 const idp = createServer((req, res) => {
@@ -22,10 +22,10 @@ const IDP = `http://127.0.0.1:${(idp.address() as AddressInfo).port}`;
 
 const BASE = 'http://10.0.0.5:3000';
 const tmp = withTempDb();
-process.env.AXLAB_PUBLIC_URL = BASE;
-delete process.env.AXLAB_SECRET;
-delete process.env.AXLAB_CONFIG;
-process.env.AXLAB_OIDC_PROVIDERS = JSON.stringify([
+process.env.AXLP_PUBLIC_URL = BASE;
+delete process.env.AXLP_SECRET;
+delete process.env.AXLP_CONFIG;
+process.env.AXLP_OIDC_PROVIDERS = JSON.stringify([
   { id: 'fake', name: '가짜', type: 'oauth2', authorizationUrl: `${IDP}/authorize`, tokenUrl: `${IDP}/token`, userInfoUrl: `${IDP}/me`, clientId: 'cid', clientSecret: 'cs' },
 ]);
 vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -46,7 +46,7 @@ const { eq } = await import('drizzle-orm');
 const TERMS = 'https://op.example/terms';
 const PRIVACY = 'https://op.example/privacy';
 function writeConfig(yaml: string) {
-  writeFileSync(join(tmp.dir, 'axlab.yaml'), yaml);
+  writeFileSync(join(tmp.dir, 'axlp.yaml'), yaml);
   resetSiteConfigForTests();
 }
 const FULL = `legal:\n  terms_url: "${TERMS}"\n  privacy_url: "${PRIVACY}"\n  version: "v3"\n  min_age: 14\n`;
@@ -55,12 +55,12 @@ const ALL = { terms: true, privacy: true, age: true };
 afterAll(async () => {
   await new Promise((r) => idp.close(r));
   resetSiteConfigForTests();
-  delete process.env.AXLAB_OIDC_PROVIDERS;
+  delete process.env.AXLP_OIDC_PROVIDERS;
   tmp.cleanup();
 });
 beforeEach(() => {
   writeConfig(FULL);
-  delete process.env.AXLAB_ALLOW_SIGNUP;
+  delete process.env.AXLP_ALLOW_SIGNUP;
 });
 
 const userByEmail = (email: string) => getDb().select().from(schema.users).where(eq(schema.users.email, email)).get();
@@ -98,7 +98,7 @@ describe('checkConsent', () => {
 describe('첫 설정(/setup)', () => {
   const post = (body: unknown) =>
     setupRoute.POST(
-      new Request(`${BASE}/api/setup`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-axlab-peer': '10.0.0.7' }, body: JSON.stringify(body) }),
+      new Request(`${BASE}/api/setup`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-axlp-peer': '10.0.0.7' }, body: JSON.stringify(body) }),
     );
   test('동의 없이는 400 이고 강사가 생기지 않는다 → 동의하면 만들고 기록한다', async () => {
     const code = S.ensureSetupCode({ quiet: true })!;
@@ -124,7 +124,7 @@ describe('강사 이메일 가입(/sign-up/email)', () => {
     authRoute.POST(new Request(`${BASE}/api/auth/sign-up/email`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify(body) }));
 
   test('동의 없이는 거부, 동의하면 기록', async () => {
-    process.env.AXLAB_ALLOW_SIGNUP = 'true';
+    process.env.AXLP_ALLOW_SIGNUP = 'true';
     const body = { name: '이강사', email: 'lee@example.com', password: 'secret12' };
     const r1 = await signUp(body);
     expect(r1.status).toBe(400);
@@ -136,7 +136,7 @@ describe('강사 이메일 가입(/sign-up/email)', () => {
   });
 
   test('클라이언트가 동의 칸(consentAt 등)을 직접 넣을 수 없다', async () => {
-    process.env.AXLAB_ALLOW_SIGNUP = 'true';
+    process.env.AXLP_ALLOW_SIGNUP = 'true';
     const r = await signUp({ name: '박', email: 'park@example.com', password: 'secret12', consentAt: 1, consentTermsUrl: 'x' });
     expect(r.status).toBe(400);
     expect(userByEmail('park@example.com')).toBeUndefined();
@@ -144,7 +144,7 @@ describe('강사 이메일 가입(/sign-up/email)', () => {
 
   test('설정이 없으면 체크 없이 가입되고 동의 기록은 비어 있다', async () => {
     writeConfig('');
-    process.env.AXLAB_ALLOW_SIGNUP = 'true';
+    process.env.AXLP_ALLOW_SIGNUP = 'true';
     const r = await signUp({ name: '최', email: 'choi@example.com', password: 'secret12' });
     expect(r.status).toBe(200);
     expect(userByEmail('choi@example.com')).toMatchObject({ consentAt: null, consentTermsUrl: null });
@@ -195,7 +195,7 @@ describe('외부 로그인 첫 로그인', () => {
     const { res, cookie } = await consentCookie(ALL);
     expect(res.status).toBe(204);
     const sc = res.headers.getSetCookie()[0];
-    expect(sc).toMatch(/^axlab_consent=/);
+    expect(sc).toMatch(/^axlp_consent=/);
     expect(sc).toMatch(/HttpOnly/i);
     expect(sc).toMatch(/SameSite=Lax/i);
     expect(sc).toMatch(/Max-Age=600/);

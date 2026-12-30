@@ -11,9 +11,9 @@ vi.mock('next/headers', () => ({
 
 const BASE = 'http://10.0.0.5:3000';
 let tmp = withTempDb();
-process.env.AXLAB_PUBLIC_URL = BASE;
-delete process.env.AXLAB_SECRET;
-delete process.env.AXLAB_ALLOW_SIGNUP;
+process.env.AXLP_PUBLIC_URL = BASE;
+delete process.env.AXLP_SECRET;
+delete process.env.AXLP_ALLOW_SIGNUP;
 vi.spyOn(console, 'warn').mockImplementation(() => {});
 vi.spyOn(console, 'log').mockImplementation(() => {});
 
@@ -29,7 +29,7 @@ const CoursesPage = (await import('@/app/courses/page')).default;
 const { eq } = await import('drizzle-orm');
 
 afterAll(() => {
-  delete process.env.AXLAB_PUBLIC_URL;
+  delete process.env.AXLP_PUBLIC_URL;
   tmp.cleanup();
 });
 beforeEach(() => {
@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   markPeerHeaderSet(false);
-  delete process.env.AXLAB_SETUP_CODE;
+  delete process.env.AXLP_SETUP_CODE;
 });
 
 function fresh() {
@@ -50,7 +50,7 @@ function post(body: unknown, ip = '10.0.0.7', extra: Record<string, string> = {}
   return setupRoute.POST(
     new Request(`${BASE}/api/setup`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin: BASE, 'x-axlab-peer': ip, ...extra },
+      headers: { 'content-type': 'application/json', origin: BASE, 'x-axlp-peer': ip, ...extra },
       body: JSON.stringify(body),
     }),
   );
@@ -78,7 +78,7 @@ async function redirectOf(p: Promise<unknown> | unknown): Promise<string | null>
   }
 }
 
-test('설정 코드: 8자(XXXX-XXXX, 헷갈리는 글자 없음), AXLAB_DATA_DIR/setup-code 0600, 다시 불러도 같은 코드', () => {
+test('설정 코드: 8자(XXXX-XXXX, 헷갈리는 글자 없음), AXLP_DATA_DIR/setup-code 0600, 다시 불러도 같은 코드', () => {
   expect(S.isSetupPending()).toBe(true);
   const code = S.ensureSetupCode();
   expect(code).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
@@ -87,10 +87,10 @@ test('설정 코드: 8자(XXXX-XXXX, 헷갈리는 글자 없음), AXLAB_DATA_DIR
   expect(S.ensureSetupCode()).toBe(code);
 });
 
-test('AXLAB_SETUP_CODE 가 있으면 그 값 — 영문·숫자가 없으면 무시하고 파일 코드', () => {
-  process.env.AXLAB_SETUP_CODE = 'my-own-code';
+test('AXLP_SETUP_CODE 가 있으면 그 값 — 영문·숫자가 없으면 무시하고 파일 코드', () => {
+  process.env.AXLP_SETUP_CODE = 'my-own-code';
   expect(S.ensureSetupCode()).toBe('my-own-code');
-  process.env.AXLAB_SETUP_CODE = '----';
+  process.env.AXLP_SETUP_CODE = '----';
   expect(S.ensureSetupCode()).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
 });
 
@@ -125,18 +125,18 @@ test('맞는 코드 → 강사 생성(이메일 확인됨), 세션 쿠키, 코�
   expect(instructors()).toHaveLength(1);
 });
 
-test('코드 생략은 없다 — localhost 처럼 보이는 Host·Origin·표시(x-axlab-local)를 직접 써도 코드 없이는 403 (공개 서버 첫 관리자 탈취 회귀)', async () => {
+test('코드 생략은 없다 — localhost 처럼 보이는 Host·Origin·표시(x-axlp-local)를 직접 써도 코드 없이는 403 (공개 서버 첫 관리자 탈취 회귀)', async () => {
   fresh();
   markPeerHeaderSet();
   S.ensureSetupCode();
   const { code: _omit, ...noCode } = good('');
   void _omit;
-  const spoof = { 'x-axlab-local': '1', host: 'localhost:3000', origin: 'http://localhost:3000' };
+  const spoof = { 'x-axlp-local': '1', host: 'localhost:3000', origin: 'http://localhost:3000' };
   // 프록시 신뢰·공개 주소 설정이 모두 없고(최소 리버스 프록시 구성), 소켓이 127.0.0.1 이어도
-  const savedPub = process.env.AXLAB_PUBLIC_URL;
-  const savedTrust = process.env.AXLAB_TRUST_PROXY;
-  delete process.env.AXLAB_PUBLIC_URL;
-  delete process.env.AXLAB_TRUST_PROXY;
+  const savedPub = process.env.AXLP_PUBLIC_URL;
+  const savedTrust = process.env.AXLP_TRUST_PROXY;
+  delete process.env.AXLP_PUBLIC_URL;
+  delete process.env.AXLP_TRUST_PROXY;
   try {
     expect((await post(noCode, '127.0.0.1', spoof)).status).toBe(403);
     expect((await post(noCode, '127.0.0.1', { host: '127.0.0.1:3000', origin: 'http://127.0.0.1:3000' })).status).toBe(403);
@@ -146,8 +146,8 @@ test('코드 생략은 없다 — localhost 처럼 보이는 Host·Origin·표�
     expect((await post(good(S.ensureSetupCode()!), '127.0.0.1', spoof)).status).toBe(200);
     expect(instructors()).toHaveLength(1);
   } finally {
-    if (savedPub !== undefined) process.env.AXLAB_PUBLIC_URL = savedPub;
-    if (savedTrust !== undefined) process.env.AXLAB_TRUST_PROXY = savedTrust;
+    if (savedPub !== undefined) process.env.AXLP_PUBLIC_URL = savedPub;
+    if (savedTrust !== undefined) process.env.AXLP_TRUST_PROXY = savedTrust;
   }
 });
 

@@ -10,7 +10,7 @@ import { courseMembers, courses } from './db/schema';
 import { featureBlocked } from './features';
 import { extractZipFiles, openSafeZip, type OpenedZip } from './safe-zip';
 
-// HTML 교안: .html 하나 또는 index.html 이 든 .zip. 풀어서 AXLAB_DATA_DIR/files/<과정>/deck-<파일 id>/ 에 둔다(진입점은 늘 index.html).
+// HTML 교안: .html 하나 또는 index.html 이 든 .zip. 풀어서 AXLP_DATA_DIR/files/<과정>/deck-<파일 id>/ 에 둔다(진입점은 늘 index.html).
 // 강사가 올린 HTML 은 임의의 스크립트다 — 앱 출처에서 돌리면 쿠키·API 에 닿는다. 그래서
 //  - 응답에 CSP `sandbox allow-scripts allow-popups allow-forms`(allow-same-origin 없음) → 교안은 불투명 출처에서 돈다(새 탭으로 열어도).
 //  - 화면은 같은 sandbox 속성의 iframe 으로만 보여 준다(src/components/course/learn/HtmlDeck.tsx).
@@ -69,7 +69,7 @@ export async function installZipDeck(zipPath: string, dest: string, maxBytes: nu
 
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64url');
 const sign = (courseId: string, payload: string) =>
-  createHmac('sha256', resolveSecret()).update('axlab-deck|' + courseId + '|' + payload).digest('base64url').slice(0, 32);
+  createHmac('sha256', resolveSecret()).update('axlp-deck|' + courseId + '|' + payload).digest('base64url').slice(0, 32);
 
 export function deckKey(courseId: string, fileId: string, userId: string, now: number = Date.now()): string {
   const payload = b64([userId, fileId, String(now + DECK_KEY_TTL_MS)].join('\n'));

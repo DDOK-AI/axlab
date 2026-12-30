@@ -17,32 +17,32 @@ const temp = (p: string) => {
 
 afterEach(() => {
   process.chdir(origCwd);
-  delete process.env.AXLAB_APP_ROOT;
-  delete process.env.AXLAB_MIGRATIONS_DIR;
-  resetDbForTests(join(tmpdir(), 'axlab-none'));
+  delete process.env.AXLP_APP_ROOT;
+  delete process.env.AXLP_MIGRATIONS_DIR;
+  resetDbForTests(join(tmpdir(), 'axlp-none'));
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-test('cwd 가 다른 폴더여도 AXLAB_APP_ROOT 의 drizzle/ 로 마이그레이션한다', () => {
-  process.chdir(temp('axlab-cwd-'));
-  process.env.AXLAB_APP_ROOT = REPO;
-  resetDbForTests(temp('axlab-data-'));
+test('cwd 가 다른 폴더여도 AXLP_APP_ROOT 의 drizzle/ 로 마이그레이션한다', () => {
+  process.chdir(temp('axlp-cwd-'));
+  process.env.AXLP_APP_ROOT = REPO;
+  resetDbForTests(temp('axlp-data-'));
   expect(migrationsDir()).toBe(join(REPO, 'drizzle'));
   expect(getDb().select().from(courses).all()).toEqual([]);
 });
 
-test('AXLAB_MIGRATIONS_DIR 이 가장 먼저', () => {
-  process.chdir(temp('axlab-cwd-'));
-  process.env.AXLAB_APP_ROOT = '/nonexistent';
-  process.env.AXLAB_MIGRATIONS_DIR = join(REPO, 'drizzle');
-  resetDbForTests(temp('axlab-data-'));
+test('AXLP_MIGRATIONS_DIR 이 가장 먼저', () => {
+  process.chdir(temp('axlp-cwd-'));
+  process.env.AXLP_APP_ROOT = '/nonexistent';
+  process.env.AXLP_MIGRATIONS_DIR = join(REPO, 'drizzle');
+  resetDbForTests(temp('axlp-data-'));
   expect(getDb().select().from(courses).all()).toEqual([]);
 });
 
 test('둘 다 없으면 cwd/drizzle (없으면 열 때 실패)', () => {
-  const cwd = temp('axlab-cwd-');
+  const cwd = temp('axlp-cwd-');
   process.chdir(cwd);
-  resetDbForTests(temp('axlab-data-'));
+  resetDbForTests(temp('axlp-data-'));
   expect(migrationsDir()).toBe(join(process.cwd(), 'drizzle'));
   expect(() => getDb()).toThrow();
 });
@@ -51,22 +51,22 @@ test('0016_runpod: 기존 OpenRouter 관리 키가 provider openrouter 로 남�
   const { cpSync, readFileSync: rf, writeFileSync } = await import('node:fs');
   const Database = (await import('better-sqlite3')).default;
   // 0015 까지만 있는 마이그레이션 폴더로 옛 DB 를 만든다
-  const old = temp('axlab-mig-old-');
+  const old = temp('axlp-mig-old-');
   cpSync(join(REPO, 'drizzle'), old, { recursive: true });
   const journal = JSON.parse(rf(join(old, 'meta', '_journal.json'), 'utf8'));
   journal.entries = journal.entries.filter((e: { tag: string }) => e.tag <= '0015');
   writeFileSync(join(old, 'meta', '_journal.json'), JSON.stringify(journal));
-  const data = temp('axlab-data-');
-  process.env.AXLAB_MIGRATIONS_DIR = old;
+  const data = temp('axlp-data-');
+  process.env.AXLP_MIGRATIONS_DIR = old;
   resetDbForTests(data);
   expect(getDb().select({ id: courses.id }).from(courses).all()).toEqual([]); // 0015 까지 적용
-  resetDbForTests(join(tmpdir(), 'axlab-none'));
-  const raw = new Database(join(data, 'axlab.db'));
+  resetDbForTests(join(tmpdir(), 'axlp-none'));
+  const raw = new Database(join(data, 'axlp.db'));
   raw.prepare("INSERT INTO courses (id, name, start_date, end_date, created_at) VALUES ('c1', 'n', '2026-11-01', '2026-11-30', 1)").run();
   raw.prepare("INSERT INTO course_keys (course_id, key_enc, last4, saved_at) VALUES ('c1', 'v1:a:b', 'AB12', 5)").run();
   raw.close();
   // 전체 마이그레이션
-  process.env.AXLAB_MIGRATIONS_DIR = join(REPO, 'drizzle');
+  process.env.AXLP_MIGRATIONS_DIR = join(REPO, 'drizzle');
   resetDbForTests(data);
   const { courseKeys } = await import('@/server/db/schema');
   expect(getDb().select().from(courseKeys).all()).toEqual([{ courseId: 'c1', provider: 'openrouter', keyEnc: 'v1:a:b', last4: 'AB12', savedAt: 5, accountId: null }]);

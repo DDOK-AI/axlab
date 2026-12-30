@@ -1,20 +1,20 @@
 <!-- 이 파일은 node scripts/third-party-notices.mjs 가 만든다 — 손으로 고치지 말 것. 아래 목록은 lock 과 맞는지 확인(--check)에 쓴다. -->
-<!-- axlab-third-party-manifest
+<!-- axlp-third-party-manifest
 {"npm":["@better-auth/core@1.7.30","@better-auth/drizzle-adapter@1.7.30","@better-auth/kysely-adapter@1.7.30","@better-auth/memory-adapter@1.7.30","@better-auth/mongo-adapter@1.7.30","@better-auth/prisma-adapter@1.7.30","@better-auth/telemetry@1.7.30","@better-auth/utils@0.5.2","@better-fetch/fetch@1.3.3","@esbuild/*@0.28.2","@img/colour@1.1.0","@img/sharp-*@0.35.5","@img/sharp-libvips-*@1.3.4","@napi-rs/canvas-*@1.0.11","@napi-rs/canvas@1.0.11","@next/env@16.4.6","@next/swc-*@16.4.6","@noble/ciphers@2.4.0","@noble/hashes@2.4.0","@socket.io/component-emitter@3.1.2","@standard-schema/spec@1.1.0","@swc/helpers@0.5.23","@types/cors@2.8.19","@types/node@22.20.5","@types/ws@8.18.2","accepts@1.3.8","argparse@2.0.1","baseline-browser-mapping@2.11.29","better-auth@1.7.30","better-call@1.4.6","better-sqlite3@13.0.3","busboy@1.6.0","caniuse-lite@1.0.30001816","client-only@0.0.1","cookie@0.7.2","cors@2.8.6","debug@4.4.3","defu@6.1.7","detect-libc@2.1.2","drizzle-orm@0.45.4","engine.io-client@6.6.7","engine.io-parser@5.2.3","engine.io@6.6.13","esbuild@0.28.2","jose@6.2.12","js-yaml@4.3.2","kysely@0.29.7","mime-db@1.52.0","mime-types@2.1.35","ms@2.1.3","nanoid@3.3.20","nanostores@1.5.5","negotiator@0.6.3","next@16.4.6","node-addon-api@8.9.2","object-assign@4.1.1","pdfjs-dist@6.4.299","pend@1.2.0","picocolors@1.1.1","postcss@8.5.23","react-dom@19.3.1","react@19.3.1","rou3@0.9.2","scheduler@0.28.0","semver@7.8.6","set-cookie-parser@3.1.4","sharp@0.35.5","socket.io-adapter@2.5.8","socket.io-client@4.8.4","socket.io-parser@4.2.7","socket.io@4.8.4","source-map-js@1.2.2","streamsearch@1.1.0","styled-jsx@5.1.6","tslib@2.8.1","tsx@4.23.15","undici-types@6.21.0","vary@1.1.2","ws@8.23.2","xmlhttprequest-ssl@2.1.2","yauzl@3.4.0","zod@4.6.7","zustand@5.0.15"],"python":["aiohappyeyeballs==2.7.1","aiohttp==3.14.5","aiosignal==1.4.0","anyio==4.15.1","appnope==1.0.0","argon2-cffi-bindings==26.1.0","argon2-cffi==25.1.0","arrow==1.4.0","asttokens==3.0.2","async-lru==2.4.0","attrs==26.1.0","babel==2.18.0","beautifulsoup4==4.15.0","bleach==6.4.0","certifi==2026.10.18","cffi==2.1.1","charset-normalizer==3.5.2","colorama==0.4.6","comm==0.2.3","debugpy==1.8.22","defusedxml==0.7.1","executing==2.3.0","fastjsonschema==2.22.2","fqdn==1.6.0","frozenlist==1.8.0","h11==0.16.0","httpcore==1.0.9","httpx==0.28.1","idna==3.20","ipykernel==7.4.0","ipython-pygments-lexers==1.1.1","ipython==9.17.1","isoduration==20.11.0","jedi==0.20.1","jinja2==3.1.6","json5==0.17.3","jsonpointer==3.2.1","jsonschema-specifications==2025.9.1","jsonschema==4.26.0","jupyter-builder==1.2.3","jupyter-client==8.10.0","jupyter-core==5.9.1","jupyter-events==0.12.1","jupyter-lsp==2.3.1","jupyter-server-terminals==0.5.4","jupyter-server==2.21.1","jupyterlab-pygments==0.3.0","jupyterlab-server==2.28.1","jupyterlab==4.6.4","lark==1.3.1","markupsafe==3.0.4","matplotlib-inline==0.2.2","mistune==3.3.4","multidict==7.1.0","nbclient==0.11.0","nbconvert==7.17.2","nbformat==5.11.1","nest-asyncio2==1.7.4","nodejs-wheel-binaries==24.19.0","notebook-shim==0.2.4","overrides==7.7.0","packaging==26.3","pandocfilters==1.5.1","parso==0.8.7","pexpect==4.9.0","platformdirs==4.13.4","prometheus-client==0.26.0","prompt-toolkit==3.0.53","propcache==0.5.4","psutil==7.2.2","ptyprocess==0.7.0","pure-eval==0.2.4","pycparser==3.11","pygments==2.21.0","python-dateutil==2.9.0.post0","python-json-logger==4.2.0","pywinpty==3.1.0","pyyaml==6.0.3","pyzmq==27.2.0","referencing==0.37.0","requests==2.34.2","rfc3339-validator==0.1.4","rfc3986-validator==0.1.1","rfc3987-syntax==1.1.0","rpds-py==2026.9.1","send2trash==2.1.0","six==1.17.0","soupsieve==2.10","soupsieve==4.1.5","stack-data==0.6.3","terminado==0.18.1","tinycss2==1.5.1","tornado==6.6.2","traitlets==5.16.1","typing-extensions==4.16.0","tzdata==2026.5","uri-template==1.3.0","urllib3==2.8.0","wcwidth==0.9.2","webcolors==25.10.0","webencodings==0.6.1","websocket-client==1.9.2","websockets==17.2","yarl==1.25.1"]}
 -->
 
-# AXLAB 서드파티 고지 (Third-Party Notices)
+# AXLP 서드파티 고지 (Third-Party Notices)
 
-AXLAB 은 Apache License 2.0 으로 배포됩니다(Copyright 2026 주식회사 똑똑한청년들 / DDOK Inc. — `LICENSE`, `NOTICE`).
-AXLAB 과 함께 배포되거나 설치되는 서드파티 구성 요소와 그 라이선스는 아래와 같습니다. 각 구성 요소는 자기 라이선스를 따릅니다.
+AXLP 는 Apache License 2.0 으로 배포됩니다(Copyright 2026 주식회사 똑똑한청년들 / DDOK Inc. — `LICENSE`, `NOTICE`).
+AXLP 와 함께 배포되거나 설치되는 서드파티 구성 요소와 그 라이선스는 아래와 같습니다. 각 구성 요소는 자기 라이선스를 따릅니다.
 
 - npm: 운영 의존성 83개(Docker 이미지의 node_modules 와 같은 배포 트리 — 선택 peer 로만 닿는 패키지는 빼고, 서버 번들은 이보다 적게 담음. OS·CPU 전용 바이너리는 `계열-*` 로 묶음)
-- Python: `axlab[client]`·`axlab[server]` 가 설치하는 패키지 104개(cli/python/uv.lock 고정 버전 — PyPI 에서 각자 설치됨)
+- Python: `axlp[client]`·`axlp[server]` 가 설치하는 패키지 104개(cli/python/uv.lock 고정 버전 — PyPI 에서 각자 설치됨)
 - 앱에 든 글꼴·자산 7건
 
 ## 조건이 붙은 라이선스와 지키는 방법
 
-모든 구성 요소의 라이선스가 확인돼 있습니다. 아래는 그중 고지 외에 조건이 붙는 것과 그 내용입니다. AXLAB 은 이들을 수정하지 않고 그대로 사용하며, 각 원문은 이 문서 끝에 실었습니다.
+모든 구성 요소의 라이선스가 확인돼 있습니다. 아래는 그중 고지 외에 조건이 붙는 것과 그 내용입니다. AXLP 는 이들을 수정하지 않고 그대로 사용하며, 각 원문은 이 문서 끝에 실었습니다.
 
 | 구분 | 구성 요소 | 라이선스 | 조건 유형 | 조건 |
 |---|---|---|---|---|

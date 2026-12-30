@@ -1,4 +1,4 @@
-"""IDE 경비 — `python -I -m axlab.client.ide_guard [--cleanup <비밀 폴더>] -- <명령…>`.
+"""IDE 경비 — `python -I -m axlp.client.ide_guard [--cleanup <비밀 폴더>] -- <명령…>`.
 
 명령을 자식으로 띄우고, 다음 중 하나가 일어나면 자식 트리 전체를 끄고 끝난다:
 - stdin 이 닫힘(client 가 끝남 — 정상 종료든 SIGKILL·창 닫기든 OS 가 파이프를 닫는다)
@@ -76,8 +76,8 @@ def _become_subreaper() -> bool:
 
 
 def remove_secret_dir(path: str | None) -> None:
-    """IDE 비밀 폴더를 지운다 — 이름이 axlab- 로 시작하는 폴더만(잘못 넘긴 경로로 남의 폴더를 지우지 않게). 최선 시도."""
-    if not path or not os.path.basename(os.path.normpath(path)).startswith("axlab-") or not os.path.isdir(path) or os.path.islink(path):
+    """IDE 비밀 폴더를 지운다 — 이름이 axlp- 로 시작하는 폴더만(잘못 넘긴 경로로 남의 폴더를 지우지 않게). 최선 시도."""
+    if not path or not os.path.basename(os.path.normpath(path)).startswith("axlp-") or not os.path.isdir(path) or os.path.islink(path):
         return
     shutil.rmtree(path, ignore_errors=True)  # Windows: 경비 자신이 쥔 로그 파일은 남을 수 있다
 
@@ -102,7 +102,7 @@ def reap_zombies(me: psutil.Process, exclude: set[int]) -> None:
 
 def main(argv: list[str]) -> int:
     if "--" not in argv or argv.index("--") == len(argv) - 1:
-        print("usage: python -m axlab.client.ide_guard [--cleanup <dir>] -- <command...>", file=sys.stderr)
+        print("usage: python -m axlp.client.ide_guard [--cleanup <dir>] -- <command...>", file=sys.stderr)
         return 2
     opts, cmd = argv[: argv.index("--")], argv[argv.index("--") + 1 :]
     cleanup = opts[opts.index("--cleanup") + 1] if "--cleanup" in opts and opts.index("--cleanup") + 1 < len(opts) else None

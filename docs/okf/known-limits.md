@@ -2,7 +2,7 @@
 type: Reference
 title: 알려진 제약과 다음 단계
 description: v1 출시 시점의 솔직한 제약(언어·시각·쿠키·RunPod 실습·플랫폼·시험 범위), 라이선스·개인정보 관련 남은 일, 다음 단계 후보
-tags: [axlab, roadmap, limits]
+tags: [axlp, roadmap, limits]
 timestamp: 2026-11-02
 ---
 
@@ -10,10 +10,10 @@ timestamp: 2026-11-02
 
 | 예전 제약 | 지금 |
 |---|---|
-| 마이그레이션 경로가 실행 위치(cwd)에 묶임 | `AXLAB_MIGRATIONS_DIR` → 앱 루트(`AXLAB_APP_ROOT`)/drizzle → cwd 순으로 찾음 |
+| 마이그레이션 경로가 실행 위치(cwd)에 묶임 | `AXLP_MIGRATIONS_DIR` → 앱 루트(`AXLP_APP_ROOT`)/drizzle → cwd 순으로 찾음 |
 | 과정 기능 on/off 를 서버가 강제하지 않음 | 학습자 대상 퀴즈·소통·자료·교안 API/소켓을 서버가 차단 |
 | 강사가 자기 표시 이름을 못 바꿈 | `PATCH /api/me` + 환경 설정 모달 |
-| 첫 강사 = 첫 이메일 가입자 | 첫 실행 설정 화면(`/setup`) + 설정 코드(어디서 열든 필요 — 배너 링크 `/setup#code=…` 가 칸을 채움). 추가 강사 가입은 `AXLAB_ALLOW_SIGNUP=true` 일 때만 |
+| 첫 강사 = 첫 이메일 가입자 | 첫 실행 설정 화면(`/setup`) + 설정 코드(어디서 열든 필요 — 배너 링크 `/setup#code=…` 가 칸을 채움). 추가 강사 가입은 `AXLP_ALLOW_SIGNUP=true` 일 때만 |
 | 교안은 PDF 만 | HTML 단일 파일·zip 교안, sandbox 렌더, 쪽 공유 |
 
 # v1 의 제약
@@ -41,14 +41,14 @@ timestamp: 2026-11-02
 - CSP(콘텐츠 보안 정책)는 아직 없다 — `nosniff`·`Referrer-Policy`·틀 넣기 방어만. 실습 화면·교안 iframe·Next 인라인 스크립트와 함께 설계해야 해서 다음 단계 후보.
 - 수강생 설치 스크립트가 uv 공식 설치 프로그램(고정 버전, https)을 체크섬 없이 받고, client 의존성 고정(`--constraints`)은 버전만이고 해시가 아니다.
 - 평문 LAN(http)에서는 터널 프레임을 바꿔치기할 수 있다. client 는 패키지 사양을 서버와 같은 문법으로 거르지만 그 밖의 서버 지시(환경 변수·자료 등)는 서버를 믿는다 — https 공개 주소·믿을 수 있는 망에서 쓰세요.
-- RunPod: `AXLAB_PUBLIC_URL` 이 없으면 파드의 `LMS_ORIGIN` 을 요청 Origin 에서 가져온다(비브라우저 학습자가 자기 파드에서만 바꿀 수 있음 — RunPod 를 쓰면 `AXLAB_PUBLIC_URL` 을 정하세요). 기본 이미지는 개인 Docker Hub 계정(`baem1n/lms-runpod-*`)의 고정 태그다 — 빌드 소스는 `deploy/runpod-images`, digest 표는 `operations.md`.
+- RunPod: `AXLP_PUBLIC_URL` 이 없으면 파드의 `LMS_ORIGIN` 을 요청 Origin 에서 가져온다(비브라우저 학습자가 자기 파드에서만 바꿀 수 있음 — RunPod 를 쓰면 `AXLP_PUBLIC_URL` 을 정하세요). 기본 이미지는 개인 Docker Hub 계정(`baem1n/lms-runpod-*`)의 고정 태그다 — 빌드 소스는 `deploy/runpod-images`, digest 표는 `operations.md`.
 
 ## 실습 연결
-- 실습 화면 출처: LAN 포트 방식은 Docker 에서 포트 범위를 같은 번호로 내보내야 해 무겁다(`operations.md` "실습 화면 출처") — Docker·공개 운영은 `AXLAB_LAB_DOMAIN` 권장. 다른 등록 도메인의 실습 출처는 지원하지 않음.
+- 실습 화면 출처: LAN 포트 방식은 Docker 에서 포트 범위를 같은 번호로 내보내야 해 무겁다(`operations.md` "실습 화면 출처") — Docker·공개 운영은 `AXLP_LAB_DOMAIN` 권장. 다른 등록 도메인의 실습 출처는 지원하지 않음.
 - client 는 프록시를 쓰지 않는다 — 프록시로만 밖에 나가는 망에서 바깥 서버에 붙을 수 없음(커널의 `pip` 용 프록시·인증서는 `--pass-env` 로 넘김).
-- client: 실습 자료는 **없는 파일만** 푼다 — 강사가 같은 이름의 파일을 고쳐 다시 올려도 이미 받은 교육생 파일은 바뀌지 않는다(교육생이 지우면 다음 동기화 때 새로 받음). `.env` 는 서버가 관리해 늘 다시 쓴다(교육생이 고친 줄은 사라짐) — 단 교육생이 직접 만든 `.env`(관리 안내 첫 줄이 없음)가 있으면 건드리지 않고 `.env.axlab` 에 쓴다(자리 카드에 한 줄로 보임, 그 파일은 교육생 코드가 직접 읽어야 함). 착석이 끝나면 그 사람의 관리 `.env`·`.env.axlab` 을 지우고 과정 커널 spec 의 env 를 뺀다. 과정 패키지 설치는 교육생 PC 의 인터넷(PyPI)이 필요하다.
-- 과정 비밀값은 서버 비밀(`secret`·`AXLAB_SECRET`)로 암호화한다 — 비밀을 바꾸거나 잃으면 값을 다시 입력해야 한다. 이미 교육생 PC `.env` 에 쓰인 값은 착석 중에 서버에서 지워도 다음 프레임 전까지 그 PC 에 남는다(착석이 끝나면 client 가 지운다. OpenRouter 키는 회수로 무효화 — 과정에서 빼면 자동 회수).
-- **평문 http 의 VS Code 웹뷰**: code-server·VS Code 의 노트북 출력·마크다운 미리보기는 보안 컨텍스트(https·localhost)에서만 뜬다(VS Code 가 `crypto.subtle`·서비스 워커를 요구). 교육장 LAN(http)에서는 편집기·터미널만 되고 실습 칸에 안내가 보인다 — 노트북 실습은 Jupyter 로, 또는 `AXLAB_PUBLIC_URL` https 로.
+- client: 실습 자료는 **없는 파일만** 푼다 — 강사가 같은 이름의 파일을 고쳐 다시 올려도 이미 받은 교육생 파일은 바뀌지 않는다(교육생이 지우면 다음 동기화 때 새로 받음). `.env` 는 서버가 관리해 늘 다시 쓴다(교육생이 고친 줄은 사라짐) — 단 교육생이 직접 만든 `.env`(관리 안내 첫 줄이 없음)가 있으면 건드리지 않고 `.env.axlp` 에 쓴다(자리 카드에 한 줄로 보임, 그 파일은 교육생 코드가 직접 읽어야 함). 착석이 끝나면 그 사람의 관리 `.env`·`.env.axlp` 를 지우고 과정 커널 spec 의 env 를 뺀다. 과정 패키지 설치는 교육생 PC 의 인터넷(PyPI)이 필요하다.
+- 과정 비밀값은 서버 비밀(`secret`·`AXLP_SECRET`)로 암호화한다 — 비밀을 바꾸거나 잃으면 값을 다시 입력해야 한다. 이미 교육생 PC `.env` 에 쓰인 값은 착석 중에 서버에서 지워도 다음 프레임 전까지 그 PC 에 남는다(착석이 끝나면 client 가 지운다. OpenRouter 키는 회수로 무효화 — 과정에서 빼면 자동 회수).
+- **평문 http 의 VS Code 웹뷰**: code-server·VS Code 의 노트북 출력·마크다운 미리보기는 보안 컨텍스트(https·localhost)에서만 뜬다(VS Code 가 `crypto.subtle`·서비스 워커를 요구). 교육장 LAN(http)에서는 편집기·터미널만 되고 실습 칸에 안내가 보인다 — 노트북 실습은 Jupyter 로, 또는 `AXLP_PUBLIC_URL` https 로.
 - macOS client: 터미널에 '로컬 네트워크' 권한이 없으면(처음 물을 때 거부, 또는 SSH 세션이 끝난 뒤 남은 프로세스) 강사 서버에 붙지 못한다(`OSError` 반복) — 시스템 설정 › 개인정보 보호 및 보안 › 로컬 네트워크에서 터미널을 켠다.
 - client IDE: code-server 4.151 은 실제로 시험(2026-12-29, Linux·macOS). VS Code 1.144 serve-web·JupyterLab 4.6 은 실제로 시험. Windows client 는 CI(Windows Server 2022)에서 pytest·실제 Jupyter·설치 시험(PowerShell 5.1 한 줄)을 통과하고 실제 Windows 11 PC 에서도 한 줄 연결·Jupyter 실습을 확인했다(2026-12-29, 서버는 macOS). Windows 10 은 아직(TCP + 포트 주인 확인, 경비·트리 끄기는 psutil, 새 프로세스 그룹, job object 없음). POSIX 신호·권한 시험 일부는 Windows 에서 건너뛴다(해당 기능이 없음).
 - 교육장 주소는 기본 경로 주소 먼저·가상/터널 인터페이스는 뒤(이름 규칙) — 오프라인 교육장 + 이름 규칙에 없는 가상 어댑터면 틀린 주소가 먼저일 수 있다(배너의 다른 후보를 강사가 골라 알림).
@@ -68,11 +68,11 @@ timestamp: 2026-11-02
 - 실습 방식을 바꾸면 이미 켜진 실습 환경·자리는 그대로(다음 열기부터). 마이그레이션 0020 이전에 만든 파드 행은 출처 기록이 없어 준비 감시가 다시 열지 않고 끈다.
 
 ## 설치·플랫폼
-- 서버 지원 플랫폼: Windows 10+ x64, macOS 13+ arm64·x64, Linux glibc x64·arm64. macOS 하한 13 은 Node 런타임 `nodejs-wheel-binaries` 24.19.0 의 wheel(`macosx_13_0`)이 정한다. 그 밖(musl Linux·Windows arm64·32비트)은 `uvx` 가 "axlab-server==<버전> has no wheels with a matching platform tag" 로 멈춤 → 소스 실행·Docker.
+- 서버 지원 플랫폼: Windows 10+ x64, macOS 13+ arm64·x64, Linux glibc x64·arm64. macOS 하한 13 은 Node 런타임 `nodejs-wheel-binaries` 24.19.0 의 wheel(`macosx_13_0`)이 정한다. 그 밖(musl Linux·Windows arm64·32비트)은 `uvx` 가 "axlp-server==<버전> has no wheels with a matching platform tag" 로 멈춤 → 소스 실행·Docker.
 - 실측 범위(이 문서 갱신 시점): **CI 가 다섯 플랫폼 모두에서** 확인한다(`.github/workflows/ci.yml` — macOS arm64(`macos-15`)·x64(`macos-15-intel`), Linux glibc x64·arm64(Ubuntu 24.04), Windows x64(Server 2022)): client pytest(Python 3.11·3.14, 실제 Jupyter 포함), 번들 빌드·고정 Node 기동 시험·wheel, 설치 시험(강사 한 줄 → 서버 → 수강생 한 줄 — uv 없는 PC 모양으로 uv 설치·client 설치·자리 등록·터널 연결, `operations.md` "설치 패키지 빌드"). 브라우저 흐름은 E2E 스모크(`pnpm e2e`, ubuntu 헤드리스 Chromium)가 첫 설정·과정·PDF 교안·판서(저장·실시간)·PIN 입장·퀴즈 응시/제출까지 확인한다. CI 가 하지 않는 것: 브라우저에서 착석(페어링 완료)·실습 칸에서 IDE 를 실제로 쓰는 것·자료/패키지 적용을 한 흐름으로(이 전 과정은 macOS arm64 에서만 사람이 시험 — 부분은 pytest 가), Safari·Firefox, 터치·펜 입력, 실제 VS Code(러너에 없음), Windows 10·macOS 13 같은 하한 OS(러너는 최신 쪽), 다른 망의 PC 끼리. Linux wheel 태그의 glibc 하한(2.28)은 better-sqlite3·Node 공식 바이너리 기준 **추정**이다(러너 glibc 2.39).
 - Node 런타임: PyPI `nodejs-wheel-binaries` 의 22.x 는 22.20.0(2025-09)에서 멈춰 보안 수정이 없다 → 설치 패키지는 24.x(LTS). 소스 실행·Docker 는 22(engines `22.x || 24.x`).
 - Docker 이미지는 미리 만든 공개 이미지가 없고(직접 빌드), 크기가 크다(약 1.1GB — tsx 런타임·devDeps 포함). 경량화는 다음 단계.
-- `npx` 단일 실행 패키지는 없다(npm `@axlab/cli` 는 v1 비게시).
+- `npx` 단일 실행 패키지는 없다(npm `@axlp/cli` 는 v1 비게시).
 
 # 라이선스·고지
 

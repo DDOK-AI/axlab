@@ -1,4 +1,4 @@
-// 운영 설정 파일 axlab.yaml — AXLAB_DATA_DIR/axlab.yaml(경로 바꾸기: AXLAB_CONFIG). 예시·설명은 레포 루트 axlab.example.yaml.
+// 운영 설정 파일 axlp.yaml — AXLP_DATA_DIR/axlp.yaml(경로 바꾸기: AXLP_CONFIG). 예시·설명은 레포 루트 axlp.example.yaml.
 // - 운영자 정보·약관/개인정보 주소·최소 나이·로그인 공지(이 파일에만 있는 설정) → getSiteConfig()
 // - 서버·로그인 설정(public_url·trust_proxy·…·oidc_providers)은 같은 이름의 환경 변수로 옮겨 기존 코드가 그대로 읽는다.
 //   **환경 변수가 이긴다**: 이미 값이 있는 환경 변수는 건드리지 않고, 겹친 항목은 시작 배너에 알린다.
@@ -239,13 +239,13 @@ export function parseConfig(text: string, file?: string): SiteConfig {
 // ── 환경 변수로 옮기기 ──────────────────────────────────────────────────────
 
 const ENV_MAP: { key: string; env: string; get: (c: SiteConfig) => string | undefined }[] = [
-  { key: 'server.public_url', env: 'AXLAB_PUBLIC_URL', get: (c) => c.server.publicUrl },
-  { key: 'server.trust_proxy', env: 'AXLAB_TRUST_PROXY', get: (c) => (c.server.trustProxy === undefined ? undefined : String(c.server.trustProxy)) },
-  { key: 'server.lab_domain', env: 'AXLAB_LAB_DOMAIN', get: (c) => c.server.labDomain },
-  { key: 'server.lab_port_range', env: 'AXLAB_LAB_PORT_RANGE', get: (c) => c.server.labPortRange },
-  { key: 'server.max_upload_mb', env: 'AXLAB_MAX_UPLOAD_MB', get: (c) => (c.server.maxUploadMb === undefined ? undefined : String(c.server.maxUploadMb)) },
-  { key: 'auth.allow_signup', env: 'AXLAB_ALLOW_SIGNUP', get: (c) => (c.auth.allowSignup === undefined ? undefined : String(c.auth.allowSignup)) },
-  { key: 'auth.oidc_providers', env: 'AXLAB_OIDC_PROVIDERS', get: (c) => (c.auth.oidcProviders ? JSON.stringify(c.auth.oidcProviders) : undefined) },
+  { key: 'server.public_url', env: 'AXLP_PUBLIC_URL', get: (c) => c.server.publicUrl },
+  { key: 'server.trust_proxy', env: 'AXLP_TRUST_PROXY', get: (c) => (c.server.trustProxy === undefined ? undefined : String(c.server.trustProxy)) },
+  { key: 'server.lab_domain', env: 'AXLP_LAB_DOMAIN', get: (c) => c.server.labDomain },
+  { key: 'server.lab_port_range', env: 'AXLP_LAB_PORT_RANGE', get: (c) => c.server.labPortRange },
+  { key: 'server.max_upload_mb', env: 'AXLP_MAX_UPLOAD_MB', get: (c) => (c.server.maxUploadMb === undefined ? undefined : String(c.server.maxUploadMb)) },
+  { key: 'auth.allow_signup', env: 'AXLP_ALLOW_SIGNUP', get: (c) => (c.auth.allowSignup === undefined ? undefined : String(c.auth.allowSignup)) },
+  { key: 'auth.oidc_providers', env: 'AXLP_OIDC_PROVIDERS', get: (c) => (c.auth.oidcProviders ? JSON.stringify(c.auth.oidcProviders) : undefined) },
 ];
 
 /** YAML 값을 비어 있는 환경 변수에만 넣는다. 환경 변수가 이겨서 쓰지 않은 YAML 항목 목록을 돌려준다. */
@@ -268,18 +268,18 @@ export function applyConfigToEnv(cfg: SiteConfig, env: Record<string, string | u
 type Env = Record<string, string | undefined>;
 
 export function configPath(env: Env = process.env): string {
-  const explicit = env.AXLAB_CONFIG?.trim();
+  const explicit = env.AXLP_CONFIG?.trim();
   if (explicit) return resolve(explicit);
-  return join(resolve(env.AXLAB_DATA_DIR || './data'), 'axlab.yaml');
+  return join(resolve(env.AXLP_DATA_DIR || './data'), 'axlp.yaml');
 }
 
-// 처음 실행 때 만들 예시: 앱 위치(AXLAB_APP_ROOT)의 axlab.example.yaml. 없으면(이상한 설치) 안내 한 줄.
+// 처음 실행 때 만들 예시: 앱 위치(AXLP_APP_ROOT)의 axlp.example.yaml. 없으면(이상한 설치) 안내 한 줄.
 export function exampleConfigText(env: Env = process.env): string {
-  const file = join(resolve(env.AXLAB_APP_ROOT || process.cwd()), 'axlab.example.yaml');
+  const file = join(resolve(env.AXLP_APP_ROOT || process.cwd()), 'axlp.example.yaml');
   try {
     return readFileSync(file, 'utf8');
   } catch {
-    return '# AXLAB 운영 설정 파일 — 항목은 레포의 axlab.example.yaml 을 참고하세요.\n';
+    return '# AXLP 운영 설정 파일 — 항목은 레포의 axlp.example.yaml 을 참고하세요.\n';
   }
 }
 
@@ -292,9 +292,9 @@ export interface LoadResult {
 
 export function loadConfigFile(env: Env, opts: { generate: boolean; exampleText?: string }): LoadResult {
   const path = configPath(env);
-  const explicit = !!env.AXLAB_CONFIG?.trim();
+  const explicit = !!env.AXLP_CONFIG?.trim();
   if (!existsSync(path)) {
-    if (explicit) throw new ConfigError([`AXLAB_CONFIG 로 지정한 파일이 없어요: ${path}`], path);
+    if (explicit) throw new ConfigError([`AXLP_CONFIG 로 지정한 파일이 없어요: ${path}`], path);
     if (!opts.generate) return { path, config: emptyConfig(), created: false, warnings: [] };
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, opts.exampleText ?? exampleConfigText(env), { mode: 0o600, flag: 'wx' });
@@ -320,7 +320,7 @@ const emptyConfig = (): SiteConfig => ({ legal: {}, server: {}, auth: {} });
 
 // ── 프로세스 안 공유(server.ts 와 Next 번들이 같은 값을 보게 globalThis) ─────────
 
-const g = globalThis as unknown as { __axlabSiteConfig?: { path: string; config: SiteConfig } };
+const g = globalThis as unknown as { __axlpSiteConfig?: { path: string; config: SiteConfig } };
 
 export interface BootResult extends LoadResult {
   overridden: string[];
@@ -330,21 +330,21 @@ export interface BootResult extends LoadResult {
 export function bootConfig(env: Env = process.env, opts: { exampleText?: string } = {}): BootResult {
   const r = loadConfigFile(env, { generate: true, exampleText: opts.exampleText });
   const overridden = applyConfigToEnv(r.config, env);
-  g.__axlabSiteConfig = { path: r.path, config: r.config };
+  g.__axlpSiteConfig = { path: r.path, config: r.config };
   return { ...r, overridden };
 }
 
 /** 운영자·약관·공지 설정. 시작할 때 읽은 값(없으면 지금 읽되 파일을 만들지 않는다). */
 export function getSiteConfig(env: Env = process.env): SiteConfig {
   const path = configPath(env);
-  if (g.__axlabSiteConfig?.path === path) return g.__axlabSiteConfig.config;
+  if (g.__axlpSiteConfig?.path === path) return g.__axlpSiteConfig.config;
   const { config } = loadConfigFile(env, { generate: false });
-  g.__axlabSiteConfig = { path, config };
+  g.__axlpSiteConfig = { path, config };
   return config;
 }
 
 export function resetSiteConfigForTests(): void {
-  g.__axlabSiteConfig = undefined;
+  g.__axlpSiteConfig = undefined;
 }
 
 // ── 화면에 내려 줄 값 ─────────────────────────────────────────────────────

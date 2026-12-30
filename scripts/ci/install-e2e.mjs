@@ -3,14 +3,14 @@
 //
 //   node scripts/ci/install-e2e.mjs [--wheels dist/wheels] [--keep-uv]
 //
-// 1. 강사: `uvx --python ">=3.11,<3.15" --find-links <wheels> "axlab[server]==<버전>"`(명령 없는 axlab = 서버) — 빈 데이터 폴더·빈 포트·127.0.0.1
-//    (--find-links 만 덧붙임: 아직 PyPI 에 없는 이 버전의 axlab·axlab-server 를 로컬 wheel 에서. Node 런타임 wheel 은 PyPI)
+// 1. 강사: `uvx --python ">=3.11,<3.15" --find-links <wheels> "axlp[server]==<버전>"`(명령 없는 axlp = 서버) — 빈 데이터 폴더·빈 포트·127.0.0.1
+//    (--find-links 만 덧붙임: 아직 PyPI 에 없는 이 버전의 axlp·axlp-server 를 로컬 wheel 에서. Node 런타임 wheel 은 PyPI)
 // 2. /api/version 이 이 버전 · /setup 200 · /join(sh) · /join.ps1 에 서버 주소·버전
 // 3. 수강생: POSIX `curl -fsSL <서버>/join | sh`, Windows `irm <서버>/join.ps1 | iex`(Windows PowerShell 5.1).
-//    - client 는 AXLAB_CLIENT_SPEC(개발 전용 — operations.md)로 로컬 axlab wheel 을 설치한다(나머지 의존성은 스크립트의 고정 목록 그대로)
+//    - client 는 AXLP_CLIENT_SPEC(개발 전용 — operations.md)로 로컬 axlp wheel 을 설치한다(나머지 의존성은 스크립트의 고정 목록 그대로)
 //    - 기본은 "uv 없는 새 PC": PATH 에서 uv·uvx 가 든 폴더를 빼고 UV_INSTALL_DIR=임시 폴더 → 스크립트가 공식 설치 프로그램(고정 버전)으로 uv 를 받는다.
 //      --keep-uv 면 PATH 의 uv 를 그대로 쓴다.
-//    - 브라우저는 열지 않는다(BROWSER=없는 명령 → Python webbrowser 가 실패를 삼킴). 자리 설정은 임시 AXLAB_HOME.
+//    - 브라우저는 열지 않는다(BROWSER=없는 명령 → Python webbrowser 가 실패를 삼킴). 자리 설정은 임시 AXLP_HOME.
 //    - 확인: "자리 … 등록했어요" · 페어 주소(/pair?code=…) 출력 · 그 주소 GET 200 · client.json 저장 · "강사 서버와 실습 연결이 됐어요."(터널 연결)
 //    - 사람이 브라우저에서 로그인해 자리에 앉는 단계(페어링 완료)는 대화형이라 여기서 하지 않는다.
 // 4. 프로세스 트리를 끄고 임시 폴더를 지운다. 실패하면 서버·수강생 출력을 모두 보이고 종료 코드 1.
@@ -36,12 +36,12 @@ const PY = '>=3.11,<3.15';
 const log = (m) => console.log(`[e2e] ${m}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const clientWheel = readdirSync(wheels).find((f) => f === `axlab-${version}-py3-none-any.whl`);
-if (!clientWheel) throw new Error(`axlab-${version}-py3-none-any.whl 이 ${wheels} 에 없어요 — node scripts/build-server-bundle.mjs 먼저`);
-if (!readdirSync(wheels).some((f) => f.startsWith(`axlab_server-${version}-`))) throw new Error(`axlab_server-${version} wheel 이 ${wheels} 에 없어요`);
+const clientWheel = readdirSync(wheels).find((f) => f === `axlp-${version}-py3-none-any.whl`);
+if (!clientWheel) throw new Error(`axlp-${version}-py3-none-any.whl 이 ${wheels} 에 없어요 — node scripts/build-server-bundle.mjs 먼저`);
+if (!readdirSync(wheels).some((f) => f.startsWith(`axlp_server-${version}-`))) throw new Error(`axlp_server-${version} wheel 이 ${wheels} 에 없어요`);
 
-const work = mkdtempSync(join(tmpdir(), 'axlab-e2e-'));
-const dirs = Object.fromEntries(['data', 'uv-cache-server', 'uv-cache-student', 'axlab-home', 'uv-bin', 'student-home'].map((d) => [d, join(work, d)]));
+const work = mkdtempSync(join(tmpdir(), 'axlp-e2e-'));
+const dirs = Object.fromEntries(['data', 'uv-cache-server', 'uv-cache-student', 'axlp-home', 'uv-bin', 'student-home'].map((d) => [d, join(work, d)]));
 for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
 
 // 서버 포트: 기본 실습 포트 범위(PORT+100~PORT+999)가 65535 를 넘지 않게 20000~59999 에서 빈 포트(아무 빈 포트는 6만대가 나와 서버가 시작을 거절한다)
@@ -128,12 +128,12 @@ try {
     ...process.env,
     PORT: String(port),
     HOST: '127.0.0.1',
-    AXLAB_DATA_DIR: dirs.data,
+    AXLP_DATA_DIR: dirs.data,
     UV_CACHE_DIR: dirs['uv-cache-server'],
     PYTHONIOENCODING: 'utf-8',
   };
-  for (const k of Object.keys(serverEnv)) if (k.startsWith('AXLAB_') && k !== 'AXLAB_DATA_DIR') delete serverEnv[k];
-  const server = start('server', 'uvx', ['--python', PY, '--find-links', wheels, `axlab[server]==${version}`], serverEnv);
+  for (const k of Object.keys(serverEnv)) if (k.startsWith('AXLP_') && k !== 'AXLP_DATA_DIR') delete serverEnv[k];
+  const server = start('server', 'uvx', ['--python', PY, '--find-links', wheels, `axlp[server]==${version}`], serverEnv);
 
   // ── 2. 서버 응답 ──
   const ver = await waitFor('서버 /api/version', server, async () => {
@@ -154,13 +154,13 @@ try {
   // ── 3. 수강생 한 줄 ──
   const studentEnv = {
     ...process.env,
-    AXLAB_CLIENT_SPEC: `axlab[client] @ ${pathToFileURL(join(wheels, clientWheel)).href}`,
-    AXLAB_HOME: dirs['axlab-home'],
+    AXLP_CLIENT_SPEC: `axlp[client] @ ${pathToFileURL(join(wheels, clientWheel)).href}`,
+    AXLP_HOME: dirs['axlp-home'],
     UV_CACHE_DIR: dirs['uv-cache-student'],
-    BROWSER: 'axlab-ci-no-browser',
+    BROWSER: 'axlp-ci-no-browser',
     PYTHONIOENCODING: 'utf-8',
   };
-  for (const k of ['AXLAB_IDE', 'AXLAB_DATA_DIR', 'PORT', 'HOST']) delete studentEnv[k];
+  for (const k of ['AXLP_IDE', 'AXLP_DATA_DIR', 'PORT', 'HOST']) delete studentEnv[k];
   if (!keepUv) {
     const pathKey = Object.keys(studentEnv).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
     studentEnv[pathKey] = pathWithoutUv(studentEnv[pathKey] ?? '');
@@ -182,7 +182,7 @@ try {
   const pair = await get(pairUrl);
   // 로그인 전이라 로그인 화면으로 보낸다(307) — 서버가 이 페어 주소를 받는지만 본다
   if (!pair || pair.status >= 400) throw new Error(`페어 주소 GET ${pair?.status}`);
-  const cfgFile = join(dirs['axlab-home'], 'client.json');
+  const cfgFile = join(dirs['axlp-home'], 'client.json');
   if (!existsSync(cfgFile)) throw new Error('client.json 이 없음');
   const cfg = JSON.parse(readFileSync(cfgFile, 'utf8'));
   if (cfg.server !== base || !cfg.lab_id) throw new Error(`client.json 내용이 다름(server=${cfg.server})`);
@@ -194,7 +194,7 @@ try {
   console.error(`[e2e] 실패: ${e.message}`);
 } finally {
   for (const p of procs.reverse()) await stop(p);
-  if (failed || process.env.AXLAB_E2E_VERBOSE) {
+  if (failed || process.env.AXLP_E2E_VERBOSE) {
     // 토큰은 출력에 없다(client·서버 모두 찍지 않음). 설정 코드는 이 임시 서버의 것.
     for (const p of procs) console.log(`\n───── ${p.name} 출력 ─────\n${p.out}`);
   }

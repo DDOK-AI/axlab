@@ -20,7 +20,7 @@ const memberRoute = await import('@/app/api/courses/[id]/members/[userId]/route'
 const importRoute = await import('@/app/api/courses/[id]/members/import/route');
 const { and, eq } = await import('drizzle-orm');
 
-function addUser(id: string, name: string, accountKind: 'instructor' | 'learner', email = `${id}@axlab.invalid`) {
+function addUser(id: string, name: string, accountKind: 'instructor' | 'learner', email = `${id}@axlp.invalid`) {
   const now = new Date();
   getDb().insert(schema.users).values({ id, name, email, createdAt: now, updatedAt: now, accountKind }).run();
 }
@@ -316,7 +316,7 @@ test('목록 응답 JSON 에는 password·pw 키가 없고, PIN 입장 수강생
   await R.addLearner(cid, { name: '목록확인', email: 'list@example.com', password: 'listpw1' }, 't1');
   await R.addAssistant(cid, { name: '조교2', email: 'ta2@example.com', perms: ['students'], password: 'tapass2' }, 't1');
   const now = new Date();
-  getDb().insert(schema.users).values({ id: 'anonX', name: '용감한 수달', email: 'anonX@axlab.invalid', createdAt: now, updatedAt: now, isAnonymous: true }).run();
+  getDb().insert(schema.users).values({ id: 'anonX', name: '용감한 수달', email: 'anonX@axlp.invalid', createdAt: now, updatedAt: now, isAnonymous: true }).run();
   getDb().insert(schema.courseMembers).values({ courseId: cid, userId: 'anonX', role: 'learner' }).run();
   as('t1');
   const res = await membersRoute.GET(req(`/api/courses/${cid}/members`), ctx(cid));
@@ -332,7 +332,7 @@ test('목록 응답 JSON 에는 password·pw 키가 없고, PIN 입장 수강생
     ]),
   );
   // 강사가 만든 이름 계정·PIN 익명 사용자의 자리표시 이메일은 내보내지 않는다
-  expect(text).not.toMatch(/axlab\.invalid/);
+  expect(text).not.toMatch(/axlp\.invalid/);
   expect(body.assists).toEqual([expect.objectContaining({ name: '조교2', email: 'ta2@example.com', perms: ['students'] })]);
   // 로그인하면 활성
   await getAuth().api.signInEmail({ body: { email: 'list@example.com', password: 'listpw1' } });

@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   try {
     const rec = checkConsent(body, getSiteConfig().legal);
     const res = new Response(null, { status: 204 });
-    if (rec) res.headers.append('set-cookie', consentCookieHeader(signConsent(rec), process.env.AXLAB_PUBLIC_URL?.trim().startsWith('https:') ?? false));
+    if (rec) res.headers.append('set-cookie', consentCookieHeader(signConsent(rec), process.env.AXLP_PUBLIC_URL?.trim().startsWith('https:') ?? false));
     return res;
   } catch (e) {
     return errorResponse(e);

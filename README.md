@@ -1,12 +1,12 @@
-# AXLAB
+# AXLP
 
-**강사 PC 한 대로 여는 실시간 강의·실습 플랫폼**
+**AX Learning Platform — 강사 PC 한 대로 여는 실시간 강의·실습 플랫폼**
 
-[![CI](https://github.com/DDOK-AI/axlab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DDOK-AI/axlab/actions/workflows/ci.yml)
+[![CI](https://github.com/DDOK-AI/axlp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DDOK-AI/axlp/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1C3C83)](LICENSE)
-[![PyPI](https://img.shields.io/pypi/v/axlab?color=1C3C83)](https://pypi.org/project/axlab/)
+[![PyPI](https://img.shields.io/pypi/v/axlp?color=1C3C83)](https://pypi.org/project/axlp/)
 
-[English](README.en.md) · [가이드(위키)](https://github.com/DDOK-AI/axlab/wiki) · [변경 기록](CHANGELOG.md) · [기여](CONTRIBUTING.md) · [보안](SECURITY.md)
+[English](README.en.md) · [가이드(위키)](https://github.com/DDOK-AI/axlp/wiki) · [변경 기록](CHANGELOG.md) · [기여](CONTRIBUTING.md) · [보안](SECURITY.md)
 
 교안에 판서하면 수강생 화면에 바로 보이고, 수강생의 Jupyter·VS Code가 강의 화면 안에 실습 칸으로 들어옵니다. 강사는 자리 화면에서 모두의 실습 상태를 보고, 막힌 사람의 실습 환경을 바로 열어 도와줍니다. 클라우드 계정 없이 시작할 수 있고, 데이터는 강사 PC의 폴더 하나에 남습니다.
 
@@ -18,17 +18,17 @@
 
 ```bash
 # macOS·Linux
-curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11,<3.15" "axlab[server]==1.0.0"
+curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11,<3.15" "axlp[server]==1.0.0"
 ```
 
 ```powershell
 # Windows(PowerShell)
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11,<3.15" "axlab[server]==1.0.0"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11,<3.15" "axlp[server]==1.0.0"
 ```
 
 ```bash
 # uv가 이미 있으면
-uvx --python ">=3.11,<3.15" "axlab[server]==1.0.0"
+uvx --python ">=3.11,<3.15" "axlp[server]==1.0.0"
 ```
 
 그다음은 세 단계입니다.
@@ -79,8 +79,8 @@ irm http://<강사 PC 주소>:3000/join.ps1 | iex           # Windows PowerShell
 flowchart LR
   T["강사 브라우저"] --> S
   L["수강생 브라우저"] --> S
-  S["강사 PC — axlab[server]<br/>교안 · 판서 · 퀴즈 · 채팅 · 실습 중계"]
-  C["수강생 PC — axlab[client]<br/>Jupyter · VS Code"] -- "바깥으로 나가는 연결 하나" --> S
+  S["강사 PC — axlp[server]<br/>교안 · 판서 · 퀴즈 · 채팅 · 실습 중계"]
+  C["수강생 PC — axlp[client]<br/>Jupyter · VS Code"] -- "바깥으로 나가는 연결 하나" --> S
   S --- D[("데이터 폴더 하나")]
   S -. "선택" .-> R["RunPod<br/>클라우드 실습"]
 ```
@@ -108,9 +108,9 @@ Alpine Linux, Windows arm64, 32비트용 설치 패키지는 없습니다. Docke
 ## Docker로 실행
 
 ```bash
-git clone https://github.com/DDOK-AI/axlab.git && cd axlab
+git clone https://github.com/DDOK-AI/axlp.git && cd axlp
 docker compose -f deploy/compose.yml up -d --build
-docker compose -f deploy/compose.yml logs axlab      # 첫 설정 코드
+docker compose -f deploy/compose.yml logs axlp      # 첫 설정 코드
 ```
 
 이미지는 그 PC에서 만듭니다. 공개 주소, 프록시, 백업, 업그레이드는 [설치와 운영](docs/wiki/설치와-운영.md)에 있습니다.
@@ -137,7 +137,7 @@ docker compose -f deploy/compose.yml logs axlab      # 첫 설정 코드
 | [빠른 시작](docs/wiki/강사-빠른-시작.md) | [수강생 가이드](docs/wiki/수강생-가이드.md) | [설치와 운영](docs/wiki/설치와-운영.md) | [개발자 가이드](docs/wiki/개발자-가이드.md) |
 | [수업 운영](docs/wiki/수업-운영-가이드.md) | [문제 해결](docs/wiki/문제-해결.md) | [보안과 개인정보](docs/wiki/보안과-개인정보.md) | [기여 안내](CONTRIBUTING.md) |
 | [실습 환경 준비](docs/wiki/실습-환경-준비.md) | | [외부 로그인](docs/oss-external-login.md) | [설계 문서](docs/okf/index.md) |
-| [RunPod 실습](docs/wiki/RunPod-실습.md) | | [설정 예시](axlab.example.yaml) | [알려진 제약](docs/okf/known-limits.md) |
+| [RunPod 실습](docs/wiki/RunPod-실습.md) | | [설정 예시](axlp.example.yaml) | [알려진 제약](docs/okf/known-limits.md) |
 
 ## 지금 버전의 범위
 
@@ -145,6 +145,6 @@ docker compose -f deploy/compose.yml logs axlab      # 첫 설정 코드
 
 ## 기여와 라이선스
 
-버그 신고와 제안은 [이슈](https://github.com/DDOK-AI/axlab/issues)로, 코드는 풀 리퀘스트로 보내 주세요. 먼저 [기여 안내](CONTRIBUTING.md)와 [행동 강령](CODE_OF_CONDUCT.md)을 읽어 주세요.
+버그 신고와 제안은 [이슈](https://github.com/DDOK-AI/axlp/issues)로, 코드는 풀 리퀘스트로 보내 주세요. 먼저 [기여 안내](CONTRIBUTING.md)와 [행동 강령](CODE_OF_CONDUCT.md)을 읽어 주세요.
 
 [Apache License 2.0](LICENSE) — Copyright 2026 주식회사 똑똑한청년들(DDOK Inc.). [NOTICE](NOTICE), [서드파티 고지](THIRD_PARTY_NOTICES.md).

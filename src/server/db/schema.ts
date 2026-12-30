@@ -59,7 +59,7 @@ export const courseEnv = sqliteTable(
 );
 
 // 실습 자료 묶음(src/server/materials.ts) — 과정마다 최신 하나만(이전 tar.gz 는 지운다). 지워도 행은 남긴다(storagePath null):
-// 다시 올리면 version 이 이어서 올라가야 client 의 `.axlab/materials.json`(받은 버전)과 겹치지 않는다.
+// 다시 올리면 version 이 이어서 올라가야 client 의 `.axlp/materials.json`(받은 버전)과 겹치지 않는다.
 export const courseMaterials = sqliteTable('course_materials', {
   courseId: text('course_id')
     .primaryKey()
@@ -123,12 +123,12 @@ export const courseRunpod = sqliteTable('course_runpod', {
   // 예약 실습 시간(src/server/runpod/schedule.ts) — 한 번(startAt·endAt KST) 또는 매주(days·start·end). scheduleActive = 지금 적용한 시간 칸 키(재시작 뒤 이어서)
   schedule: text('schedule', { mode: 'json' }).$type<RunpodScheduleEntry[]>().notNull().default(sql`'[]'`),
   scheduleActive: text('schedule_active'),
-  // 파드 LMS_ORIGIN 으로 쓸 AXLAB 출처(사람 요청이 없는 예약 "모두 시작"용) — 강사가 모두 시작·예약 저장한 요청의 출처
+  // 파드 LMS_ORIGIN 으로 쓸 AXLP 출처(사람 요청이 없는 예약 "모두 시작"용) — 강사가 모두 시작·예약 저장한 요청의 출처
   labOrigin: text('lab_origin'),
   updatedAt: integer('updated_at').notNull(),
 });
 
-// 교육생 파드 기록(src/server/runpod/pods.ts). podId = RunPod 파드 id(만드는 중이면 null). name = RunPod 파드 이름 axlab-<서버 id>-<id>(고아 탐지).
+// 교육생 파드 기록(src/server/runpod/pods.ts). podId = RunPod 파드 id(만드는 중이면 null). name = RunPod 파드 이름 axlp-<서버 id>-<id>(고아 탐지).
 // status: creating · running · stopping(삭제 요청했지만 RunPod 가 아직 확인 안 함) · stopped · failed. 켜진 행 = stoppedAt 없음.
 // 정지 = 파드 삭제 — 행은 남기고 stoppedAt 을 채운다(비용 누적 추정). 파드 비밀은 없다(사용자 결정 2026-11-02 — 토큰·비밀번호 없이 직접 연결).
 export const runpodPods = sqliteTable(
@@ -181,7 +181,7 @@ export const runpodVolumes = sqliteTable(
   (t) => [primaryKey({ columns: [t.courseId, t.userId] })],
 );
 
-// RunPod 에 있는데 runpod_volumes 가 모르는 이 서버 이름(axlab-<서버 id>-vol-…)의 네트워크 볼륨 — 정리기 맞추기(runpod/volumes.ts)가 찾아 적는다.
+// RunPod 에 있는데 runpod_volumes 가 모르는 이 서버 이름(axlp-<서버 id>-vol-…)의 네트워크 볼륨 — 정리기 맞추기(runpod/volumes.ts)가 찾아 적는다.
 // 저절로 지우지 않는다(교육생 작업이 있을 수 있다): 강사(과정을 아는 것)·서버 관리자(/admin)가 보고 지운다.
 // courseId·userId = 이름으로 짐작한 과정·교육생(모르면 null). keyCourseId = 이 볼륨을 본 RunPod 키의 과정(지울 때 그 키로).
 export const runpodOrphanVolumes = sqliteTable('runpod_orphan_volumes', {
@@ -402,7 +402,7 @@ export const users = sqliteTable('users', {
   // 강사가 명단에서 만든 계정이면 만든 과정(소유 과정). 그 과정의 강사(·교육생 관리 보조강사)만 비밀번호를 초기화하고,
   // 그 과정의 강사만 이 아이디를 자기 다른 과정에 붙일 수 있다(src/server/roster.ts). 서버만 쓴다.
   createdByCourseId: text('created_by_course_id'),
-  // 가입 동의(src/server/consent.ts) — 스스로 만든 계정(첫 설정·강사 가입·외부 로그인 첫 로그인)이고 axlab.yaml 에 약관·개인정보 주소나
+  // 가입 동의(src/server/consent.ts) — 스스로 만든 계정(첫 설정·강사 가입·외부 로그인 첫 로그인)이고 axlp.yaml 에 약관·개인정보 주소나
   // 최소 나이가 있었을 때만. 동의 시각과 그때의 주소·판·최소 나이. 강사가 만든 명단 계정·PIN 익명은 null. 서버만 쓴다.
   consentAt: ts('consent_at'),
   consentTermsUrl: text('consent_terms_url'),

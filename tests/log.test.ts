@@ -73,16 +73,16 @@ describe('redact', () => {
 
 describe('log 파일 싱크', () => {
   let t: ReturnType<typeof withTempDb>;
-  const file = () => join(t.dir, 'logs', 'axlab.log');
+  const file = () => join(t.dir, 'logs', 'axlp.log');
   // 파일 쓰기는 비동기 스트림 — 읽기 전에 flushLog
   const lines = async () => (await flushLog(), readFileSync(file(), 'utf8').trim().split('\n').map((l) => JSON.parse(l)));
   beforeEach(() => {
     t = withTempDb();
   });
   afterEach(() => {
-    delete process.env.AXLAB_LOG_LEVEL;
-    delete process.env.AXLAB_LOG_MAX_BYTES;
-    delete process.env.AXLAB_LOG_FILES;
+    delete process.env.AXLP_LOG_LEVEL;
+    delete process.env.AXLP_LOG_MAX_BYTES;
+    delete process.env.AXLP_LOG_FILES;
     t.cleanup();
   });
 
@@ -103,30 +103,30 @@ describe('log 파일 싱크', () => {
     expect((await lines())[0]).toMatchObject({ level: 'warn', fields: { reqId: 'req-1', ip: '1.2.3.4', ms: 5 } });
   });
 
-  it('수준 필터: 기본 info, AXLAB_LOG_LEVEL 로 바꾼다', async () => {
+  it('수준 필터: 기본 info, AXLP_LOG_LEVEL 로 바꾼다', async () => {
     log.debug('d1');
     log.info('i1');
     expect((await lines()).map((l) => l.msg)).toEqual(['i1']);
-    process.env.AXLAB_LOG_LEVEL = 'debug';
+    process.env.AXLP_LOG_LEVEL = 'debug';
     log.debug('d2');
-    process.env.AXLAB_LOG_LEVEL = 'error';
+    process.env.AXLP_LOG_LEVEL = 'error';
     log.warn('w3');
     log.error('e3');
     expect((await lines()).map((l) => l.msg)).toEqual(['i1', 'd2', 'e3']);
   });
 
   it('상한을 넘으면 회전하고 개수를 지킨다', async () => {
-    process.env.AXLAB_LOG_MAX_BYTES = '300';
-    process.env.AXLAB_LOG_FILES = '2';
+    process.env.AXLP_LOG_MAX_BYTES = '300';
+    process.env.AXLP_LOG_FILES = '2';
     for (let i = 0; i < 20; i++) log.info(`줄 ${i}`, { pad: 'x'.repeat(60) });
     await flushLog();
     const names = readdirSync(join(t.dir, 'logs')).sort();
-    expect(names).toEqual(['axlab.log', 'axlab.log.1', 'axlab.log.2']);
-    expect(existsSync(join(t.dir, 'logs', 'axlab.log.3'))).toBe(false);
+    expect(names).toEqual(['axlp.log', 'axlp.log.1', 'axlp.log.2']);
+    expect(existsSync(join(t.dir, 'logs', 'axlp.log.3'))).toBe(false);
     expect((await lines()).at(-1)!.msg).toBe('줄 19');
     expect(readFileSync(file(), 'utf8').length).toBeLessThan(600);
     // 줄은 잃지 않는다: 남은 파일들의 줄 = 마지막 줄들(순서대로, 빠짐 없이)
-    const all = ['axlab.log.2', 'axlab.log.1', 'axlab.log'].flatMap((n) => readFileSync(join(t.dir, 'logs', n), 'utf8').trim().split('\n').map((l) => JSON.parse(l).msg as string));
+    const all = ['axlp.log.2', 'axlp.log.1', 'axlp.log'].flatMap((n) => readFileSync(join(t.dir, 'logs', n), 'utf8').trim().split('\n').map((l) => JSON.parse(l).msg as string));
     const firstN = Number(all[0].split(' ')[1]);
     expect(all).toEqual(Array.from({ length: 20 - firstN }, (_, i) => `줄 ${firstN + i}`));
   });

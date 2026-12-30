@@ -7,13 +7,13 @@
 | 1.x 최신 릴리스 | 지원 |
 | 1.0.0 미만(사전 공개판) | 지원하지 않음 — 1.x 로 올려 주세요 |
 
-보안 수정은 최신 1.x 릴리스에 담아 배포합니다. 서버·Python client(`axlab`)·서버 번들(`axlab-server`)은 같은 버전 번호를 씁니다.
+보안 수정은 최신 1.x 릴리스에 담아 배포합니다. 서버·Python client(`axlp`)·서버 번들(`axlp-server`)은 같은 버전 번호를 씁니다.
 
 ## 취약점 신고
 
 **공개 이슈·토론·풀 리퀘스트에 올리지 마세요.** 다음 중 하나로 알려 주세요.
 
-- 이메일: **contact@ddok.ai** (제목에 `[AXLAB security]`)
+- 이메일: **contact@ddok.ai** (제목에 `[AXLP security]`)
 - GitHub 저장소의 **Private vulnerability reporting**(Security 탭 → "Report a vulnerability") — 공개 저장소가 열리면 사용할 수 있습니다
 
 담아 주시면 좋은 것: 영향받는 버전, 재현 절차(최소 예), 영향(무엇을 읽거나 바꿀 수 있는지), 가능하면 고칠 방향. 한국어·영어 모두 받습니다.
@@ -32,8 +32,8 @@
 
 - 서버(`server.ts`, `src/`): 인증·세션·권한, 과정·명단·퀴즈·자료·소통 API, socket.io, 첫 설정, 외부 로그인
 - 실습 경로: 실습 터널(`/tunnel`)·실습 프록시·자리마다 다른 출처 격리·실습 티켓·쿠키
-- 수강생 client(`cli/python`, PyPI `axlab`): 터널, 로컬 IDE 중계, IDE 토큰·자식 환경 변수 처리, 작업 폴더
-- 설치 경로: `/join`·`/join.ps1` 스크립트, 설치 패키지(`axlab`·`axlab-server` wheel), `deploy/Dockerfile`
+- 수강생 client(`cli/python`, PyPI `axlp`): 터널, 로컬 IDE 중계, IDE 토큰·자식 환경 변수 처리, 작업 폴더
+- 설치 경로: `/join`·`/join.ps1` 스크립트, 설치 패키지(`axlp`·`axlp-server` wheel), `deploy/Dockerfile`
 
 범위 밖이거나 이미 알려진 것:
 

@@ -55,7 +55,7 @@ afterAll(async () => {
 
 const now = new Date();
 const addUser = (id: string, accountKind: 'instructor' | 'learner' = 'learner') =>
-  getDb().insert(schema.users).values({ id, name: '이름' + id, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name: '이름' + id, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 for (const u of ['t1']) addUser(u, 'instructor');
 for (const u of ['a1', 's1', 's2', 'x1']) addUser(u);
 getDb().insert(schema.courses).values({ id: 'c1', name: 'AI', startDate: '2026-11-01', endDate: '2026-11-30', labBackend: 'runpod' }).run();
@@ -78,7 +78,7 @@ const BASE = {
 const T0 = Date.now() - 3_600_000;
 function addPod(userId: string, podId: string, image = JUP, patch: Partial<typeof schema.runpodPods.$inferInsert> = {}, courseId = 'c1') {
   const rid = 'row-' + podId;
-  getDb().insert(schema.runpodPods).values({ id: rid, courseId, userId, podId, name: 'axlab-x-' + rid, status: 'running', image, costPerHr: 0.06, startedAt: T0, lastActivityAt: T0, ...patch }).run();
+  getDb().insert(schema.runpodPods).values({ id: rid, courseId, userId, podId, name: 'axlp-x-' + rid, status: 'running', image, costPerHr: 0.06, startedAt: T0, lastActivityAt: T0, ...patch }).run();
   return rid;
 }
 const row = (id: string) => getDb().select().from(schema.runpodPods).where(eq(schema.runpodPods.id, id)).get()!;

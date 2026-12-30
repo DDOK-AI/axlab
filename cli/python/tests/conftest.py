@@ -13,7 +13,7 @@ import aiohttp
 import pytest
 from aiohttp import web
 
-from axlab.client import protocol as p
+from axlp.client import protocol as p
 
 
 @dataclass
@@ -294,9 +294,9 @@ async def ide():
 
 
 @pytest.fixture
-def axlab_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("AXLAB_HOME", str(tmp_path / "axlab-home"))
-    return tmp_path / "axlab-home"
+def axlp_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("AXLP_HOME", str(tmp_path / "axlp-home"))
+    return tmp_path / "axlp-home"
 
 
 def register_device(server: FakeServer, paired: bool = False) -> Device:

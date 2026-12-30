@@ -7,7 +7,7 @@ import { io as ioc, type Socket as ClientSocket } from 'socket.io-client';
 import { withTempDb } from './helpers/db';
 
 // 특성 고정: 도메인 오류(CourseError) → HTTP 는 { error } + 상태 코드, 그 밖의 오류는 다시 던진다(→ Next 500).
-// 소켓은 { error, status } ack + chat:error, 그 밖의 오류는 'Internal error'·500 + log.error(AXLAB_DATA_DIR/logs/axlab.log).
+// 소켓은 { error, status } ack + chat:error, 그 밖의 오류는 'Internal error'·500 + log.error(AXLP_DATA_DIR/logs/axlp.log).
 const tmp = withTempDb();
 afterAll(() => tmp.cleanup());
 
@@ -64,7 +64,7 @@ afterAll(async () => {
 });
 
 test('소켓: 도메인 오류는 그 상태·문구, 예상 못 한 오류는 Internal error·500 + 로그, 둘 다 chat:error 도 보낸다', async () => {
-  const logFile = join(tmp.dir, 'logs', 'axlab.log');
+  const logFile = join(tmp.dir, 'logs', 'axlp.log');
   const { flushLog } = await import('@/server/log');
   const logged = async () => (await flushLog(), existsSync(logFile) ? readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);
   const s: ClientSocket = ioc(url, { path: '/socket.io', transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie: 'ok' } });

@@ -15,14 +15,14 @@ from pathlib import Path
 
 import pytest
 
-from axlab.client import practice_env as pe
-from axlab.client.course_apply import CourseSync
-from axlab.client.ide_jupyter import COURSE_KERNEL, JupyterIde, course_kernel_file, write_course_kernel
-from axlab.client.ide_vscode import INTERPRETER_KEY, set_interpreter
-from axlab.client.log import register_secret
-from axlab.client.seat import SeatIde
-from axlab.client.tunnel import TunnelClient
-from axlab.client.workspace import workspace_for
+from axlp.client import practice_env as pe
+from axlp.client.course_apply import CourseSync
+from axlp.client.ide_jupyter import COURSE_KERNEL, JupyterIde, course_kernel_file, write_course_kernel
+from axlp.client.ide_vscode import INTERPRETER_KEY, set_interpreter
+from axlp.client.log import register_secret
+from axlp.client.seat import SeatIde
+from axlp.client.tunnel import TunnelClient
+from axlp.client.workspace import workspace_for
 
 from .conftest import register_device
 from .ide_helpers import FakeIde, seat, until
@@ -138,7 +138,7 @@ async def test_same_list_not_reinstalled_changed_list_reinstalls(tmp_path, fake_
     venv_call, pip_call = fake_uv.calls()
     assert venv_call["args"][-4:] == ["--python", sys.executable, "--no-project", str(cdir / ".venv")]
     assert pip_call["args"][-2:] == ["--", *BASE] and str(st.python) in pip_call["args"]
-    assert (cdir / ".venv" / ".axlab-req").read_text(encoding="utf-8").strip() == pe.requirement_hash(BASE)
+    assert (cdir / ".venv" / ".axlp-req").read_text(encoding="utf-8").strip() == pe.requirement_hash(BASE)
     log_text = (cdir / ".venv-install.log").read_text(encoding="utf-8")
     assert "ipykernel==7.4.0" in log_text and "Creating virtual environment" in log_text
 
@@ -151,7 +151,7 @@ async def test_same_list_not_reinstalled_changed_list_reinstalls(tmp_path, fake_
     assert st.state == "ready"
     assert fake_uv.commands() == ["venv", "pip", "pip"]  # 같은 Python 판의 venv 는 그대로 두고 패키지만
     assert fake_uv.calls()[-1]["args"][-len(DATA) :] == DATA
-    assert (cdir / ".venv" / ".axlab-req").read_text(encoding="utf-8").strip() == pe.requirement_hash(DATA)
+    assert (cdir / ".venv" / ".axlp-req").read_text(encoding="utf-8").strip() == pe.requirement_hash(DATA)
 
 
 async def test_venv_of_other_python_version_is_recreated(tmp_path, fake_uv):
@@ -160,7 +160,7 @@ async def test_venv_of_other_python_version_is_recreated(tmp_path, fake_uv):
     await settled(cdir)
     (cdir / ".venv" / "pyvenv.cfg").write_text("version_info = 3.9.1\n", encoding="utf-8")
     (cdir / ".venv" / "stale.txt").write_text("x", encoding="utf-8")
-    (cdir / ".venv" / ".axlab-req").write_text("other\n", encoding="utf-8")
+    (cdir / ".venv" / ".axlp-req").write_text("other\n", encoding="utf-8")
     pe.ensure_course_venv(cdir, BASE, fake_uv.path)
     assert (await settled(cdir)).state == "ready"
     assert fake_uv.commands() == ["venv", "pip", "venv", "pip"]
@@ -178,7 +178,7 @@ async def test_list_changed_while_installing_installs_again_after(tmp_path, fake
     st = await settled(cdir)
     assert st.state == "ready"
     assert fake_uv.commands() == ["venv", "pip", "pip"]
-    assert (cdir / ".venv" / ".axlab-req").read_text(encoding="utf-8").strip() == pe.requirement_hash(DATA)
+    assert (cdir / ".venv" / ".axlp-req").read_text(encoding="utf-8").strip() == pe.requirement_hash(DATA)
 
 
 async def test_none_preset_makes_no_venv(tmp_path, fake_uv):
@@ -214,7 +214,7 @@ async def test_offline_failure_shows_internet_message(tmp_path, fake_uv):
     st = await settled(cdir)
     assert st.state == "failed" and st.error == "패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요"
     assert st.report() == {"state": "failed", "error": pe.OFFLINE_ERROR}
-    assert not (cdir / ".venv" / ".axlab-req").exists()
+    assert not (cdir / ".venv" / ".axlp-req").exists()
     assert "dns error" in (cdir / ".venv-install.log").read_text(encoding="utf-8")
     assert pe.kernel_python(st, cdir) == Path(sys.executable)  # 쓸 수 있는 venv 가 없다(ipykernel 없음)
     assert st.transient
@@ -296,8 +296,8 @@ def test_find_uv_order(tmp_path):
     home = tmp_path / "home"
     local = exe(home / ".local" / "bin")
     installed = exe(tmp_path / "installdir")
-    assert pe.find_uv({"AXLAB_UV": str(forced), "PATH": str(on_path.parent)}, home=home) == forced
-    assert pe.find_uv({"AXLAB_UV": str(tmp_path / "missing")}, home=home) is None  # 정한 것이 없으면 다른 데서 찾지 않는다
+    assert pe.find_uv({"AXLP_UV": str(forced), "PATH": str(on_path.parent)}, home=home) == forced
+    assert pe.find_uv({"AXLP_UV": str(tmp_path / "missing")}, home=home) is None  # 정한 것이 없으면 다른 데서 찾지 않는다
     assert pe.find_uv({"PATH": str(on_path.parent)}, home=home) == on_path
     assert pe.find_uv({"PATH": str(tmp_path / "empty"), "UV_INSTALL_DIR": str(installed.parent)}, home=home) == installed
     assert pe.find_uv({"PATH": str(tmp_path / "empty")}, home=home) == local
@@ -316,14 +316,14 @@ def test_course_kernel_spec_content_path_and_mode(tmp_path):
     wd = workspace_for(seat("A"), tmp_path / "ws")
     py = tmp_path / "venv" / "bin" / "python"
     path = write_course_kernel(wd, py, {"OPENROUTER_API_KEY": "sk-or-v1-x", "K": "v"}, "과정 환경")
-    assert path == wd / ".axlab" / "jupyter" / "kernels" / "axlab-course" / "kernel.json" == course_kernel_file(wd)
+    assert path == wd / ".axlp" / "jupyter" / "kernels" / "axlp-course" / "kernel.json" == course_kernel_file(wd)
     spec = json.loads(path.read_text(encoding="utf-8"))
     assert spec == {
         "argv": [str(py), "-m", "ipykernel_launcher", "-f", "{connection_file}"],
         "display_name": "과정 환경",
         "language": "python",
         "env": {"OPENROUTER_API_KEY": "sk-or-v1-x", "K": "v"},
-        "metadata": {"debugger": True, "axlab": {"courseVenv": False}},
+        "metadata": {"debugger": True, "axlp": {"courseVenv": False}},
     }
     if os.name == "posix":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
@@ -371,7 +371,7 @@ def test_vscode_broken_settings_not_overwritten(tmp_path, caplog, text):
     (wd / ".vscode").mkdir(parents=True)
     f = wd / ".vscode" / "settings.json"
     f.write_text(text, encoding="utf-8")
-    with caplog.at_level(logging.WARNING, logger="axlab.client"):
+    with caplog.at_level(logging.WARNING, logger="axlp.client"):
         assert set_interpreter(wd, tmp_path / "py") is None
     assert f.read_text(encoding="utf-8") == text
     assert any("settings.json" in r.getMessage() for r in caplog.records)
@@ -413,7 +413,7 @@ async def test_ide_starts_while_installing_then_kernel_relinked(tmp_path, fake_u
         spec = json.loads(course_kernel_file(wd).read_text(encoding="utf-8"))
         assert spec["argv"][0] == sys.executable and spec["display_name"] == "과정 환경"  # 아직 venv 없음 — client Python
         assert spec["env"] == {"COURSE_KEY": "abc-123"}
-        assert spec["metadata"]["axlab"] == {"courseVenv": True}  # 묶음이 있는 과정 — Jupyter 는 기본 python3 를 숨긴다
+        assert spec["metadata"]["axlp"] == {"courseVenv": True}  # 묶음이 있는 과정 — Jupyter 는 기본 python3 를 숨긴다
 
         gate.write_text("go", encoding="utf-8")
         cdir = wd.parent
@@ -481,7 +481,7 @@ async def test_none_preset_and_practice_off(tmp_path, fake_uv):
         assert not (wd.parent / ".venv").exists()
         spec = json.loads(course_kernel_file(wd).read_text(encoding="utf-8"))
         assert spec["argv"][0] == sys.executable
-        assert spec["metadata"]["axlab"] == {"courseVenv": False}  # 묶음 없음 — 기본 python3 도 그대로 보인다
+        assert spec["metadata"]["axlp"] == {"courseVenv": False}  # 묶음 없음 — 기본 python3 도 그대로 보인다
         await sid.on_course(frame(None))  # 실습 기능 꺼짐 — 상태를 보고하지 않는다
         await until(lambda: sid.course_report() == {})
         assert fake_uv.calls() == []
@@ -529,12 +529,12 @@ async def test_close_stops_running_install(tmp_path, fake_uv):
     cdir = workspace_for(seat("A"), tmp_path / "ws").parent
     st = pe.practice_state(cdir)
     assert st is not None and st.state == "failed"
-    assert not (cdir / ".venv" / ".axlab-req").exists()
+    assert not (cdir / ".venv" / ".axlp-req").exists()
 
 
 async def test_stats_frame_carries_practice_and_materials(server, tmp_path, fake_uv):
     """터널 끝까지: 앉으면 stats 프레임에 practice 상태가 실리고, 설치가 끝나면 ready 로 다시 보낸다(+ 자료 결과)."""
-    from axlab.client.course_apply import MaterialsResult
+    from axlp.client.course_apply import MaterialsResult
 
     dev = register_device(server, paired=True)
     gate = tmp_path / "gate"
@@ -664,7 +664,7 @@ async def test_seat_change_to_other_course_stops_install_same_course_keeps(tmp_p
         await until(lambda: pe.practice_state(c1).state == "failed")
         assert pe.practice_state(c1).error == pe.STOPPED_ERROR
         await until(lambda: not _uv_alive(fake_uv))
-        assert not (c1 / ".venv" / ".axlab-req").exists()
+        assert not (c1 / ".venv" / ".axlp-req").exists()
     finally:
         gate.write_text("go", encoding="utf-8")
         await sid.close()
@@ -725,7 +725,7 @@ async def test_list_back_to_current_drops_queued_reinstall(tmp_path, fake_uv):
     gate.write_text("go", encoding="utf-8")
     assert (await settled(cdir)).state == "ready"
     assert fake_uv.commands() == ["venv", "pip"]
-    assert (cdir / ".venv" / ".axlab-req").read_text(encoding="utf-8").strip() == pe.requirement_hash(BASE)
+    assert (cdir / ".venv" / ".axlp-req").read_text(encoding="utf-8").strip() == pe.requirement_hash(BASE)
 
 
 async def test_lock_file_waits_for_other_process_and_stale_lock_is_cleared(tmp_path, fake_uv, monkeypatch):
@@ -761,7 +761,7 @@ async def test_lock_wait_then_already_installed_skips(tmp_path, fake_uv, monkeyp
     py = pe.venv_python(cdir / ".venv")
     py.parent.mkdir(parents=True)
     py.write_text("", encoding="utf-8")
-    (cdir / ".venv" / ".axlab-req").write_text(pe.requirement_hash(BASE) + "\n", encoding="utf-8")
+    (cdir / ".venv" / ".axlp-req").write_text(pe.requirement_hash(BASE) + "\n", encoding="utf-8")
     lock.unlink()
     assert (await settled(cdir)).state == "ready"
     assert fake_uv.calls() == []
@@ -782,7 +782,7 @@ async def test_unreadable_vscode_settings_shows_warning(tmp_path, fake_uv):
 
 
 def test_stats_changed_detects_removed_keys():
-    from axlab.client.stats import changed
+    from axlp.client.stats import changed
 
     prev = {"cpu": 1, "practice": {"state": "installing"}, "materials": {"version": 1, "skipped": 0, "failed": 0}}
     assert changed(prev, {"cpu": 1})
@@ -803,8 +803,8 @@ def test_find_uv_windows_exe_only_and_never_cwd(tmp_path, monkeypatch):
     put(cwd, "uv.exe")
     monkeypatch.chdir(cwd)
     home = tmp_path / "home"
-    assert pe.find_uv({"AXLAB_UV": str(shim)}, home=home, windows=True) is None  # .cmd 는 받지 않는다
-    assert pe.find_uv({"AXLAB_UV": str(exe)}, home=home, windows=True) == exe
+    assert pe.find_uv({"AXLP_UV": str(shim)}, home=home, windows=True) is None  # .cmd 는 받지 않는다
+    assert pe.find_uv({"AXLP_UV": str(exe)}, home=home, windows=True) == exe
     path = ";".join(["", ".", str(cwd), str(tmp_path / "shim"), f'"{tmp_path / "bin"}"'])
     assert pe.find_uv({"PATH": path}, home=home, windows=True) == exe  # 지금 폴더·.cmd/.bat 은 건너뜀
     assert pe.find_uv({"PATH": ";".join(["", str(cwd)])}, home=home, windows=True) is None

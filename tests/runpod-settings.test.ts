@@ -12,7 +12,7 @@ const notify = vi.fn();
 vi.mock('@/server/course-frame', () => ({ notifyCourseChanged: (id: string) => notify(id) }));
 
 // 이 파일의 S3 주소(s3.example.com·minio.lan)는 이름 풀이 없이 — 주소 검사(SSRF)는 tests/runpod-s3-guard.test.ts
-process.env.AXLAB_S3_ALLOW_PRIVATE = 'true';
+process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
 const tmp = withTempDb();
 const KEY = 'rpa_' + 'SETTINGSKEY0123456789ABCDEFGHIJKL';
 const S3_SECRET = 'S3SECRET/abcdefghijklmnopqrstuvwxyz0123';
@@ -22,7 +22,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await fake.close();
-  delete process.env.AXLAB_RUNPOD_API;
+  delete process.env.AXLP_RUNPOD_API;
   tmp.cleanup();
 });
 
@@ -40,7 +40,7 @@ const { eq } = await import('drizzle-orm');
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner' = 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 const member = (courseId: string, userId: string, role: 'instructor' | 'assistant' | 'learner') =>
   getDb().insert(schema.courseMembers).values({ courseId, userId, role, perms: [] }).run();
@@ -83,7 +83,7 @@ const req = (method: string, body?: unknown) =>
   new Request('http://localhost/api/courses/c1/x', { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
 const logText = async () => {
   await flushLog();
-  const f = join(tmp.dir, 'logs', 'axlab.log');
+  const f = join(tmp.dir, 'logs', 'axlp.log');
   return existsSync(f) ? readFileSync(f, 'utf8') : '';
 };
 
@@ -188,7 +188,7 @@ describe('설정 기본값·검증', () => {
 });
 
 describe('보존 방식별 필수 칸', () => {
-  const s3 = { endpoint: 'https://s3.example.com', bucket: 'axlab-ws', accessKeyId: 'AKIAEXAMPLE', secretAccessKey: S3_SECRET };
+  const s3 = { endpoint: 'https://s3.example.com', bucket: 'axlp-ws', accessKeyId: 'AKIAEXAMPLE', secretAccessKey: S3_SECRET };
 
   test('S3: 주소·버킷·접근 키·비밀 키 모두 필요, 형식 확인', async () => {
     expect(await err(() => S.saveRunpodSettings(T1, 'c1', { persistence: 's3' }))).toEqual({ status: 400, message: S.S3_REQUIRED });
@@ -199,14 +199,14 @@ describe('보존 방식별 필수 칸', () => {
   });
 
   test('S3 저장: 비밀 키는 암호문, 응답엔 있음·끝 4자리만, 비워 두면 그대로, 다른 방식으로 바꾸면 S3 칸을 지움', async () => {
-    const st = await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { ...s3, endpoint: 'http://minio.lan:9000/', prefix: '/team/axlab/' } });
-    expect(st.s3).toEqual({ endpoint: 'http://minio.lan:9000', bucket: 'axlab-ws', region: 'us-east-1', accessKeyId: 'AKIAEXAMPLE', prefix: 'team/axlab', hasSecret: true, secretLast4: '0123', unreadable: false });
+    const st = await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { ...s3, endpoint: 'http://minio.lan:9000/', prefix: '/team/axlp/' } });
+    expect(st.s3).toEqual({ endpoint: 'http://minio.lan:9000', bucket: 'axlp-ws', region: 'us-east-1', accessKeyId: 'AKIAEXAMPLE', prefix: 'team/axlp', hasSecret: true, secretLast4: '0123', unreadable: false });
     expect(JSON.stringify(st)).not.toContain(S3_SECRET);
     const row = getDb().select().from(schema.courseRunpod).get()!;
     expect(row.s3SecretEnc).not.toContain(S3_SECRET);
     expect(S.runpodS3Secret('c1')).toBe(S3_SECRET);
     // 비밀 키 비우고 버킷만 바꿈 → 비밀 키 유지
-    expect((await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { bucket: 'axlab-ws2' } })).s3).toMatchObject({ bucket: 'axlab-ws2', hasSecret: true });
+    expect((await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { bucket: 'axlp-ws2' } })).s3).toMatchObject({ bucket: 'axlp-ws2', hasSecret: true });
     expect(S.runpodS3Secret('c1')).toBe(S3_SECRET);
     expect(await S.saveRunpodSettings(T1, 'c1', { persistence: 'none' })).toMatchObject({ persistence: 'none', s3: null });
     expect(S.runpodS3Secret('c1')).toBeNull();
@@ -253,7 +253,7 @@ describe('권한·감사', () => {
   });
 
   test('보조강사에게는 S3 접근 키 id 도 끝 4자리만(강사는 전체)', async () => {
-    await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { endpoint: 'https://s3.example.com', bucket: 'axlab-ws', accessKeyId: 'AKIAEXAMPLE1234', secretAccessKey: S3_SECRET } });
+    await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { endpoint: 'https://s3.example.com', bucket: 'axlp-ws', accessKeyId: 'AKIAEXAMPLE1234', secretAccessKey: S3_SECRET } });
     expect(S.getRunpodSettings(T1, 'c1').s3?.accessKeyId).toBe('AKIAEXAMPLE1234');
     const a = S.getRunpodSettings(A1, 'c1');
     expect(a.s3?.accessKeyId).toBe('••••1234');
@@ -263,7 +263,7 @@ describe('권한·감사', () => {
   });
 
   test('저장 감사: 바뀐 칸 이름만, S3 비밀 키 없음. 안 바뀌면 다시 남기지 않음', async () => {
-    await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { endpoint: 'https://s3.example.com', bucket: 'axlab-ws', accessKeyId: 'AKIAEXAMPLE', secretAccessKey: S3_SECRET }, idleMinutes: 20 });
+    await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { endpoint: 'https://s3.example.com', bucket: 'axlp-ws', accessKeyId: 'AKIAEXAMPLE', secretAccessKey: S3_SECRET }, idleMinutes: 20 });
     await S.saveRunpodSettings(T1, 'c1', { idleMinutes: 20 });
     const a = auditRows('runpod.settings_saved');
     expect(a).toHaveLength(1);
@@ -328,12 +328,12 @@ describe('RunPod 관리 키', () => {
   test('형식이 틀리면 400, 연결 안 되면 502 + 연결 문구', async () => {
     expect(await statusOf(() => RK.saveRunpodKey(T1, 'c1', 'short'))).toBe(400);
     expect(await statusOf(() => RK.testRunpodKey(T1, 'c1', 'has space in it 12345'))).toBe(400);
-    const prev = process.env.AXLAB_RUNPOD_API;
-    process.env.AXLAB_RUNPOD_API = 'http://127.0.0.1:1/v2';
+    const prev = process.env.AXLP_RUNPOD_API;
+    process.env.AXLP_RUNPOD_API = 'http://127.0.0.1:1/v2';
     try {
       expect(await err(() => RK.testRunpodKey(T1, 'c1', KEY))).toEqual({ status: 502, message: RK.RUNPOD_UNREACHABLE });
     } finally {
-      process.env.AXLAB_RUNPOD_API = prev;
+      process.env.AXLP_RUNPOD_API = prev;
     }
   });
 
@@ -353,7 +353,7 @@ describe('RunPod 관리 키', () => {
   test('켜진 파드가 있는 동안 다른 RunPod 계정 키로 못 바꾼다(같은 계정 키 교체는 됨), 파드가 없으면 바꿀 수 있다', async () => {
     await RK.saveRunpodKey(T1, 'c1', KEY);
     expect(getDb().select().from(schema.courseKeys).get()!.accountId).toBe('user-1');
-    getDb().insert(schema.runpodPods).values({ courseId: 'c1', userId: 's1', podId: 'p1', name: 'axlab-x-1', status: 'RUNNING', image: CPU, startedAt: 1, lastActivityAt: 1 }).run();
+    getDb().insert(schema.runpodPods).values({ courseId: 'c1', userId: 's1', podId: 'p1', name: 'axlp-x-1', status: 'RUNNING', image: CPU, startedAt: 1, lastActivityAt: 1 }).run();
     // 같은 계정의 다른 키(가짜 서버는 아무 키나 user-1) → 허용
     const SAME = 'rpa_' + 'SAMEACCOUNTKEY0123456789ABCDEFGH';
     fake.key = SAME;
@@ -371,7 +371,7 @@ describe('RunPod 관리 키', () => {
 
   test('켜진 파드가 있으면 키를 지우지 않는다(정리기가 끌 수 있게) — 문구에 "모두 정지" 안내', async () => {
     await RK.saveRunpodKey(T1, 'c1', KEY);
-    getDb().insert(schema.runpodPods).values({ courseId: 'c1', userId: 's1', podId: 'p1', name: 'axlab-x-1', status: 'RUNNING', image: CPU, startedAt: 1, lastActivityAt: 1 }).run();
+    getDb().insert(schema.runpodPods).values({ courseId: 'c1', userId: 's1', podId: 'p1', name: 'axlp-x-1', status: 'RUNNING', image: CPU, startedAt: 1, lastActivityAt: 1 }).run();
     expect(await err(() => RK.removeRunpodKey(T1, 'c1'))).toEqual({ status: 409, message: RK.PODS_STILL_RUNNING });
     expect(RK.PODS_STILL_RUNNING).toContain('모두 정지');
     getDb().update(schema.runpodPods).set({ stoppedAt: 2 }).run();
@@ -472,7 +472,7 @@ describe('S3 연결 시험 — 저장하지 않은 값(리뷰 Task 5 1차)', () 
     expect(await err(() => S.resolveS3Draft('c1', { endpoint: 'https://s3.example.com', bucket: 'b-1', accessKeyId: 'AK1' }))).toEqual({ status: 400, message: S.S3_REQUIRED });
     await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { endpoint: 'https://s3.example.com', bucket: 'saved-b', accessKeyId: 'AKSAVED', secretAccessKey: S3_SECRET } });
     const d = await S.resolveS3Draft('c1', { bucket: 'draft-b', region: 'ap-northeast-2' });
-    expect(d).toMatchObject({ endpoint: 'https://s3.example.com', bucket: 'draft-b', region: 'ap-northeast-2', accessKeyId: 'AKSAVED', secretAccessKey: S3_SECRET, prefix: 'axlab' });
+    expect(d).toMatchObject({ endpoint: 'https://s3.example.com', bucket: 'draft-b', region: 'ap-northeast-2', accessKeyId: 'AKSAVED', secretAccessKey: S3_SECRET, prefix: 'axlp' });
     expect((await S.resolveS3Draft('c1', { secretAccessKey: 'NEWSECRET-123456' })).secretAccessKey).toBe('NEWSECRET-123456');
     expect(await statusOf(() => S.resolveS3Draft('c1', { bucket: 'Bad_Bucket' }))).toBe(400);
     expect(await statusOf(() => S.resolveS3Draft('c1', { endpoint: 'ftp://x' }))).toBe(400);

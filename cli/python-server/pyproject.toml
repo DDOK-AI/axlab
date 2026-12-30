@@ -1,14 +1,14 @@
 [project]
-name = "axlab-server"
+name = "axlp-server"
 version = "1.0.0"
-description = "AXLAB 서버 번들(Next standalone + 서버 실행 파일) — `uvx \"axlab[server]\"` 가 함께 설치한다"
+description = "AXLP 서버 번들(Next standalone + 서버 실행 파일) — `uvx \"axlp[server]\"` 가 함께 설치한다"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
 license = "Apache-2.0"
 # LICENSE·NOTICE·THIRD_PARTY_NOTICES.md 는 레포 루트 정본의 사본(node scripts/third-party-notices.mjs 가 맞춘다)
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "DDOK Inc.", email = "contact@ddok.ai" }]
-keywords = ["axlab", "lms", "education"]
+keywords = ["axlp", "lms", "education"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
@@ -24,22 +24,22 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Topic :: Education",
 ]
-# 런타임 의존성 없음(Node 는 axlab[server] 의 nodejs-wheel-binaries). OS·아키텍처별 wheel — 태그는 hatch_build.py
+# 런타임 의존성 없음(Node 는 axlp[server] 의 nodejs-wheel-binaries). OS·아키텍처별 wheel — 태그는 hatch_build.py
 
 [project.urls]
-Homepage = "https://github.com/DDOK-AI/axlab"
-Repository = "https://github.com/DDOK-AI/axlab"
-Issues = "https://github.com/DDOK-AI/axlab/issues"
-Changelog = "https://github.com/DDOK-AI/axlab/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/DDOK-AI/axlp"
+Repository = "https://github.com/DDOK-AI/axlp"
+Issues = "https://github.com/DDOK-AI/axlp/issues"
+Changelog = "https://github.com/DDOK-AI/axlp/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling==1.32.4"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/axlab_server"]
-# 번들(src/axlab_server/bundle/)은 git 에 넣지 않는다 — scripts/build-server-bundle.mjs 가 만든 것을 담는다
-artifacts = ["src/axlab_server/bundle/**"]
+packages = ["src/axlp_server"]
+# 번들(src/axlp_server/bundle/)은 git 에 넣지 않는다 — scripts/build-server-bundle.mjs 가 만든 것을 담는다
+artifacts = ["src/axlp_server/bundle/**"]
 
 [tool.hatch.build.targets.wheel.hooks.custom]
 path = "hatch_build.py"

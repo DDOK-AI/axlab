@@ -1,4 +1,4 @@
-"""client 설정 — 서버 주소 정규화와 자리 정보(~/.axlab/client.json, 0600).
+"""client 설정 — 서버 주소 정규화와 자리 정보(~/.axlp/client.json, 0600).
 
 device 토큰은 이 파일과 터널 업그레이드의 Authorization 머리글에만 있다. 화면·로그에 찍지 않는다(repr 에서도 가린다).
 """
@@ -20,9 +20,9 @@ class ConfigError(ValueError):
 
 
 def config_path() -> Path:
-    """기본 ~/.axlab/client.json — AXLAB_HOME 으로 폴더를 바꿀 수 있다(테스트·여러 사용자)"""
-    base = os.environ.get("AXLAB_HOME")
-    return (Path(base) if base else Path.home() / ".axlab") / "client.json"
+    """기본 ~/.axlp/client.json — AXLP_HOME 으로 폴더를 바꿀 수 있다(테스트·여러 사용자)"""
+    base = os.environ.get("AXLP_HOME")
+    return (Path(base) if base else Path.home() / ".axlp") / "client.json"
 
 
 def normalize_server(raw: str) -> str:

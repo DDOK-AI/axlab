@@ -5,7 +5,7 @@
   Jupyter 는 TERM 에 커널을 스스로 정리하므로 먼저 기회를 준다.
 - 자식 환경 변수는 허용 목록만(PATH·HOME·로캘·임시 폴더 등) + `--pass-env` 로 교육생이 직접 고른 것 + 과정 .env 변수(course_env)
   + 어댑터가 정한 것 — client 의 다른 비밀이 IDE·커널로 가지 않게. 사내 인증서·프록시(SSL_CERT_FILE·HTTPS_PROXY 등)는 `--pass-env` 로만.
-- 사람별 상태: IPYTHONDIR·HISTFILE 을 사람 폴더 안(.axlab)으로(macOS 의 /etc/zshrc 는 HISTFILE 을 다시 정할 수 있다).
+- 사람별 상태: IPYTHONDIR·HISTFILE 을 사람 폴더 안(.axlp)으로(macOS 의 /etc/zshrc 는 HISTFILE 을 다시 정할 수 있다).
 - 준비 확인 뒤 IDE 트리의 수신 소켓을 본다: Unix 소켓 IDE 인데 TCP 로 듣고 있으면(사용자 설정이 덮음 등) 끄고 IdeUnavailable,
   TCP IDE(Windows)는 그 포트를 듣는 프로세스가 이 IDE 트리여야 한다(빈 포트를 남이 먼저 잡은 경우 거부).
 - 비밀(토큰·설정 파일)은 시작마다 새로 만든 0700 폴더에 두고, 끄면 지운다(client 가 SIGKILL 로 죽어도 경비가 지운다).
@@ -36,7 +36,7 @@ import psutil
 from .ide_guard import STOP_GRACE, tree_kill
 from .localproxy import LOOPBACK, IdeTarget
 
-log = logging.getLogger("axlab.client")
+log = logging.getLogger("axlp.client")
 
 _TOKEN_IN_LOG = re.compile(r"((?:token|tkn)=)[^&\s]+", re.IGNORECASE)
 START_TIMEOUT = 90.0  # 첫 실행(빌드 캐시·서버 내려받기)은 오래 걸린다
@@ -99,7 +99,7 @@ def child_env(
 
 def person_env(workdir: Path) -> dict[str, str]:
     """사람 폴더 안에 두는 IDE·셸 상태(커널·터미널이 물려받는다) — 다음 사람에게 앞사람 기록이 보이지 않게"""
-    state = workdir / ".axlab"
+    state = workdir / ".axlp"
     state.mkdir(mode=0o700, exist_ok=True)
     return {"IPYTHONDIR": str(state / "ipython"), "HISTFILE": str(state / "shell_history")}
 
@@ -191,7 +191,7 @@ class ProcessIde:
 
     async def start(self, workdir: Path, base_path: str, lab_origin: str) -> IdeTarget:
         await self.stop()
-        self.secret_dir = private_dir(f"axlab-{self.name}-")
+        self.secret_dir = private_dir(f"axlp-{self.name}-")
         try:
             cmd, target, env = self.prepare(workdir, base_path, lab_origin, self.secret_dir)
             target = dataclasses.replace(target, origin=lab_origin)
@@ -276,13 +276,13 @@ def spawn_guarded(cmd: Sequence[str], *, cwd: Path, env: Mapping[str, str], log_
     """경비(ide_guard)를 통해 cmd 를 띄운다. 경비의 stdin 파이프는 client 가 쥔다 — client 가 죽으면 닫혀 경비가 IDE 를 끈다.
     새 프로세스 그룹(POSIX 새 세션 · Windows CREATE_NEW_PROCESS_GROUP): 터미널 Ctrl+C 가 IDE 를 직접 죽이지 않고 client 가 정리한다.
     cleanup_dir: 경비가 IDE 트리를 끈 뒤 지울 비밀 폴더(client 가 SIGKILL 로 죽어 스스로 못 지울 때)."""
-    guard = [sys.executable, "-I", "-m", "axlab.client.ide_guard", *(["--cleanup", str(cleanup_dir)] if cleanup_dir else []), "--", *cmd]
+    guard = [sys.executable, "-I", "-m", "axlp.client.ide_guard", *(["--cleanup", str(cleanup_dir)] if cleanup_dir else []), "--", *cmd]
     kw: dict = {}
     if os.name == "nt":
         kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP | getattr(subprocess, "CREATE_NO_WINDOW", 0)
     else:
         kw["start_new_session"] = True
-    # -I: 경비는 작업 폴더(cwd)에 놓인 파일을 모듈로 읽지 않는다(axlab 는 같은 인터프리터의 site-packages 에서)
+    # -I: 경비는 작업 폴더(cwd)에 놓인 파일을 모듈로 읽지 않는다(axlp 는 같은 인터프리터의 site-packages 에서)
     logf = open(log_path, "ab")
     try:
         return subprocess.Popen(guard, cwd=str(cwd), env=dict(env), stdin=subprocess.PIPE, stdout=logf, stderr=subprocess.STDOUT, close_fds=True, **kw)

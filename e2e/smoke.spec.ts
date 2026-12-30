@@ -20,7 +20,7 @@ function tinyPdf(): Buffer {
     null, // 4: 내용 스트림
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ];
-  const content = 'BT /F1 36 Tf 60 180 Td (AXLAB smoke deck) Tj ET';
+  const content = 'BT /F1 36 Tf 60 180 Td (AXLP smoke deck) Tj ET';
   objs[3] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
   let out = '%PDF-1.4\n';
   const offsets: number[] = [];

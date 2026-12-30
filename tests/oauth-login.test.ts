@@ -19,9 +19,9 @@ const IDP = `http://127.0.0.1:${(idp.address() as AddressInfo).port}`;
 
 const BASE = 'http://10.0.0.5:3000';
 const tmp = withTempDb();
-process.env.AXLAB_PUBLIC_URL = BASE;
-delete process.env.AXLAB_SECRET;
-process.env.AXLAB_OIDC_PROVIDERS = JSON.stringify([
+process.env.AXLP_PUBLIC_URL = BASE;
+delete process.env.AXLP_SECRET;
+process.env.AXLP_OIDC_PROVIDERS = JSON.stringify([
   { id: 'fake', name: '가짜 공급자', type: 'oauth2', authorizationUrl: `${IDP}/authorize`, tokenUrl: `${IDP}/token`, userInfoUrl: `${IDP}/me`, clientId: 'cid', clientSecret: 'csecret' },
 ]);
 
@@ -100,10 +100,10 @@ test('명단 계정과 이메일이 같은 외부 로그인 → 연결하지 않
 });
 
 test('강사(이메일 가입, 인증 전)와 이메일이 같아도 연결하지 않는다', async () => {
-  process.env.AXLAB_ALLOW_SIGNUP = 'true';
+  process.env.AXLP_ALLOW_SIGNUP = 'true';
   const su = await getAuth()
     .api.signUpEmail({ body: { name: '강사', email: 'teacher@example.com', password: 'secret1' } })
-    .finally(() => delete process.env.AXLAB_ALLOW_SIGNUP);
+    .finally(() => delete process.env.AXLP_ALLOW_SIGNUP);
   profile = { id: 'sub-t', email: 'teacher@example.com', email_verified: true, name: '강사' };
   const res = await externalLogin();
   expect(new URL(res.headers.get('location')!, BASE).searchParams.get('error')).toBe('account_not_linked');
@@ -111,17 +111,17 @@ test('강사(이메일 가입, 인증 전)와 이메일이 같아도 연결하�
 });
 
 test('설정이 틀리면 getAuth() 가 바로 오류로 멈춘다(비밀은 담기지 않는다)', async () => {
-  const saved = process.env.AXLAB_OIDC_PROVIDERS;
-  process.env.AXLAB_OIDC_PROVIDERS = JSON.stringify([{ id: 'bad', name: 'x', type: 'oidc', clientId: 'c', clientSecret: 'TOPSECRET' }]);
-  const g = globalThis as unknown as { __axlabAuth?: unknown };
-  const cached = g.__axlabAuth;
-  g.__axlabAuth = undefined;
+  const saved = process.env.AXLP_OIDC_PROVIDERS;
+  process.env.AXLP_OIDC_PROVIDERS = JSON.stringify([{ id: 'bad', name: 'x', type: 'oidc', clientId: 'c', clientSecret: 'TOPSECRET' }]);
+  const g = globalThis as unknown as { __axlpAuth?: unknown };
+  const cached = g.__axlpAuth;
+  g.__axlpAuth = undefined;
   try {
-    expect(() => getAuth()).toThrow(/AXLAB_OIDC_PROVIDERS\[0\] \(id "bad"\)/);
+    expect(() => getAuth()).toThrow(/AXLP_OIDC_PROVIDERS\[0\] \(id "bad"\)/);
     try { getAuth(); } catch (e) { expect(String(e)).not.toContain('TOPSECRET'); }
   } finally {
-    process.env.AXLAB_OIDC_PROVIDERS = saved;
-    g.__axlabAuth = cached;
+    process.env.AXLP_OIDC_PROVIDERS = saved;
+    g.__axlpAuth = cached;
   }
 });
 

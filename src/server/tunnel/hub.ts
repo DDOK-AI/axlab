@@ -301,10 +301,10 @@ export class TunnelHub implements ConnHost {
 }
 
 // Next 번들과 server.ts 가 모듈을 따로 읽어도 같은 허브를 보도록 globalThis 에 둔다(realtime.ts 와 같은 방식)
-const g = globalThis as unknown as { __axlabTunnelHub?: TunnelHub };
+const g = globalThis as unknown as { __axlpTunnelHub?: TunnelHub };
 export function setTunnelHub(hub: TunnelHub | undefined): void {
-  g.__axlabTunnelHub = hub;
+  g.__axlpTunnelHub = hub;
 }
 export function getTunnelHub(): TunnelHub | undefined {
-  return g.__axlabTunnelHub;
+  return g.__axlpTunnelHub;
 }

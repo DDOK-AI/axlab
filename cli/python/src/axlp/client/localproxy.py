@@ -35,7 +35,7 @@ NOT_READY_PAGE = (
     '<h1 style="font-size:1.1rem">실습 환경을 준비하는 중이에요</h1><p>IDE is not running yet — 잠시 뒤 저절로 다시 열려요.</p></body></html>\n'
 ).encode()
 LOOPBACK = "127.0.0.1"
-log = logging.getLogger("axlab.client")
+log = logging.getLogger("axlp.client")
 
 NO_BODY_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "DELETE", "TRACE"})
 

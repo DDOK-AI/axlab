@@ -1,5 +1,5 @@
 // 터널을 지나는 헤더 거르기 — 허브가 유일한 관문이다.
-// 브라우저 → 교육생 PC: 홉 단위·서버 인증 정보(Authorization·프록시·x-axlab-*·전달 IP 헤더)를 빼고,
+// 브라우저 → 교육생 PC: 홉 단위·서버 인증 정보(Authorization·프록시·x-axlp-*·전달 IP 헤더)를 빼고,
 //   Cookie 에서는 서버 소유 쿠키(LMS 세션·실습 티켓 쿠키·__Host-/__Secure- 접두)를 뺀다. IDE 쿠키(_xsrf, username-* …)는 둔다.
 //   쿠키는 포트를 가리지 않으므로(LAN 모드: LMS 와 실습 출처가 같은 호스트) 이 거르기가 없으면 강사 세션 쿠키가 교육생 PC 로 간다.
 // 교육생 PC → 브라우저: 홉 단위 헤더를 빼고, Set-Cookie 는 이름 없는 것·서버 소유 이름은 버리고, 나머지는 Domain 을 지워 host-only 로,
@@ -13,8 +13,8 @@ import { STATUS_CODES } from 'node:http';
 import type { Duplex } from 'node:stream';
 import type { FrameHeaders } from './protocol';
 
-/** 실습 출처 세션 쿠키 이름 접두(Task 4 가 `axlab_lab_<labId>` 로 쓴다) — client 가 읽거나 덮어쓸 수 없다 */
-export const LAB_COOKIE_PREFIX = 'axlab_lab';
+/** 실습 출처 세션 쿠키 이름 접두(Task 4 가 `axlp_lab_<labId>` 로 쓴다) — client 가 읽거나 덮어쓸 수 없다 */
+export const LAB_COOKIE_PREFIX = 'axlp_lab';
 
 // 홉 단위 헤더(RFC 9110 §7.6.1)
 const HOP_BY_HOP = new Set(['connection', 'keep-alive', 'proxy-connection', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'http2-settings']);
@@ -22,7 +22,7 @@ const HOP_BY_HOP = new Set(['connection', 'keep-alive', 'proxy-connection', 'pro
 export const WS_HANDSHAKE: ReadonlySet<string> = new Set(['sec-websocket-key', 'sec-websocket-version', 'sec-websocket-extensions', 'sec-websocket-accept']);
 // 교육생 PC 로 넘기지 않는 요청 헤더(서버 인증·접속 정보)
 const REQUEST_DROP = new Set(['authorization', 'forwarded', 'x-real-ip', 'true-client-ip', 'x-client-ip', 'x-cluster-client-ip', 'x-original-forwarded-for']);
-const REQUEST_DROP_PREFIX = ['proxy-', 'x-axlab-', 'x-forwarded-', 'cf-'];
+const REQUEST_DROP_PREFIX = ['proxy-', 'x-axlp-', 'x-forwarded-', 'cf-'];
 // 서버 소유 쿠키 이름 접두(소문자 비교)
 const SERVER_COOKIE_PREFIX = ['better-auth.', '__secure-better-auth.', '__host-', '__secure-', LAB_COOKIE_PREFIX];
 /** client 응답에서 버리는 머리글 — 출처·사이트 전체 상태(쿠키 지우기·서비스 워커 범위·보고 끝점·대체 서비스)를 건드린다 */

@@ -3,7 +3,7 @@ import { externalLoginErrorMessage, loadProviders, publicProviders, toAuthProvid
 
 const kc = { id: 'keycloak', name: '사내 계정', type: 'oidc', discoveryUrl: 'https://sso.example.com/.well-known/openid-configuration', clientId: 'cid', clientSecret: 'S3CRET-VALUE' };
 const gh = { id: 'legacy', name: '레거시', type: 'oauth2', authorizationUrl: 'https://a.example.com/auth', tokenUrl: 'https://a.example.com/token', userInfoUrl: 'https://a.example.com/me', clientId: 'c2', clientSecret: 'S3CRET-2', scopes: ['email'] };
-const env = (v: unknown) => ({ AXLAB_OIDC_PROVIDERS: typeof v === 'string' ? v : JSON.stringify(v) });
+const env = (v: unknown) => ({ AXLP_OIDC_PROVIDERS: typeof v === 'string' ? v : JSON.stringify(v) });
 
 test('env 없음·빈 값 → 빈 배열', () => {
   expect(loadProviders({})).toEqual([]);
@@ -23,7 +23,7 @@ test('정상 2개 → 2개 설정, 로그인 화면용 목록은 id·이름만',
 });
 
 test('잘못된 JSON → 명확한 오류, 원문(비밀)은 담기지 않는다', () => {
-  expect(() => loadProviders(env('[{"id":"x","clientSecret":"TOPSECRET"'))).toThrow(/AXLAB_OIDC_PROVIDERS 가 올바른 JSON 이 아닙니다/);
+  expect(() => loadProviders(env('[{"id":"x","clientSecret":"TOPSECRET"'))).toThrow(/AXLP_OIDC_PROVIDERS 가 올바른 JSON 이 아닙니다/);
   try {
     loadProviders(env('[{"id":"x","clientSecret":"TOPSECRET"'));
   } catch (e) {
@@ -34,7 +34,7 @@ test('잘못된 JSON → 명확한 오류, 원문(비밀)은 담기지 않는다
 
 test('clientSecret 누락 항목 거부 — 항목 번호와 id 를 알려 주고 값은 담지 않는다', () => {
   const noSecret = { ...gh, clientSecret: undefined };
-  expect(() => loadProviders(env([kc, noSecret]))).toThrow('AXLAB_OIDC_PROVIDERS[1] (id "legacy"): clientSecret 이 필요합니다');
+  expect(() => loadProviders(env([kc, noSecret]))).toThrow('AXLP_OIDC_PROVIDERS[1] (id "legacy"): clientSecret 이 필요합니다');
   expect(() => loadProviders(env([{ ...kc, clientSecret: '  ' }]))).toThrow(/clientSecret/);
   try {
     loadProviders(env([{ ...kc, type: 'saml' }]));

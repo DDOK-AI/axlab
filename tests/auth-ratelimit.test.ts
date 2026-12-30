@@ -4,9 +4,9 @@ import { withTempDb } from './helpers/db';
 // Better Auth 내장 빈도 제한을 켠(운영과 같은) 인스턴스로 확인한다. IP 는 라우트와 같은 withAuthClientIp(clientIp()) 로 정한다.
 const BASE = 'http://10.0.0.5:3000';
 const tmp = withTempDb();
-process.env.AXLAB_PUBLIC_URL = BASE;
-process.env.AXLAB_ALLOW_SIGNUP = 'true';
-delete process.env.AXLAB_SECRET;
+process.env.AXLP_PUBLIC_URL = BASE;
+process.env.AXLP_ALLOW_SIGNUP = 'true';
+delete process.env.AXLP_SECRET;
 vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 const { buildAuth, withAuthClientIp, AUTH_IP_HEADER, createLearnerAccount } = await import('@/server/auth');
@@ -16,11 +16,11 @@ const auth = buildAuth({ rateLimit: true });
 
 afterEach(() => {
   markPeerHeaderSet(false);
-  delete process.env.AXLAB_TRUST_PROXY;
+  delete process.env.AXLP_TRUST_PROXY;
 });
 afterAll(() => {
-  delete process.env.AXLAB_PUBLIC_URL;
-  delete process.env.AXLAB_ALLOW_SIGNUP;
+  delete process.env.AXLP_PUBLIC_URL;
+  delete process.env.AXLP_ALLOW_SIGNUP;
   tmp.cleanup();
 });
 
@@ -34,13 +34,13 @@ function post(path: string, body: unknown, headers: Record<string, string>) {
   return auth.handler(withAuthClientIp(req));
 }
 
-test('withAuthClientIp: 클라이언트가 보낸 x-axlab-client-ip 는 버리고 clientIp() 값만 넣는다', async () => {
-  const forged = new Request(`${BASE}/x`, { method: 'POST', headers: { [AUTH_IP_HEADER]: '6.6.6.6', 'x-axlab-peer': '10.0.0.9' }, body: '{"a":1}' });
+test('withAuthClientIp: 클라이언트가 보낸 x-axlp-client-ip 는 버리고 clientIp() 값만 넣는다', async () => {
+  const forged = new Request(`${BASE}/x`, { method: 'POST', headers: { [AUTH_IP_HEADER]: '6.6.6.6', 'x-axlp-peer': '10.0.0.9' }, body: '{"a":1}' });
   const noMark = withAuthClientIp(forged);
   expect(noMark.headers.get(AUTH_IP_HEADER)).toBeNull();
   expect(await noMark.text()).toBe('{"a":1}');
   markPeerHeaderSet();
-  const r = withAuthClientIp(new Request(`${BASE}/x`, { headers: { [AUTH_IP_HEADER]: '6.6.6.6', 'x-axlab-peer': '10.0.0.9' } }));
+  const r = withAuthClientIp(new Request(`${BASE}/x`, { headers: { [AUTH_IP_HEADER]: '6.6.6.6', 'x-axlp-peer': '10.0.0.9' } }));
   expect(r.headers.get(AUTH_IP_HEADER)).toBe('10.0.0.9');
 });
 
@@ -60,40 +60,40 @@ test('withAuthClientIp: 다른 런타임의 Request(이 런타임 Request 의 �
   expect(get.body).toBeNull();
 });
 
-test('수업 시작: 서로 다른 IP(x-axlab-peer) 30명이 몇 초 안에 익명 로그인 → 모두 200', async () => {
+test('수업 시작: 서로 다른 IP(x-axlp-peer) 30명이 몇 초 안에 익명 로그인 → 모두 200', async () => {
   markPeerHeaderSet();
-  const res = await Promise.all(Array.from({ length: 30 }, (_, i) => post('/sign-in/anonymous', {}, { 'x-axlab-peer': `10.1.0.${i + 1}` })));
+  const res = await Promise.all(Array.from({ length: 30 }, (_, i) => post('/sign-in/anonymous', {}, { 'x-axlp-peer': `10.1.0.${i + 1}` })));
   expect(res.map((r) => r.status)).toEqual(Array(30).fill(200));
 });
 
 test('NAT IP 하나 뒤 교육장: 한 IP 에서 1초 안에 익명 로그인 40회 → 모두 200, 분당 120회를 넘으면 429', async () => {
   markPeerHeaderSet();
   const t0 = Date.now();
-  const res = await Promise.all(Array.from({ length: 40 }, () => post('/sign-in/anonymous', {}, { 'x-axlab-peer': '10.2.0.1' })));
+  const res = await Promise.all(Array.from({ length: 40 }, () => post('/sign-in/anonymous', {}, { 'x-axlp-peer': '10.2.0.1' })));
   expect(Date.now() - t0).toBeLessThan(1000);
   expect(res.map((r) => r.status)).toEqual(Array(40).fill(200));
   const more: number[] = [];
-  for (let i = 0; i < 81; i++) more.push((await post('/sign-in/anonymous', {}, { 'x-axlab-peer': '10.2.0.1' })).status);
+  for (let i = 0; i < 81; i++) more.push((await post('/sign-in/anonymous', {}, { 'x-axlp-peer': '10.2.0.1' })).status);
   expect(more.slice(0, 80).every((s) => s === 200)).toBe(true);
   expect(more[80]).toBe(429);
 });
 
-test('한 IP 의 비밀번호 추측(/sign-in/username)은 결국 429 — x-forwarded-for·x-axlab-client-ip 를 바꿔 보내도 피하지 못한다', async () => {
+test('한 IP 의 비밀번호 추측(/sign-in/username)은 결국 429 — x-forwarded-for·x-axlp-client-ip 를 바꿔 보내도 피하지 못한다', async () => {
   await createLearnerAccount({ username: '홍길동', name: '홍길동', password: 'secret1' });
   markPeerHeaderSet();
   const st: number[] = [];
   for (let i = 0; i < 15; i++) {
-    const r = await post('/sign-in/username', { username: '홍길동', password: 'wrong' + i }, { 'x-axlab-peer': '10.3.0.1', 'x-forwarded-for': `203.0.113.${i}`, [AUTH_IP_HEADER]: `198.51.100.${i}` });
+    const r = await post('/sign-in/username', { username: '홍길동', password: 'wrong' + i }, { 'x-axlp-peer': '10.3.0.1', 'x-forwarded-for': `203.0.113.${i}`, [AUTH_IP_HEADER]: `198.51.100.${i}` });
     st.push(r.status);
   }
   expect(st.slice(0, 10).every((s) => s === 401)).toBe(true);
   expect(st.slice(10)).toEqual(Array(5).fill(429));
   // 다른 IP 는 영향 없음
-  expect((await post('/sign-in/username', { username: '홍길동', password: 'secret1' }, { 'x-axlab-peer': '10.3.0.2' })).status).toBe(200);
+  expect((await post('/sign-in/username', { username: '홍길동', password: 'secret1' }, { 'x-axlp-peer': '10.3.0.2' })).status).toBe(200);
 });
 
-test('AXLAB_TRUST_PROXY=true: cf-connecting-ip 별로 센다(서로 다른 IP 는 각자 칸)', async () => {
-  process.env.AXLAB_TRUST_PROXY = 'true';
+test('AXLP_TRUST_PROXY=true: cf-connecting-ip 별로 센다(서로 다른 IP 는 각자 칸)', async () => {
+  process.env.AXLP_TRUST_PROXY = 'true';
   const a: number[] = [];
   for (let i = 0; i < 11; i++) a.push((await post('/sign-in/username', { username: 'nobody', password: 'x' + i }, { 'cf-connecting-ip': '192.0.2.10' })).status);
   expect(a.at(-1)).toBe(429);
@@ -109,6 +109,6 @@ test('믿을 IP 가 없으면(server.ts 아님·프록시 아님) 모두가 한 
 test('/sign-up/email 은 그대로 엄격(Better Auth 기본 10초 3회, IP 별)', async () => {
   markPeerHeaderSet();
   const st: number[] = [];
-  for (let i = 0; i < 4; i++) st.push((await post('/sign-up/email', { email: `su${i}@example.com`, password: 'secret1', name: '강사' + i }, { 'x-axlab-peer': '10.4.0.1' })).status);
+  for (let i = 0; i < 4; i++) st.push((await post('/sign-up/email', { email: `su${i}@example.com`, password: 'secret1', name: '강사' + i }, { 'x-axlp-peer': '10.4.0.1' })).status);
   expect(st).toEqual([200, 200, 200, 429]);
 });

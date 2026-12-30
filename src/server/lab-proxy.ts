@@ -13,8 +13,8 @@ import { log } from './log';
 // 실습 출처 프록시 — 교육생 IDE(터널 너머)를 LMS 와 다른 출처, 그것도 자리(lab)마다 다른 출처에서 서빙한다.
 // 왜 자리마다: 실습 화면은 교육생 노트북 출력(임의 스크립트)을 그대로 실행한다. 출처를 공유하면 강사가 A·B 를 함께 열었을 때
 // A 의 스크립트가 강사의 실습 쿠키로 B 를 읽는다. 출처가 다르면 브라우저가 서로의 응답을 읽지 못하게 막는다.
-// - 공개(AXLAB_LAB_DOMAIN): `https://<labId>.<도메인>` — 와일드카드 DNS·인증서, 요청은 본 포트로 와서 Host 로 가른다.
-// - LAN: 자리가 붙어 있고 누가 앉아 있는 동안만 포트 하나(AXLAB_LAB_PORT_RANGE, 기본 PORT+100~PORT+999) — ./lan-ports.ts.
+// - 공개(AXLP_LAB_DOMAIN): `https://<labId>.<도메인>` — 와일드카드 DNS·인증서, 요청은 본 포트로 와서 Host 로 가른다.
+// - LAN: 자리가 붙어 있고 누가 앉아 있는 동안만 포트 하나(AXLP_LAB_PORT_RANGE, 기본 PORT+100~PORT+999) — ./lan-ports.ts.
 //   착석이 끝나면 바로, 앉은 채 연결이 떨어지면 잠시(60초) 뒤 닫는다. 페어링 안 된 익명 자리는 포트를 받지 못한다.
 //   놓은 포트는 실습 쿠키 수명(12시간) 동안 다른 자리에 주지 않는다(출처별 브라우저 상태가 남으므로).
 // 실습 경로는 어느 출처에서나 /lab/<labId>/ (터널 허브의 basePath — 쿠키 Path 로 자리끼리도 나뉜다).
@@ -44,11 +44,11 @@ function deniedPage(frameAncestors: string): string {
   const targets = frameAncestors.split(' ').filter((o) => /^https?:\/\/[a-z0-9.\-:[\]]+$/i.test(o));
   if (!targets.length) return DENIED;
   const json = JSON.stringify(targets).replace(/</g, '\\u003c');
-  return DENIED.replace('</body>', `<script>for(const o of ${json})try{parent.postMessage({type:'axlab:lab-denied'},o)}catch(e){}</script></body>`);
+  return DENIED.replace('</body>', `<script>for(const o of ${json})try{parent.postMessage({type:'axlp:lab-denied'},o)}catch(e){}</script></body>`);
 }
 const NOT_FOUND = page(404, '없는 실습이에요', '주소를 확인해 주세요.');
 const OFFLINE =
-  page(503, '이 자리의 PC 가 아직 연결되지 않았어요', '교육생 PC 에서 axlab client 가 켜져 있는지 확인해 주세요. 연결되면 이 화면이 저절로 다시 열려요(5초마다 확인).').replace(
+  page(503, '이 자리의 PC 가 아직 연결되지 않았어요', '교육생 PC 에서 axlp client 가 켜져 있는지 확인해 주세요. 연결되면 이 화면이 저절로 다시 열려요(5초마다 확인).').replace(
     '<meta charset="utf-8">',
     '<meta charset="utf-8"><meta http-equiv="refresh" content="5">',
   );
@@ -194,7 +194,7 @@ export class LabProxy {
     return `${scheme}//${String(req.headers.host ?? '').toLowerCase()}`;
   }
 
-  // frame-ancestors: LMS 출처(AXLAB_PUBLIC_URL, LAN 은 실습을 연 호스트의 LMS 포트도) + 'self'. VS Code 는 노트북 출력·미리보기(웹뷰)를
+  // frame-ancestors: LMS 출처(AXLP_PUBLIC_URL, LAN 은 실습을 연 호스트의 LMS 포트도) + 'self'. VS Code 는 노트북 출력·미리보기(웹뷰)를
   // 같은 출처의 틀로 연다 — 조상 전부를 검사하므로 LMS 밖의 화면이 끼면 여전히 막힌다. 실습 출처는 자리마다 달라 다른 자리는 'self' 가 아니다.
   private frameAncestors(req: IncomingMessage): string {
     const list = new Set<string>();
@@ -392,10 +392,10 @@ export function routeLabHostsFirst(server: Server, labs: LabProxy): void {
 }
 
 // 티켓 라우트(Next 번들)와 server.ts 가 같은 프록시를 보도록 globalThis 에(허브와 같은 방식)
-const g = globalThis as unknown as { __axlabLabProxy?: LabProxy };
+const g = globalThis as unknown as { __axlpLabProxy?: LabProxy };
 export function setLabProxy(p: LabProxy | undefined): void {
-  g.__axlabLabProxy = p;
+  g.__axlpLabProxy = p;
 }
 export function getLabProxy(): LabProxy | undefined {
-  return g.__axlabLabProxy;
+  return g.__axlpLabProxy;
 }

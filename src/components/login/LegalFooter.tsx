@@ -1,4 +1,4 @@
-// 로그인·첫 설정 화면 아래(원본에 없음 — docs/design-notes.md "가입 동의·운영자 정보"): 운영자가 axlab.yaml 에 적은 공지·운영자 정보·
+// 로그인·첫 설정 화면 아래(원본에 없음 — docs/design-notes.md "가입 동의·운영자 정보"): 운영자가 axlp.yaml 에 적은 공지·운영자 정보·
 // 개인정보 보호책임자·보관 안내·약관 링크, 그리고 늘 '오픈소스 라이선스'. 카드 밖, 카드 폭에 맞춘 작은 글씨(.muted).
 import Link from 'next/link';
 import { LICENSES_PATH, type PublicLegal } from '@/lib/legal';

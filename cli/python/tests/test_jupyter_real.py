@@ -14,8 +14,8 @@ import aiohttp
 import psutil
 import pytest
 
-from axlab.client.ide_base import tree_listeners
-from axlab.client.ide_jupyter import JupyterIde, available
+from axlp.client.ide_base import tree_listeners
+from axlp.client.ide_jupyter import JupyterIde, available
 
 from .ide_helpers import alive, seat, until
 from .test_ide_proxy import read_to_end, seated
@@ -28,7 +28,7 @@ BROWSER = {"host": "lab.test:3101"}
 
 @pytest.fixture(autouse=True)
 def workspace(tmp_path, monkeypatch):
-    monkeypatch.setenv("AXLAB_WORKSPACE", str(tmp_path / "ws"))
+    monkeypatch.setenv("AXLP_WORKSPACE", str(tmp_path / "ws"))
 
 
 async def request(conn, sid, method, path, headers=None, body=b""):
@@ -132,13 +132,13 @@ async def test_real_jupyter_through_tunnel(server):
 @pytest.mark.skipif(os.name != "posix", reason="POSIX 신호")
 @pytest.mark.parametrize("sig", ["SIGINT", "SIGTERM", "SIGHUP"])
 async def test_join_process_signal_stops_real_jupyter(server, tmp_path, sig):
-    # 실제 `axlab join` 프로세스: 앉으면 Jupyter 가 뜨고, Ctrl+C·TERM·창 닫기(HUP) 어느 쪽이든 Jupyter·커널이 남지 않는다.
+    # 실제 `axlp join` 프로세스: 앉으면 Jupyter 가 뜨고, Ctrl+C·TERM·창 닫기(HUP) 어느 쪽이든 Jupyter·커널이 남지 않는다.
     # 부하가 큰 CI 에서도 흔들리지 않게: Jupyter 프로세스가 보이는 것만이 아니라 client 가 "IDE 를 띄웠어요"(준비 끝)를
     # 로그에 남길 때까지 기다린 뒤 신호를 보낸다(띄우는 도중의 신호는 시작 시간 제한까지 기다릴 수 있다). 기한도 넉넉히.
     server.seat = seat("A")
-    env = {**os.environ, "AXLAB_HOME": str(tmp_path / "home"), "AXLAB_WORKSPACE": str(tmp_path / "ws")}
+    env = {**os.environ, "AXLP_HOME": str(tmp_path / "home"), "AXLP_WORKSPACE": str(tmp_path / "ws")}
     proc = await asyncio.create_subprocess_exec(
-        sys.executable, "-c", "import sys; from axlab.cli import main; sys.exit(main())", "join", server.url, "--no-browser",
+        sys.executable, "-c", "import sys; from axlp.cli import main; sys.exit(main())", "join", server.url, "--no-browser",
         env=env, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
     )
     log_lines: list[str] = []
@@ -222,7 +222,7 @@ async def test_next_person_cannot_see_previous_ipython_history(server, tmp_path,
         probe = "hits = list(get_ipython().history_manager.search('*' + 'marker_A_' + 'secret_123' + '*'))\nprint(len(hits))"
         out = await kernel_run(conn, base, 20, probe)
         assert out.strip() == "0", out
-    assert (a_dir / ".axlab" / "ipython" / "profile_default" / "history.sqlite").exists()
+    assert (a_dir / ".axlp" / "ipython" / "profile_default" / "history.sqlite").exists()
 
 
 def _kernel(root, name):
@@ -239,7 +239,7 @@ async def test_real_jupyter_hides_host_user_kernels(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(home))
     wd = tmp_path / "w"
     wd.mkdir()
-    _kernel(wd / ".axlab" / "jupyter", "my-kernel")  # 그 사람이 `ipykernel install --user` 로 만든 커널
+    _kernel(wd / ".axlp" / "jupyter", "my-kernel")  # 그 사람이 `ipykernel install --user` 로 만든 커널
     ide = JupyterIde()
     try:
         t = await ide.start(wd, "/lab/x/", ORIGIN)
@@ -254,8 +254,8 @@ async def test_real_jupyter_hides_host_user_kernels(tmp_path, monkeypatch):
 
 
 async def test_real_jupyter_course_kernel_is_default_and_new_kernels_get_current_env(tmp_path):
-    # 과정 커널(axlab-course)이 있으면 기본 커널. 떠 있는 Jupyter 를 다시 띄우지 않아도 spec 을 다시 쓰면 새 커널은 새 env 를 받는다.
-    from axlab.client.ide_jupyter import COURSE_KERNEL, write_course_kernel
+    # 과정 커널(axlp-course)이 있으면 기본 커널. 떠 있는 Jupyter 를 다시 띄우지 않아도 spec 을 다시 쓰면 새 커널은 새 env 를 받는다.
+    from axlp.client.ide_jupyter import COURSE_KERNEL, write_course_kernel
 
     wd = tmp_path / "w"
     wd.mkdir()
@@ -298,7 +298,7 @@ async def test_real_jupyter_course_kernel_is_default_and_new_kernels_get_current
 
 async def test_real_jupyter_course_venv_hides_default_python3(tmp_path):
     # 과정 venv 를 쓰는 과정이면 기본 python3(패키지 없는 client 환경)를 숨기고 '과정 환경'만 — 묶음 없음이면 그대로(QA 2026-11-02)
-    from axlab.client.ide_jupyter import COURSE_KERNEL, write_course_kernel
+    from axlp.client.ide_jupyter import COURSE_KERNEL, write_course_kernel
 
     async def specs_for(course_venv: bool) -> dict:
         wd = tmp_path / ("venv" if course_venv else "none")

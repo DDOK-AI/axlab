@@ -9,7 +9,7 @@
   표준 출처로 바꿔 넘긴다 — LAN 에서 브라우저가 다른 IP 로 열어도 맞게).
 - `--config <비밀 폴더>/config.yaml`(빈 설정 `{}` — 주석만 있으면 code-server 4.151 이 "input is empty" 로 끝난다) — 사용자의 ~/.config/code-server/config.yaml 이 bind-addr·auth·cert 를 더하지 못한다.
   그래도 뜬 뒤 IDE 트리에 TCP 수신 소켓이 있으면 끄고 멈춘다(ide_base, 실패 시 닫힘).
-- 설정·최근 폴더·확장은 사람 폴더 안(.axlab/code-server) — 다음 사람에게 앞사람 기록·확장이 보이지 않게.
+- 설정·최근 폴더·확장은 사람 폴더 안(.axlp/code-server) — 다음 사람에게 앞사람 기록·확장이 보이지 않게.
 - 이 PC 에서 실제 code-server 로는 시험하지 못했다(가짜 서버로만) — 보고서 참고.
 - 과정 venv 는 VS Code 와 같은 `.vscode/settings.json`(`python.defaultInterpreterPath`)으로 — ide_vscode.set_interpreter, SeatIde 가 쓴다.
 """
@@ -33,7 +33,7 @@ def codeserver_binary() -> str | None:
 
 
 def codeserver_command(binary: str, socket_path: Path, workdir: Path, config: Path) -> list[str]:
-    state = workdir / ".axlab" / "code-server"
+    state = workdir / ".axlp" / "code-server"
     return [
         binary,
         "--config",
@@ -68,7 +68,7 @@ class CodeServerIde(ProcessIde):
             raise IdeUnavailable(UNAVAILABLE)
         sock = secret_dir / "ide.sock"
         target = IdeTarget(socket=str(sock), headers={"Host": urlsplit(lab_origin).netloc}, strip_prefix=base_path)
-        config = write_secret(secret_dir / "config.yaml", "# axlab client 가 만든 빈 설정 — 옵션은 명령줄로만\n{}\n")
+        config = write_secret(secret_dir / "config.yaml", "# axlp client 가 만든 빈 설정 — 옵션은 명령줄로만\n{}\n")
         return codeserver_command(binary, sock, workdir, config), target, {}
 
     def ready_path(self, base_path: str) -> str:

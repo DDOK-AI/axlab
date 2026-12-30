@@ -28,7 +28,7 @@ const SettingsView = (await import('@/components/course/settings/SettingsView'))
 const FeaturesSection = (await import('@/components/course/settings/FeaturesSection')).default;
 
 const now = new Date();
-getDb().insert(schema.users).values({ id: 't1', name: '김강사', email: 't1@axlab.invalid', createdAt: now, updatedAt: now, accountKind: 'instructor', isAnonymous: false }).run();
+getDb().insert(schema.users).values({ id: 't1', name: '김강사', email: 't1@axlp.invalid', createdAt: now, updatedAt: now, accountKind: 'instructor', isAnonymous: false }).run();
 current = { userId: 't1', name: 't1', kind: 'account' };
 
 const req = (path: string, method = 'GET', body?: unknown) =>

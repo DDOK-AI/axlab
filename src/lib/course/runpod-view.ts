@@ -352,10 +352,10 @@ export function deliveryText(d0: RpDeliveryDto, draftPersistence?: RunpodPersist
   }
   if (d.reason === 's3_unreadable') return { tone: 'warn', text: 'S3 비밀 키를 읽을 수 없어 실습 자료·pyproject 를 보내지 못해요. S3 비밀 키를 다시 저장해 주세요' };
   if (d.mode === 's3') return { tone: 'ok', text: '실습 자료·pyproject 는 S3 저장소에 올려 서명된 주소로 파드에 보내요' };
-  if (d.mode === 'public') return { tone: 'ok', text: '실습 자료·pyproject 는 이 서버의 공개 주소(AXLAB_PUBLIC_URL)에서 파드가 받아 가요 (파드 전용 서명 주소, 7일)' };
+  if (d.mode === 'public') return { tone: 'ok', text: '실습 자료·pyproject 는 이 서버의 공개 주소(AXLP_PUBLIC_URL)에서 파드가 받아 가요 (파드 전용 서명 주소, 7일)' };
   const why = d.reason === 'public_url_not_https' ? '서버 공개 주소가 https 가 아니라서'
     : d.reason === 'public_url_private' ? '서버 공개 주소가 내부 주소라서'
-      : 'S3 보존이 아니고 서버 공개 주소(AXLAB_PUBLIC_URL)도 없어서';
+      : 'S3 보존이 아니고 서버 공개 주소(AXLP_PUBLIC_URL)도 없어서';
   return { tone: 'warn', text: why + ' 실습 자료·pyproject 를 파드에 보낼 수 없어요. 환경 변수만 전달돼요 — S3 보존을 쓰거나 https 공개 주소를 정해 주세요' };
 }
 

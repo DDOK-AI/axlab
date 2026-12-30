@@ -1,10 +1,10 @@
-"""`axlab server`(그리고 server extra 가 있을 때 명령 없는 `axlab`) — 강사 PC 에서 AXLAB 서버를 띄운다.
+"""`axlp server`(그리고 server extra 가 있을 때 명령 없는 `axlp`) — 강사 PC 에서 AXLP 서버를 띄운다.
 
-강사 한 줄: `uvx --python ">=3.11,<3.15" "axlab[server]==<버전>"`. server extra 가 고정 버전의 두 패키지를 함께 설치한다:
+강사 한 줄: `uvx --python ">=3.11,<3.15" "axlp[server]==<버전>"`. server extra 가 고정 버전의 두 패키지를 함께 설치한다:
 - `nodejs-wheel-binaries` — Node 런타임(시스템 Node 와 무관, 서버 package.json engines 와 같은 주 버전)
-- `axlab-server` — OS·아키텍처별 서버 번들(Next standalone + 컴파일된 server.mjs + 마이그레이션, scripts/build-server-bundle.mjs)
+- `axlp-server` — OS·아키텍처별 서버 번들(Next standalone + 컴파일된 server.mjs + 마이그레이션, scripts/build-server-bundle.mjs)
 
-데이터는 `~/axlab-data`(AXLAB_DATA_DIR · --data-dir 로 변경), 바인드 0.0.0.0:3000(HOST·PORT · --host·--port). 시작 배너에
+데이터는 `~/axlp-data`(AXLP_DATA_DIR · --data-dir 로 변경), 바인드 0.0.0.0:3000(HOST·PORT · --host·--port). 시작 배너에
 LAN 주소·첫 설정 코드·수강생 한 줄 명령이 나온다(server.ts).
 """
 
@@ -24,7 +24,7 @@ DEFAULT_HOST = "0.0.0.0"
 
 def available() -> bool:
     """server extra(서버 번들 + Node 런타임)가 설치돼 있나"""
-    return importlib.util.find_spec("axlab_server") is not None and importlib.util.find_spec("nodejs_wheel") is not None
+    return importlib.util.find_spec("axlp_server") is not None and importlib.util.find_spec("nodejs_wheel") is not None
 
 
 def node_executable() -> Path:
@@ -36,9 +36,9 @@ def node_executable() -> Path:
 
 
 def bundle_dir() -> Path:
-    import axlab_server
+    import axlp_server
 
-    return axlab_server.bundle_dir()
+    return axlp_server.bundle_dir()
 
 
 def server_env(
@@ -52,8 +52,8 @@ def server_env(
     env = dict(base)
     env["NODE_ENV"] = "production"
     env.setdefault("NEXT_TELEMETRY_DISABLED", "1")
-    data = data_dir or env.get("AXLAB_DATA_DIR") or (Path.home() / "axlab-data")
-    env["AXLAB_DATA_DIR"] = str(Path(data).expanduser().resolve())
+    data = data_dir or env.get("AXLP_DATA_DIR") or (Path.home() / "axlp-data")
+    env["AXLP_DATA_DIR"] = str(Path(data).expanduser().resolve())
     env["PORT"] = str(port) if port else (env.get("PORT") or str(DEFAULT_PORT))
     env["HOST"] = host or env.get("HOST") or DEFAULT_HOST
     return env
@@ -103,19 +103,19 @@ def run(
     env = server_env(os.environ if base_env is None else base_env, data_dir=data_dir, port=port, host=host)
     entry = bundle_dir() / "server.mjs"
     if not entry.is_file():
-        print(f"서버 번들이 없어요({entry}). axlab-server 를 다시 설치하세요.", file=sys.stderr)
+        print(f"서버 번들이 없어요({entry}). axlp-server 를 다시 설치하세요.", file=sys.stderr)
         return 1
     node = node_executable()
     if not node.is_file():
         print(
             f"Node 런타임을 찾지 못했어요({node}). nodejs-wheel-binaries 가 이 OS·아키텍처를 지원하는지 확인하고 "
-            f'강사 한 줄(uvx --python ">=3.11,<3.15" "axlab[server]==<버전>")을 다시 실행하세요.',
+            f'강사 한 줄(uvx --python ">=3.11,<3.15" "axlp[server]==<버전>")을 다시 실행하세요.',
             file=sys.stderr,
         )
         return 1
-    prepare_data_dir(Path(env["AXLAB_DATA_DIR"]))
+    prepare_data_dir(Path(env["AXLP_DATA_DIR"]))
     argv = [str(node), str(entry)]
-    print(f"AXLAB 서버를 시작해요 — 데이터 폴더 {env['AXLAB_DATA_DIR']}", flush=True)
+    print(f"AXLP 서버를 시작해요 — 데이터 폴더 {env['AXLP_DATA_DIR']}", flush=True)
     if exec_ and os.name == "posix":
         # 이 프로세스를 Node 로 바꾼다 — Ctrl+C·종료 신호가 서버에 바로 간다(서버가 터널·소켓을 닫고 끝남)
         os.execve(argv[0], argv, env)

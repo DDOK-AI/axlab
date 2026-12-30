@@ -1,4 +1,4 @@
-// 감사 기록(누가·언제·무엇을) — 쓰기 전용 저장소. 고치거나 지우는 API 는 없고, 보관 기간(axlab.yaml audit.retention_days)이 지난 것만 pruneAudit 가 지운다.
+// 감사 기록(누가·언제·무엇을) — 쓰기 전용 저장소. 고치거나 지우는 API 는 없고, 보관 기간(axlp.yaml audit.retention_days)이 지난 것만 pruneAudit 가 지운다.
 // - recordAudit: 던지지 않는다(기록 실패가 본 기능을 막지 않게 — 실패는 로그로). summary·meta 는 redact 를 지난다.
 // - listAudit: course 범위 = 그 과정의 강사만, server 범위 = 서버 관리자(users.isOwner)만. 아니면 403.
 //   server 범위는 과정에 속하지 않는 일(courseId 없음 — 로그인·첫 설정·강사 가입 등)이다.

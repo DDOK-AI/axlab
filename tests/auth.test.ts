@@ -9,8 +9,8 @@ vi.mock('next/headers', () => ({
 
 const BASE = 'http://10.0.0.5:3000';
 const tmp = withTempDb();
-process.env.AXLAB_PUBLIC_URL = BASE;
-delete process.env.AXLAB_SECRET;
+process.env.AXLP_PUBLIC_URL = BASE;
+delete process.env.AXLP_SECRET;
 
 const { getAuth } = await import('@/server/auth');
 const { getViewerOrNull, requireViewerWithUiRole } = await import('@/server/viewer');
@@ -47,17 +47,17 @@ async function call(path: string, body?: unknown): Promise<Response> {
   return res;
 }
 
-// 이메일 강사 가입은 AXLAB_ALLOW_SIGNUP=true 일 때만(첫 강사는 /setup)
+// 이메일 강사 가입은 AXLP_ALLOW_SIGNUP=true 일 때만(첫 강사는 /setup)
 async function withSignupAllowed<T>(fn: () => Promise<T>): Promise<T> {
-  process.env.AXLAB_ALLOW_SIGNUP = 'true';
+  process.env.AXLP_ALLOW_SIGNUP = 'true';
   try {
     return await fn();
   } finally {
-    delete process.env.AXLAB_ALLOW_SIGNUP;
+    delete process.env.AXLP_ALLOW_SIGNUP;
   }
 }
 
-test('강사 가입은 AXLAB_ALLOW_SIGNUP=true 일 때만 — 강사가 아직 없어도 닫혀 있다(첫 강사는 /setup)', async () => {
+test('강사 가입은 AXLP_ALLOW_SIGNUP=true 일 때만 — 강사가 아직 없어도 닫혀 있다(첫 강사는 /setup)', async () => {
   const { isSignupOpen } = await import('@/server/auth');
   jar.clear();
   expect(isSignupOpen()).toBe(false);
@@ -76,7 +76,7 @@ test('강사: 이메일 가입 → 이메일 로그인, 세션 이름 일치, �
   expect((await requireViewerWithUiRole()).uiRole).toBe('staff');
 });
 
-test('강사가 이미 있으면 가입은 닫힌다(403), AXLAB_ALLOW_SIGNUP=true 면 열린다', async () => {
+test('강사가 이미 있으면 가입은 닫힌다(403), AXLP_ALLOW_SIGNUP=true 면 열린다', async () => {
   const { isSignupOpen } = await import('@/server/auth');
   expect(isSignupOpen()).toBe(false);
   jar.clear();
@@ -115,13 +115,13 @@ test('강사 가입 비밀번호는 MIN_PW(6) 이상', async () => {
 test('수강생: 서버 admin.createUser(한글 username) → username 로그인, 6자 미만 거부', async () => {
   const auth = getAuth();
   const created = await auth.api.createUser({
-    body: { email: 'learner-1@axlab.invalid', password: 'abc123', name: '홍길동', data: { username: '홍길동' } },
+    body: { email: 'learner-1@axlp.invalid', password: 'abc123', name: '홍길동', data: { username: '홍길동' } },
   });
   expect(created.user.name).toBe('홍길동');
 
   await expect(
     auth.api.createUser({
-      body: { email: 'learner-2@axlab.invalid', password: 'abc12', name: '김짧음', data: { username: '김짧음' } },
+      body: { email: 'learner-2@axlp.invalid', password: 'abc12', name: '김짧음', data: { username: '김짧음' } },
     }),
   ).rejects.toThrow();
 
@@ -149,7 +149,7 @@ test('createLearnerAccount: 이메일 없이 한글 실명 계정, 공백 trim·
 test('HTTP 로는 admin 엔드포인트를 쓸 수 없다', async () => {
   jar.clear();
   await call('/sign-in/email', { email: 'kim@example.com', password: 'secret1' });
-  const res = await call('/admin/create-user', { email: 'x@axlab.invalid', password: 'abc123', name: 'x' });
+  const res = await call('/admin/create-user', { email: 'x@axlp.invalid', password: 'abc123', name: 'x' });
   expect(res.status).toBe(404);
   expect((await call('/admin/list-users')).status).toBe(404);
 });
@@ -218,7 +218,7 @@ test('세션 쿠키: http 공개 주소면 Secure 아님', async () => {
   expect(sc).not.toMatch(/__Secure-/);
 });
 
-test('AXLAB_SECRET 이 없으면 데이터 폴더에 0600 으로 한 번 만들어 재사용한다', async () => {
+test('AXLP_SECRET 이 없으면 데이터 폴더에 0600 으로 한 번 만들어 재사용한다', async () => {
   const { statSync, readFileSync } = await import('node:fs');
   const { join } = await import('node:path');
   const { resolveSecret } = await import('@/server/auth');

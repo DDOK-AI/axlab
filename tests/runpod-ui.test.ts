@@ -58,7 +58,7 @@ describe('설정 초안·필수 칸 안내', () => {
     expect(rpDraftProblems(s3, SETTINGS).s3).toBe('S3 보존은 주소·버킷·접근 키·비밀 키를 모두 적어 주세요');
     const filled = { ...s3, s3: { ...s3.s3, endpoint: 'https://s3.example.com', bucket: 'b-1', accessKeyId: 'AK1' } };
     expect(rpDraftProblems(filled, SETTINGS).s3).toBeDefined();
-    const withSecret = { ...SETTINGS, persistence: 's3' as const, s3: { endpoint: 'https://s3.example.com', bucket: 'b-1', region: 'us-east-1', accessKeyId: 'AK1', prefix: 'axlab', hasSecret: true, secretLast4: 'wxyz', unreadable: false } };
+    const withSecret = { ...SETTINGS, persistence: 's3' as const, s3: { endpoint: 'https://s3.example.com', bucket: 'b-1', region: 'us-east-1', accessKeyId: 'AK1', prefix: 'axlp', hasSecret: true, secretLast4: 'wxyz', unreadable: false } };
     expect(rpDraftProblems(filled, withSecret)).toEqual({});
     // 풀 수 없는 비밀 키는 다시 적어야 한다
     expect(rpDraftProblems(filled, { ...withSecret, s3: { ...withSecret.s3, unreadable: true } }).s3).toBeDefined();
@@ -292,12 +292,12 @@ describe('리뷰 Task 5 1차', () => {
   test('S3 연결 시험은 화면의 저장하지 않은 칸으로(비밀 키 비우면 빼고)', async () => {
     reply = () => Response.json({ result: { ok: true } });
     const store = make();
-    store.setState({ rp: { status: 'ready', saved: SETTINGS, draft: { ...rpDraftOf(SETTINGS), persistence: 's3', s3: { endpoint: 'https://e.example.com', bucket: 'bk', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: '', prefix: 'axlab' } }, err: '', saving: false } });
+    store.setState({ rp: { status: 'ready', saved: SETTINGS, draft: { ...rpDraftOf(SETTINGS), persistence: 's3', s3: { endpoint: 'https://e.example.com', bucket: 'bk', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: '', prefix: 'axlp' } }, err: '', saving: false } });
     await store.getState().rpTestS3();
-    expect(calls[0]).toMatchObject({ method: 'POST', url: '/api/courses/c1/runpod/s3-test', body: { s3: { endpoint: 'https://e.example.com', bucket: 'bk', region: 'us-east-1', accessKeyId: 'AK', prefix: 'axlab' } } });
+    expect(calls[0]).toMatchObject({ method: 'POST', url: '/api/courses/c1/runpod/s3-test', body: { s3: { endpoint: 'https://e.example.com', bucket: 'bk', region: 'us-east-1', accessKeyId: 'AK', prefix: 'axlp' } } });
     expect((calls[0].body as { s3: Record<string, string> }).s3).not.toHaveProperty('secretAccessKey');
     expect(store.getState().rpS3Test.status).toBe('ok');
-    store.getState().rpSetDraft({ s3: { endpoint: 'https://f.example.com', bucket: 'bk', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: '', prefix: 'axlab' } });
+    store.getState().rpSetDraft({ s3: { endpoint: 'https://f.example.com', bucket: 'bk', region: 'us-east-1', accessKeyId: 'AK', secretAccessKey: '', prefix: 'axlp' } });
     expect(store.getState().rpS3Test.status).toBe('idle');
   });
 
@@ -351,7 +351,7 @@ describe('최종 리뷰 — 남은 RunPod 자원이 늘 보이고 끌 수 있게
     expect(html).toContain('과정에서 빠진 교육생');
     expect(html).toContain('저장된 RunPod 관리 키를 읽을 수 없어');
     // 볼륨만 남아도 띠(모두 정지 버튼은 없음)
-    store.setState({ rpPods: { status: 'ready', busy: false, data: podsDto({ orphanVolumes: [{ volumeId: 'v9', name: 'axlab-x-vol-1', dataCenterId: 'EU-RO-1', sizeGb: 5, courseId: 'c1', courseName: '과정', userId: null, userName: null, firstSeenAt: 1, lastSeenAt: 1 }] }) as never } });
+    store.setState({ rpPods: { status: 'ready', busy: false, data: podsDto({ orphanVolumes: [{ volumeId: 'v9', name: 'axlp-x-vol-1', dataCenterId: 'EU-RO-1', sizeGb: 5, courseId: 'c1', courseName: '과정', userId: null, userName: null, firstSeenAt: 1, lastSeenAt: 1 }] }) as never } });
     const only = render(store, createElement(SeatsView));
     expect(only).toContain('기록에 없는 볼륨');
     expect(only).not.toContain('>모두 정지</button>');

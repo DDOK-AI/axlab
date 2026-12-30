@@ -10,8 +10,8 @@ let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | n
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
 
 const tmp = withTempDb();
-process.env.AXLAB_ALLOW_SIGNUP = 'true';
-delete process.env.AXLAB_SECRET;
+process.env.AXLP_ALLOW_SIGNUP = 'true';
+delete process.env.AXLP_SECRET;
 
 const { getAuth } = await import('@/server/auth');
 const { getDb } = await import('@/server/db');
@@ -68,7 +68,7 @@ beforeAll(async () => {
   attachSocket(http, { inkLimiter, liveLimiter });
   await new Promise<void>((r) => http.listen(0, '127.0.0.1', r));
   url = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
-  process.env.AXLAB_PUBLIC_URL = url;
+  process.env.AXLP_PUBLIC_URL = url;
   current = { userId: t1.id, name: 't1', kind: 'account' };
   const up = await slidesRoute.POST(await multipartRequest(`${url}/api/courses/${courseA}/slides`, 'deck.pdf', PDF), { params: Promise.resolve({ id: courseA }) });
   expect(up.status).toBe(201);
@@ -78,8 +78,8 @@ afterAll(async () => {
   for (const s of open) s.disconnect();
   http.closeAllConnections();
   await new Promise((r) => http.close(r));
-  delete process.env.AXLAB_ALLOW_SIGNUP;
-  delete process.env.AXLAB_PUBLIC_URL;
+  delete process.env.AXLP_ALLOW_SIGNUP;
+  delete process.env.AXLP_PUBLIC_URL;
   tmp.cleanup();
 });
 

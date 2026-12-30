@@ -1,4 +1,4 @@
-"""AXLAB 서버 번들 — `axlab server`(axlab[server])가 Node 로 bundle/server.mjs 를 실행한다."""
+"""AXLP 서버 번들 — `axlp server`(axlp[server])가 Node 로 bundle/server.mjs 를 실행한다."""
 
 from __future__ import annotations
 

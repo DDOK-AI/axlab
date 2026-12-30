@@ -2,7 +2,7 @@
 // - 저장·전송 모양은 그대로: 색은 '#RRGGBB'(서버 COLOR_RE), 굵기는 획의 size 배율(서버 0.1..10) — 새 칸 없음.
 // - 슬라이더 값은 "폭 1000px 쪽에서의 px"(정규화 단위): 펜 1–24, 형광펜 8–48. size = px / 기본 굵기(PEN_WIDTH·HL_WIDTH).
 // - 텍스트는 크기 S·M·L·XL(글자 크기 배율).
-// - 기억: 사람마다(서버 사용자 id) 한 열쇠 — 'axlab.inkstyle.<id>' = { pen, hl, text, recent }. 저장소가 막혀도(사생활 보호 창) 지금 화면은 된다.
+// - 기억: 사람마다(서버 사용자 id) 한 열쇠 — 'axlp.inkstyle.<id>' = { pen, hl, text, recent }. 저장소가 막혀도(사생활 보호 창) 지금 화면은 된다.
 import { HL_WIDTH, PEN_WIDTH, type InkTool } from './strokes';
 
 export type InkStyleKey = 'pen' | 'hl' | 'text';
@@ -108,7 +108,7 @@ export function parseInkStyles(raw: string | null): InkStyles {
   return { pen: one('pen'), hl: one('hl'), text: one('text'), recent };
 }
 
-export const inkStyleStorageKey = (userId: string): string => 'axlab.inkstyle.' + (userId || 'anon');
+export const inkStyleStorageKey = (userId: string): string => 'axlp.inkstyle.' + (userId || 'anon');
 
 /** 이 브라우저에서 읽기(막히면 기본값). */
 export function loadInkStyles(userId: string): InkStyles {

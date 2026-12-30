@@ -17,8 +17,8 @@ const tmp = withTempDb();
 afterAll(() => tmp.cleanup());
 beforeEach(() => notify.mockClear());
 afterEach(() => {
-  delete process.env.AXLAB_COURSE_QUOTA_MB;
-  delete process.env.AXLAB_MAX_UPLOAD_MB;
+  delete process.env.AXLP_COURSE_QUOTA_MB;
+  delete process.env.AXLP_MAX_UPLOAD_MB;
 });
 
 const { getDb } = await import('@/server/db');
@@ -34,7 +34,7 @@ const { and, eq } = await import('drizzle-orm');
 
 function addUser(id: string, accountKind: 'instructor' | 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 addUser('t1', 'instructor');
 addUser('a1', 'learner');
@@ -88,10 +88,10 @@ test('여러 파일 → materials.tar.gz: 정렬된 경로·내용 일치, sha25
   expect(res.status).toBe(200);
   expect(res.headers.get('content-type')).toBe('application/gzip');
   expect(res.headers.get('content-disposition')).toContain('materials.tar.gz');
-  expect(res.headers.get('x-axlab-materials-version')).toBe('1');
+  expect(res.headers.get('x-axlp-materials-version')).toBe('1');
   const buf = Buffer.from(await res.clone().arrayBuffer());
   expect(createHash('sha256').update(buf).digest('hex')).toBe(up.body.materials!.sha256);
-  expect(res.headers.get('x-axlab-materials-sha256')).toBe(up.body.materials!.sha256);
+  expect(res.headers.get('x-axlp-materials-sha256')).toBe(up.body.materials!.sha256);
   expect(buf.length).toBe(up.body.materials!.size);
   expect(await contents(res)).toEqual([['a.csv', 'x,y\n1,2\n'], ['b.py', 'print("b")\n'], ['데이터.txt', '가나다']]);
   expect(M.currentMaterials(cid)).toMatchObject({ version: 1, fileCount: 3, sha256: up.body.materials!.sha256 });
@@ -227,7 +227,7 @@ test('자리 토큰 내려받기: 토큰 없음·틀림 401, 착석 없음 403, 
   const up = await upload(cid, [['a.txt', 'A']]);
   const res = await get(dev.token, cid);
   expect(res.status).toBe(200);
-  expect(res.headers.get('x-axlab-materials-version')).toBe('1');
+  expect(res.headers.get('x-axlp-materials-version')).toBe('1');
   const buf = Buffer.from(await res.arrayBuffer());
   expect(createHash('sha256').update(buf).digest('hex')).toBe(up.body.materials!.sha256);
   expect((await get(dev.token)).status).toBe(200); // course 를 안 주면 앉은 과정
@@ -238,7 +238,7 @@ test('자리 토큰 내려받기: 토큰 없음·틀림 401, 착석 없음 403, 
 
 test('저장 공간: tar.gz 크기를 과정 한도에 센다(바꿀 때는 이전 묶음 빼고) — 넘으면 413, 남는 것 없음', async () => {
   const cid = setup();
-  process.env.AXLAB_COURSE_QUOTA_MB = String(4 / 1024); // 4 KB
+  process.env.AXLP_COURSE_QUOTA_MB = String(4 / 1024); // 4 KB
   const rnd = (n: number) => new Uint8Array(randomBytes(n)); // 압축되지 않게
   const up = await upload(cid, [['a.bin', rnd(2500)]]);
   expect(up.status).toBe(201);
@@ -256,9 +256,9 @@ test('저장 공간: tar.gz 크기를 과정 한도에 센다(바꿀 때는 이�
   expect(stagingLeft()).toEqual([]);
 });
 
-test('업로드 합계 상한(AXLAB_MAX_UPLOAD_MB)을 넘으면 413, 파일 없는 요청은 400', async () => {
+test('업로드 합계 상한(AXLP_MAX_UPLOAD_MB)을 넘으면 413, 파일 없는 요청은 400', async () => {
   const cid = setup();
-  process.env.AXLAB_MAX_UPLOAD_MB = String(1 / 1024); // 1 KB
+  process.env.AXLP_MAX_UPLOAD_MB = String(1 / 1024); // 1 KB
   const r = await upload(cid, [['a.bin', new Uint8Array(600)], ['b.bin', new Uint8Array(600)]]);
   expect([r.status, r.body.error]).toEqual([413, 'File too large']);
   expect(stagingLeft()).toEqual([]);
@@ -330,7 +330,7 @@ test('파일 5,000개 상한은 파일만 센다(폴더 항목은 빼고), 문�
 
 test('저장 공간 사전 확인: 남은 공간보다 큰 업로드·머리글 합계가 남은 공간보다 큰 zip 은 풀지 않고 413', async () => {
   const cid = setup();
-  process.env.AXLAB_COURSE_QUOTA_MB = String(4 / 1024); // 4 KB
+  process.env.AXLP_COURSE_QUOTA_MB = String(4 / 1024); // 4 KB
   const r1 = await upload(cid, [['a.txt', 'a'.repeat(5000)]]);
   expect([r1.status, r1.body.error]).toEqual([413, 'Storage quota exceeded']);
   // zip 자체는 작지만(압축) 풀면 남은 공간을 넘는다

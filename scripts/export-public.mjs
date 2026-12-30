@@ -7,9 +7,9 @@
 // 1. <ref>(기본 HEAD)의 커밋된 파일 목록(git ls-tree — 작업 폴더의 고치다 만 파일은 담지 않는다)
 // 2. `.publicignore`(gitignore 모양)에 걸리는 경로를 뺀다
 // 3. 텍스트 파일 안의 내부 구간을 지운다 — 한 줄짜리 표시 사이(표시 줄 포함):
-//      <!-- axlab-internal:begin -->  …  <!-- axlab-internal:end -->      (Markdown·HTML)
-//      # axlab-internal:begin  …  # axlab-internal:end                   (YAML·셸·Dockerfile·.env)
-//      // axlab-internal:begin  …  // axlab-internal:end                 (JS·TS)
+//      <!-- axlp-internal:begin -->  …  <!-- axlp-internal:end -->      (Markdown·HTML)
+//      # axlp-internal:begin  …  # axlp-internal:end                   (YAML·셸·Dockerfile·.env)
+//      // axlp-internal:begin  …  // axlp-internal:end                 (JS·TS)
 // 4. 유출 검사(사내 주소·호스트 이름·홈 경로·토큰 모양…) — 하나라도 걸리면 아무것도 쓰지 않고 종료 코드 1.
 //    의도한 예외는 `.publicleak-allow`(줄마다 `<경로 glob> <규칙 id>`).
 // 5. 깨끗하면 대상 폴더(없거나 비어 있어야 함)에 쓴다. 공개 저장소는 이 폴더에서 새 기록으로 `git init` 한다.
@@ -44,8 +44,8 @@ export const LEAK_RULES = [
 // 파일 이름 규칙(내용과 별개)
 export const PATH_RULES = [{ id: 'pem-file', re: /\.(pem|key|p12|pfx)$/i, why: '인증서·키 파일' }];
 
-const BEGIN = /^\s*(?:<!--|#|\/\/)\s*axlab-internal:begin\s*(?:-->)?\s*$/;
-const END = /^\s*(?:<!--|#|\/\/)\s*axlab-internal:end\s*(?:-->)?\s*$/;
+const BEGIN = /^\s*(?:<!--|#|\/\/)\s*axlp-internal:begin\s*(?:-->)?\s*$/;
+const END = /^\s*(?:<!--|#|\/\/)\s*axlp-internal:end\s*(?:-->)?\s*$/;
 
 // ── gitignore 모양 패턴 ──────────────────────────────────────────────────────
 // 지원: 주석 `#`, 빈 줄, 부정 `!`, 맨 앞 `/`(루트 고정), 끝 `/`(폴더만), `*`·`?`·`**`·`[…]`.
@@ -123,26 +123,26 @@ export function isIgnored(path, rules) {
 
 // ── 내부 구간 지우기 ─────────────────────────────────────────────────────────
 export function stripInternal(text, path = '?') {
-  if (!text.includes('axlab-internal:')) return { text, sections: 0 };
+  if (!text.includes('axlp-internal:')) return { text, sections: 0 };
   const lines = text.split('\n');
   const out = [];
   let inside = 0;
   let sections = 0;
   lines.forEach((line, i) => {
     if (BEGIN.test(line)) {
-      if (inside) throw new Error(`${path}:${i + 1}: axlab-internal:begin 이 겹쳤어요`);
+      if (inside) throw new Error(`${path}:${i + 1}: axlp-internal:begin 이 겹쳤어요`);
       inside = i + 1;
       sections++;
       return;
     }
     if (END.test(line)) {
-      if (!inside) throw new Error(`${path}:${i + 1}: 짝 없는 axlab-internal:end`);
+      if (!inside) throw new Error(`${path}:${i + 1}: 짝 없는 axlp-internal:end`);
       inside = 0;
       return;
     }
     if (!inside) out.push(line);
   });
-  if (inside) throw new Error(`${path}:${inside}: axlab-internal:begin 이 닫히지 않았어요`);
+  if (inside) throw new Error(`${path}:${inside}: axlp-internal:begin 이 닫히지 않았어요`);
   return { text: out.join('\n'), sections };
 }
 

@@ -24,7 +24,7 @@ import type { Viewer } from '../viewer';
 
 export const PYPROJECT_MAX_BYTES = 256 * 1024;
 export const PRESET_REQUIRES_PYTHON = '>=3.12';
-export const PRESET_PROJECT_NAME = 'axlab-practice';
+export const PRESET_PROJECT_NAME = 'axlp-practice';
 
 // 화면 문구(해요체)
 export const PYPROJECT_TOO_LARGE = 'pyproject.toml·uv.lock 은 각각 256KB 까지 올릴 수 있어요';
@@ -74,7 +74,7 @@ export function presetPyproject(p: { preset: PracticePreset; extra: readonly str
   const deps = presetDependencies(p);
   if (!deps.length) return null;
   return [
-    '# AXLAB 실습 패키지 프리셋으로 만든 파일 — Jupyter·ipykernel·torch 는 실습 이미지에 든 버전을 써요',
+    '# AXLP 실습 패키지 프리셋으로 만든 파일 — Jupyter·ipykernel·torch 는 실습 이미지에 든 버전을 써요',
     '[project]',
     `name = ${tomlString(PRESET_PROJECT_NAME)}`,
     'version = "0.0.0"',

@@ -1,5 +1,5 @@
 // 교육생 네트워크 볼륨이 보이지 않게 남아 돈을 쓰지 않게(최종 리뷰 I1) — 볼륨은 강사가 지우기 전까지 남고 저장 비용이 계속 나온다.
-// - 맞추기(reconcileVolumes — reaper.ts reconcile 이 계정마다 부른다): RunPod 의 axlab-<서버 id>-vol-… 볼륨 목록을 DB 와 맞춘다.
+// - 맞추기(reconcileVolumes — reaper.ts reconcile 이 계정마다 부른다): RunPod 의 axlp-<서버 id>-vol-… 볼륨 목록을 DB 와 맞춘다.
 //   · runpod_volumes 가 모르는 볼륨인데 이름이 그 계정 과정의 교육생(파드를 연 적 있는 사람·명단)과 맞고 그 교육생 기록이 없으면 → 붙인다
 //     (볼륨 만들기 응답을 못 받은 경우 — 다음 열기가 같은 볼륨을 쓴다)
 //   · 그 밖(주인을 모름·같은 교육생의 두 번째 볼륨) → runpod_orphan_volumes 에 적는다. 저절로 지우지 않는다.

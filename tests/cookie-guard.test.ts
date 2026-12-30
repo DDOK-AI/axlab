@@ -19,8 +19,8 @@ afterEach(() => {
     s.closeAllConnections();
     s.close();
   }
-  delete process.env.AXLAB_PUBLIC_URL;
-  delete process.env.AXLAB_ALLOW_SIGNUP;
+  delete process.env.AXLP_PUBLIC_URL;
+  delete process.env.AXLP_ALLOW_SIGNUP;
 });
 
 type Resp = { status: number; headers: IncomingMessage['headers']; body: string };
@@ -100,8 +100,8 @@ test('Cookie 16KB 초과: 앱으로 넘기지 않고 LMS 소유가 아닌 이름
   expect(sc).toContain('junk0=; Max-Age=0; Path=/');
   expect(sc).toContain('junk39=; Max-Age=0; Path=/courses/');
   expect(sc.some((l) => l.startsWith('better-auth.'))).toBe(false);
-  expect(r.body).toContain('url=/courses?axlab_cookie_reset=1');
-  const again = await get(port, '/courses?axlab_cookie_reset=1', { host: '10.0.0.5:3000', cookie });
+  expect(r.body).toContain('url=/courses?axlp_cookie_reset=1');
+  const again = await get(port, '/courses?axlp_cookie_reset=1', { host: '10.0.0.5:3000', cookie });
   expect(again.status).toBe(431);
   expect(again.body).not.toContain('http-equiv="refresh"');
   // 경로에 넣은 따옴표·꺾쇠는 화면에 그대로 나오지 않는다
@@ -117,8 +117,8 @@ test('Cookie 16KB 초과: 앱으로 넘기지 않고 LMS 소유가 아닌 이름
 });
 
 test('socket.io 핸드셰이크: 인증 쿠키 이름이 겹치면 진짜 세션이 있어도 거부', async () => {
-  process.env.AXLAB_PUBLIC_URL = 'http://127.0.0.1';
-  process.env.AXLAB_ALLOW_SIGNUP = 'true';
+  process.env.AXLP_PUBLIC_URL = 'http://127.0.0.1';
+  process.env.AXLP_ALLOW_SIGNUP = 'true';
   const auth = buildAuth({ rateLimit: false });
   const up = await auth.handler(
     new Request('http://127.0.0.1/api/auth/sign-up/email', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1' }, body: JSON.stringify({ email: 'g@x.cd', password: 'secret12', name: 'G' }) }),
@@ -142,8 +142,8 @@ test('socket.io 핸드셰이크: 인증 쿠키 이름이 겹치면 진짜 세션
 });
 
 test('https 공개 주소: Better Auth 쿠키 이름은 __Host- (Secure·Path=/·Domain 없음) · 다른 이름(접두 없음·__Secure-)으로는 세션이 아니다', async () => {
-  process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
-  process.env.AXLAB_ALLOW_SIGNUP = 'true';
+  process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
+  process.env.AXLP_ALLOW_SIGNUP = 'true';
   const auth = buildAuth({ rateLimit: false });
   const base = { origin: 'https://lms.example.com', host: 'lms.example.com' };
   const up = await auth.handler(
@@ -167,7 +167,7 @@ test('https 공개 주소: Better Auth 쿠키 이름은 __Host- (Secure·Path=/�
 const headerBytes = (lines: string[]) => lines.reduce((n, l) => n + 'Set-Cookie: '.length + l.length + 2, 0);
 
 test('https: __Host- 세션은 겹친 다른 이름(better-auth.* — 하위 도메인이 던질 수 있다) 때문에 로그아웃되지 않는다 — 그 이름은 지우기만', async () => {
-  process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+  process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
   expect(G.signOutDuplicates('__Host-better-auth.session_token=REAL; better-auth.session_token=a; better-auth.session_token=b')).toEqual([]);
   expect(G.signOutDuplicates('__Host-better-auth.session_token=REAL; __Host-better-auth.session_token=X')).toEqual(['__Host-better-auth.session_token']);
   const port = await lms('setHeader');
@@ -219,7 +219,7 @@ test('지우는 Set-Cookie 는 머리글 바이트 예산 안(프록시 한도) 
 });
 
 test('리뷰 1차: 세션 이름은 정확한 대소문자만 — __HOST-·BETTER-AUTH. 같은 변형은 남이 심은 것(로그아웃시키지 않고 모든 자리에서 지움)', async () => {
-  process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+  process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
   const tossed = '__Host-better-auth.session_token=REAL; __HOST-better-auth.session_token=a; __HOST-better-auth.session_token=b';
   expect(G.signOutDuplicates(tossed)).toEqual([]);
   const port = await lms('setHeader');
@@ -230,7 +230,7 @@ test('리뷰 1차: 세션 이름은 정확한 대소문자만 — __HOST-·BETTE
   expect(sc).toContain('__HOST-better-auth.session_token=; Max-Age=0; Path=/; Domain=example.com; Secure');
   expect(sc.some((l) => l.startsWith('__Host-'))).toBe(false);
   // http: 세션 이름은 정확히 better-auth.*
-  process.env.AXLAB_PUBLIC_URL = 'http://lms.example.com';
+  process.env.AXLP_PUBLIC_URL = 'http://lms.example.com';
   const http = 'better-auth.session_token=V; BETTER-AUTH.session_token=a; BETTER-AUTH.session_token=b';
   expect(G.signOutDuplicates(http)).toEqual([]);
   const r2 = await get(port, '/', { host: 'lms.example.com', cookie: http });

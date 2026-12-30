@@ -29,7 +29,7 @@ describe('THIRD_PARTY_NOTICES.md', () => {
     for (const name of ['next@', 'better-auth@', 'better-sqlite3@', 'socket.io@', 'pdfjs-dist@', 'js-yaml@']) expect(m.npm.some((k: string) => k.startsWith(name))).toBe(true);
     for (const name of ['jupyterlab==', 'psutil==', 'aiohttp==', 'websockets==', 'nodejs-wheel-binaries==']) expect(m.python.some((k: string) => k.startsWith(name))).toBe(true);
     // 우리 패키지는 서드파티가 아니다
-    expect(m.python.some((k: string) => k.startsWith('axlab'))).toBe(false);
+    expect(m.python.some((k: string) => k.startsWith('axlp'))).toBe(false);
   });
 
   test('라이선스 분류·플랫폼 계열', () => {
@@ -64,7 +64,7 @@ describe('THIRD_PARTY_NOTICES.md', () => {
 test('서버 번들·Docker 이미지가 라이선스·고지·설정 예시를 담는다', () => {
   const bundle = readFileSync(join(root, 'scripts/build-server-bundle.mjs'), 'utf8');
   const docker = readFileSync(join(root, 'deploy/Dockerfile'), 'utf8');
-  for (const f of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'axlab.example.yaml']) {
+  for (const f of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'axlp.example.yaml']) {
     expect(bundle).toContain(`'${f}'`);
     expect(docker).toContain(`/app/${f}`);
   }
@@ -73,7 +73,7 @@ test('서버 번들·Docker 이미지가 라이선스·고지·설정 예시를 
 describe('배포 트리 규칙(scripts/prod-tree.mjs) — 고지 목록과 Docker 이미지가 같은 규칙', () => {
   // pnpm 꼴 가짜 트리: app → a(필수 dep b, 필수 peer c, 선택 peer p) · p 는 개발 의존성으로 설치돼 a 칸에 링크돼 있다
   function fakeTree() {
-    const root = mkdtempSync(join(tmpdir(), 'axlab-prodtree-'));
+    const root = mkdtempSync(join(tmpdir(), 'axlp-prodtree-'));
     const store = join(root, 'node_modules', '.pnpm');
     const pkg = (id: string, name: string, json: Record<string, unknown> = {}) => {
       const dir = join(store, id, 'node_modules', name);

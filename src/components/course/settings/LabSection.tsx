@@ -144,7 +144,7 @@ export default function LabSection() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8, alignContent: 'start' }}>
               <label className={'perm' + (!runpodOn ? ' is-on' : '')}>
                 <input type="radio" name="lab-backend" checked={!runpodOn} disabled={ro} onChange={() => void setBackend('client')} />
-                <span><strong style={{ fontSize: 14, fontWeight: 600 }}>교육생 PC</strong><span className="muted" style={{ display: 'block', fontSize: 12 }}>교육생이 자기 PC 에서 axlab client 를 실행해 자리에 앉아요</span></span>
+                <span><strong style={{ fontSize: 14, fontWeight: 600 }}>교육생 PC</strong><span className="muted" style={{ display: 'block', fontSize: 12 }}>교육생이 자기 PC 에서 axlp client 를 실행해 자리에 앉아요</span></span>
               </label>
               <label className={'perm' + (runpodOn ? ' is-on' : '')}>
                 <input type="radio" name="lab-backend" checked={runpodOn} disabled={ro} onChange={() => void setBackend('runpod')} />

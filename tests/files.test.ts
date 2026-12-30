@@ -10,7 +10,7 @@ vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
 const tmp = withTempDb();
 afterAll(() => tmp.cleanup());
 afterEach(() => {
-  delete process.env.AXLAB_MAX_UPLOAD_MB;
+  delete process.env.AXLP_MAX_UPLOAD_MB;
 });
 
 const { getDb } = await import('@/server/db');
@@ -24,7 +24,7 @@ const { eq } = await import('drizzle-orm');
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 function join_(courseId: string, userId: string, role: 'assistant' | 'learner', perms: Array<'quiz' | 'files' | 'students' | 'notice'> = []) {
   getDb().insert(schema.courseMembers).values({ courseId, userId, role, perms }).run();
@@ -99,7 +99,7 @@ test('a path-like name is stored under files/<courseId>/<fileId>; the name only 
 
 test('over the size limit: 413 and nothing left on disk or in the DB', async () => {
   const cid = setup();
-  process.env.AXLAB_MAX_UPLOAD_MB = String(1 / 1024); // 1 KB
+  process.env.AXLP_MAX_UPLOAD_MB = String(1 / 1024); // 1 KB
   // content-length 없이 흘려 보낸다 → 흘려 쓰다가 끊는 경로
   const res = await upload(cid, 't1', 'big.bin', new Uint8Array(4096), undefined, true);
   expect(res.status).toBe(413);

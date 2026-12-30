@@ -22,11 +22,11 @@ export const MAX_HEADER_SIZE = 64 * 1024;
 /** 지우는 Set-Cookie 줄들의 머리글 바이트 예산(`Set-Cookie: ` + 값 + CRLF 의 합) */
 export const SET_COOKIE_BUDGET = 12 * 1024;
 const lineBytes = (l: string) => 'Set-Cookie: '.length + l.length + 2;
-const RESET_MARK = 'axlab_cookie_reset';
+const RESET_MARK = 'axlp_cookie_reset';
 
 const AUTH_PREFIXES = ['better-auth.', '__secure-better-auth.', '__host-better-auth.'];
 // LMS 경로로 와도 되는 이름(그 밖은 LMS 가 심지 않았다)
-const OWNED_PREFIXES = [...AUTH_PREFIXES, 'axlab_lab'];
+const OWNED_PREFIXES = [...AUTH_PREFIXES, 'axlp_lab'];
 const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
 export const isAuthCookieName = (name: string) => AUTH_PREFIXES.some((p) => name.toLowerCase().startsWith(p));
@@ -92,7 +92,7 @@ export function domainVariants(hostnames: string[]): Array<string | null> {
 
 function publicHttps(): { https: boolean; hostname: string | null } {
   try {
-    const u = new URL(process.env.AXLAB_PUBLIC_URL?.trim() || '');
+    const u = new URL(process.env.AXLP_PUBLIC_URL?.trim() || '');
     return { https: u.protocol === 'https:', hostname: u.hostname };
   } catch {
     return { https: false, hostname: null };

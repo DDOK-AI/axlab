@@ -27,7 +27,7 @@ const { toKstInput } = await import('@/lib/time');
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 addUser('t1', '김강사', 'instructor');
 addUser('s1', '홍길동', 'learner');

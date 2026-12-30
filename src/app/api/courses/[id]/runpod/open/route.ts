@@ -5,7 +5,7 @@ import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// POST: 내 RunPod 실습 환경 열기(이미 켜져 있으면 그것) — 과정 소속 본인. 파드 LMS_ORIGIN = AXLAB_PUBLIC_URL 또는 이 요청의 출처.
+// POST: 내 RunPod 실습 환경 열기(이미 켜져 있으면 그것) — 과정 소속 본인. 파드 LMS_ORIGIN = AXLP_PUBLIC_URL 또는 이 요청의 출처.
 export async function POST(req: Request, { params }: Ctx) {
   const xo = rejectCrossOrigin(req);
   if (xo) return xo;

@@ -1,8 +1,8 @@
-// AXLAB 서버: Next + 실시간 소통(socket.io) + 실습 터널(/tunnel, WebSocket)을 같은 포트에서.
+// AXLP 서버: Next + 실시간 소통(socket.io) + 실습 터널(/tunnel, WebSocket)을 같은 포트에서.
 // 개발 `pnpm dev`(tsx watch), 운영 `pnpm build && pnpm start`(NODE_ENV=production).
 // 바인드 HOST(기본 0.0.0.0) · PORT(기본 3000). 시작하면 교육장에서 접속할 주소(IPv4)를 출력한다.
-// 실습 화면(교육생 IDE)은 자리마다 다른 출처로 서빙한다(src/server/lab-proxy.ts): 공개는 Host `<labId>.<AXLAB_LAB_DOMAIN>` 를 이 포트에서
-// 가르고, LAN 은 자리가 붙어 있는 동안 AXLAB_LAB_PORT_RANGE(기본 PORT+100~PORT+999)에서 포트 하나를 같은 HOST 에 연다.
+// 실습 화면(교육생 IDE)은 자리마다 다른 출처로 서빙한다(src/server/lab-proxy.ts): 공개는 Host `<labId>.<AXLP_LAB_DOMAIN>` 를 이 포트에서
+// 가르고, LAN 은 자리가 붙어 있는 동안 AXLP_LAB_PORT_RANGE(기본 PORT+100~PORT+999)에서 포트 하나를 같은 HOST 에 연다.
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { dirname } from 'node:path';
@@ -32,7 +32,7 @@ import { bootConfig, ConfigError, type BootResult } from './src/server/config';
 
 // 앱 위치(이 파일이 있는 폴더) — 마이그레이션(drizzle/)·Next 빌드(.next)를 cwd 가 아니라 여기서 찾는다(src/server/db/index.ts).
 // Next 번들 안의 코드는 자기 파일 위치를 모르므로 환경 변수로 넘긴다. 이미 정해져 있으면 그 값을 쓴다.
-const appRoot = (process.env.AXLAB_APP_ROOT ||= dirname(fileURLToPath(import.meta.url)));
+const appRoot = (process.env.AXLP_APP_ROOT ||= dirname(fileURLToPath(import.meta.url)));
 
 const dev = process.env.NODE_ENV !== 'production';
 const host = process.env.HOST?.trim() || '0.0.0.0';
@@ -41,7 +41,7 @@ const port = Number(process.env.PORT) || 3000;
 // LAN: client 에 알려 줄 실습 출처 호스트 — 공개 주소(http)의 호스트, 아니면 바인드 주소, 아니면 고른 LAN 주소(src/server/lan-address.ts)
 function advertiseHost(lan: LanCandidate[]): string {
   try {
-    const pub = process.env.AXLAB_PUBLIC_URL?.trim();
+    const pub = process.env.AXLP_PUBLIC_URL?.trim();
     if (pub) return new URL(pub).hostname;
   } catch {
     // 잘못된 공개 주소는 무시(시작 경고가 따로 나온다)
@@ -50,7 +50,7 @@ function advertiseHost(lan: LanCandidate[]): string {
   return lan[0]?.address ?? '127.0.0.1';
 }
 
-// 운영 설정 파일(axlab.yaml — src/server/config.ts): 다른 설정을 읽기 전에. 비어 있는 환경 변수만 채운다(환경 변수가 이긴다).
+// 운영 설정 파일(axlp.yaml — src/server/config.ts): 다른 설정을 읽기 전에. 비어 있는 환경 변수만 채운다(환경 변수가 이긴다).
 // 형식이 틀리면 어느 항목이 왜 틀렸는지 출력하고 시작하지 않는다.
 function loadConfigOrExit(): BootResult {
   try {
@@ -77,7 +77,7 @@ async function main() {
   const perm = secureDataDir();
   if (perm.fixed) console.log(`[알림] ${perm.fixed}`);
   if (perm.warning) console.warn(`[경고] ${perm.warning}`);
-  // 이 프로세스의 모든 요청에 x-axlab-peer 를 서버가 정한다 — clientIp 가 그 헤더를 믿어도 된다
+  // 이 프로세스의 모든 요청에 x-axlp-peer 를 서버가 정한다 — clientIp 가 그 헤더를 믿어도 된다
   markPeerHeaderSet();
   // 요청 머리글 64KB 까지(쿠키 폭탄이 와도 정리 화면 — src/server/cookie-guard.ts)
   const server = createServer({ maxHeaderSize: MAX_HEADER_SIZE });
@@ -87,7 +87,7 @@ async function main() {
   const handle = app.getRequestHandler();
   await app.prepare();
 
-  // 요청마다 실제 접속 주소를 x-axlab-peer 로(클라이언트가 보낸 값은 지운다) — PIN 입장 IP 한도(src/server/courses.ts clientIp)
+  // 요청마다 실제 접속 주소를 x-axlp-peer 로(클라이언트가 보낸 값은 지운다) — PIN 입장 IP 한도(src/server/courses.ts clientIp)
   server.on('request', (req, res) => {
     setPeerHeader(req);
     // 요청 id(클라이언트가 보낸 값은 믿지 않는다)·접근 로그: 경로만(쿼리에 토큰이 있을 수 있다 — 경로 속 토큰도 가린다, log.ts accessLogPath), 정적 파일은 debug
@@ -98,7 +98,7 @@ async function main() {
     res.once('close', () => {
       const path = accessLogPath(req.url ?? '');
       const l = withRequest(reqId);
-      (path.startsWith('/_next/') ? l.debug : l.info)('접근', { method: req.method, path, status: res.statusCode, ms: Date.now() - started, ip: req.headers['x-axlab-peer'], ...(res.writableFinished ? {} : { aborted: true }) });
+      (path.startsWith('/_next/') ? l.debug : l.info)('접근', { method: req.method, path, status: res.statusCode, ms: Date.now() - started, ip: req.headers['x-axlp-peer'], ...(res.writableFinished ? {} : { aborted: true }) });
     });
     // 같은 사이트 실습 화면이 심은 쿠키: 인증 쿠키 이름이 겹치면 로그아웃 상태로·지우기, 16KB 넘으면 정리 화면
     if (guardLmsCookies(req, res)) return;
@@ -144,7 +144,7 @@ async function main() {
   });
   server.listen(port, host, () => {
     const urls = host === '0.0.0.0' ? lan.map((c) => `http://${c.address}:${port}`) : [`http://${host}:${port}`];
-    console.log(`\nAXLAB ${dev ? '개발' : '운영'} 서버가 시작됐어요 — 접속 주소:`);
+    console.log(`\nAXLP ${dev ? '개발' : '운영'} 서버가 시작됐어요 — 접속 주소:`);
     if (host === '0.0.0.0') {
       // 첫째가 고른 주소(아래 설정 주소·수강생 한 줄). 교육생이 다른 망에 있으면 그 망의 주소로 바꿔 알려 주세요
       lan.forEach((c, i) => console.log(`  ${urls[i]}  (${c.iface}${c.virtual ? ' · 가상/터널' : ''}${i === 0 ? ' · 선택' : ''})`));
@@ -173,7 +173,7 @@ async function main() {
     if (plain) console.log(`  ! 보안: ${plain}\n`);
     // 운영 설정 파일: 위치·처음 만듦·환경 변수에 밀린 항목
     console.log(`  설정 파일: ${config.path}${config.created ? ' (방금 예시로 만들었어요 — 모든 항목이 주석 처리돼 있어요)' : ''}\n`);
-    for (const k of config.overridden) console.log(`  · axlab.yaml 의 ${k.replace(' (', ' 은 환경 변수 ').replace(/\)$/, ' 가 있어 쓰지 않아요')}`);
+    for (const k of config.overridden) console.log(`  · axlp.yaml 의 ${k.replace(' (', ' 은 환경 변수 ').replace(/\)$/, ' 가 있어 쓰지 않아요')}`);
     for (const w of [...config.warnings, ...deployWarnings()]) console.warn(`[경고] ${w}`);
   });
 

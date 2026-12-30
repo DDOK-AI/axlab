@@ -1,12 +1,12 @@
 // OpenRouter 관리(Provisioning) API 클라이언트 — 학습자별 키 발급·조회·회수. 여기서만 OpenRouter 로 요청을 보낸다.
-// 주소는 AXLAB_OPENROUTER_API(테스트의 가짜 서버·사설 프록시), 없으면 공식 주소. 모든 호출 15초 제한.
+// 주소는 AXLP_OPENROUTER_API(테스트의 가짜 서버·사설 프록시), 없으면 공식 주소. 모든 호출 15초 제한.
 // 키(관리 키·발급된 키)는 요청 헤더·응답 본문에만 있고, 오류 문구·로그에는 넣지 않는다.
 import { log } from './log';
 
 export const OPENROUTER_API = 'https://openrouter.ai/api/v1';
 const TIMEOUT_MS = 15_000;
 
-export const openrouterBase = (): string => (process.env.AXLAB_OPENROUTER_API?.trim() || OPENROUTER_API).replace(/\/+$/, '');
+export const openrouterBase = (): string => (process.env.AXLP_OPENROUTER_API?.trim() || OPENROUTER_API).replace(/\/+$/, '');
 
 /** kind: auth = 키가 거부됨(401·403), unreachable = 연결·시간 초과·5xx, other = 그 밖의 응답(404·4xx) */
 export class OpenRouterError extends Error {

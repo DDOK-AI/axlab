@@ -7,12 +7,12 @@ import type { TestProject } from 'vitest/node';
 // 파일 cleanup 뒤에 늦게 도는 타이머·요청이 getDb() 로 폴더를 다시 만들어도, 실행이 끝나면 통째로 지운다.
 declare module 'vitest' {
   export interface ProvidedContext {
-    axlabTestTmp: string;
+    axlpTestTmp: string;
   }
 }
 
 export default function setup(project: TestProject) {
-  const dir = mkdtempSync(join(tmpdir(), 'axlab-test-run-'));
-  project.provide('axlabTestTmp', dir);
+  const dir = mkdtempSync(join(tmpdir(), 'axlp-test-run-'));
+  project.provide('axlpTestTmp', dir);
   return () => rmSync(dir, { recursive: true, force: true });
 }

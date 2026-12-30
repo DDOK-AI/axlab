@@ -27,7 +27,7 @@ from .course_apply import _atomic_write
 from .ide_base import IdeUnavailable, ProcessIde, free_port, new_token, which, write_secret
 from .localproxy import LOOPBACK, IdeTarget
 
-log = logging.getLogger("axlab.client")
+log = logging.getLogger("axlp.client")
 
 INTERPRETER_KEY = "python.defaultInterpreterPath"
 
@@ -108,7 +108,7 @@ def vscode_command(code: str, base_path: str, token_file: Path, workdir: Path, *
         str(token_file),
         "--accept-server-license-terms",
         "--server-data-dir",
-        str(workdir / ".axlab" / "vscode"),
+        str(workdir / ".axlp" / "vscode"),
         "--default-folder",
         str(workdir),
         "--disable-telemetry",

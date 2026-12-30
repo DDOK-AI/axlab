@@ -14,7 +14,7 @@ const STARTING_POLL_MS = 3000;
 const RUNNING_POLL_MS = 30_000;
 
 // 통합 이미지: 한 파드가 Jupyter(8888)와 VS Code(8080)를 함께 띄운다 — 탭으로 오간다. 마지막으로 쓴 도구를 이 브라우저에 기억(없어도 동작)
-const TOOL_KEY = 'axlab.runpod.tool';
+const TOOL_KEY = 'axlp.runpod.tool';
 const TOOLS = Object.keys(RUNPOD_TOOLS) as RunpodTool[];
 const readTool = (): RunpodTool => {
   try {

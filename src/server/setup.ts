@@ -12,10 +12,10 @@ import { createSlidingWindow } from './sliding-window';
 import { getSiteConfig } from './config';
 import { checkConsent } from './consent';
 
-// 첫 설정(/setup): 강사 계정이 하나도 없을 때만 열린다. 이름·이메일·비밀번호 + 설정 코드(+ axlab.yaml 에 약관·나이가 있으면 동의)로 첫 강사를 만든다.
+// 첫 설정(/setup): 강사 계정이 하나도 없을 때만 열린다. 이름·이메일·비밀번호 + 설정 코드(+ axlp.yaml 에 약관·나이가 있으면 동의)로 첫 강사를 만든다.
 // 설정 코드: 공개 주소(예: https://lab.example.com)에 띄웠을 때 처음 들어온 아무나 강사가 되지 않게 — 서버를 띄운 사람만 안다.
-//  - 강사가 없으면 서버가 시작할 때 만들어 AXLAB_DATA_DIR/setup-code(0600)에 두고 시작 안내에 출력한다(server.ts).
-//  - AXLAB_SETUP_CODE 가 있으면 그 값. 설정이 끝나면 파일을 지운다.
+//  - 강사가 없으면 서버가 시작할 때 만들어 AXLP_DATA_DIR/setup-code(0600)에 두고 시작 안내에 출력한다(server.ts).
+//  - AXLP_SETUP_CODE 가 있으면 그 값. 설정이 끝나면 파일을 지운다.
 //  - 비교는 대소문자·하이픈·공백 무시, 상수 시간. 틀리면 IP 당 10분 10회까지.
 //  - 어디서 열든 코드가 필요하다(이 PC 의 localhost 도 생략 없음 — Host·Origin 은 비브라우저가 마음대로 쓸 수 있어 공개 서버에서 우회됐다). 시작 배너의 링크 /setup#code=… 가 칸을 채워 준다.
 
@@ -39,9 +39,9 @@ const codeFile = () => join(dataDir(), 'setup-code');
 // 비교용: 대소문자·하이픈·공백 무시
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-// AXLAB_SETUP_CODE 가 있는데 영문·숫자가 없어 쓸 수 없는지(시작 경고용)
+// AXLP_SETUP_CODE 가 있는데 영문·숫자가 없어 쓸 수 없는지(시작 경고용)
 export function setupCodeEnvUnusable(): boolean {
-  const v = process.env.AXLAB_SETUP_CODE;
+  const v = process.env.AXLP_SETUP_CODE;
   return v !== undefined && v.trim() !== '' && !norm(v);
 }
 
@@ -67,7 +67,7 @@ export function ensureSetupCode(opts: { quiet?: boolean } = {}): string | null {
     return null;
   }
   // 영문·숫자가 하나도 없는 값(예: '----')은 비교할 수 없다 — 무시하고 파일 코드를 쓴다(시작 경고: setupCodeEnvUnusable)
-  const fromEnv = process.env.AXLAB_SETUP_CODE?.trim();
+  const fromEnv = process.env.AXLP_SETUP_CODE?.trim();
   if (fromEnv && norm(fromEnv)) return fromEnv;
   const file = codeFile();
   if (existsSync(file)) {
@@ -112,14 +112,14 @@ export function createSetupLimiter(clock: () => number = Date.now) {
 }
 export type SetupLimiter = ReturnType<typeof createSetupLimiter>;
 
-const g = globalThis as unknown as { __axlabSetupLimiter?: SetupLimiter; __axlabSetupLock?: Promise<unknown> };
-export const setupLimiter: SetupLimiter = (g.__axlabSetupLimiter ??= createSetupLimiter());
+const g = globalThis as unknown as { __axlpSetupLimiter?: SetupLimiter; __axlpSetupLock?: Promise<unknown> };
+export const setupLimiter: SetupLimiter = (g.__axlpSetupLimiter ??= createSetupLimiter());
 
 // 확인과 만들기 사이에 다른 설정 요청이 끼어들지 않게 한 줄로 세운다(단일 프로세스).
 function serialized<T>(fn: () => Promise<T>): Promise<T> {
-  const prev = g.__axlabSetupLock ?? Promise.resolve();
+  const prev = g.__axlpSetupLock ?? Promise.resolve();
   const run = prev.then(fn, fn);
-  g.__axlabSetupLock = run.catch(() => {});
+  g.__axlpSetupLock = run.catch(() => {});
   return run;
 }
 
@@ -143,7 +143,7 @@ export async function runSetup(input: Record<string, unknown>, opts: { ip: strin
   if (!name) throw new CourseError(400, 'Invalid name');
   if (email.length > 254 || !EMAIL_RE.test(email)) throw new CourseError(400, 'Invalid email'); // 길이를 먼저 — 긴 입력에 정규식이 오래 돌지 않게
   if (typeof password !== 'string' || password.length < SETUP_PW_MIN || password.length > PW_MAX) throw new CourseError(400, 'Invalid password');
-  // 가입 동의(axlab.yaml legal — src/server/consent.ts): 빠지면 400 'Consent required'. 기록은 가입 훅(auth.ts)이 남긴다
+  // 가입 동의(axlp.yaml legal — src/server/consent.ts): 빠지면 400 'Consent required'. 기록은 가입 훅(auth.ts)이 남긴다
   checkConsent(input.consent, getSiteConfig().legal);
 
   // consent 는 Better Auth 본문 타입에 없는 칸 — 가입 훅(auth.ts signupConsent)이 읽는다

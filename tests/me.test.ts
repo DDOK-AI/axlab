@@ -18,7 +18,7 @@ const { eq } = await import('drizzle-orm');
 
 function addUser(id: string, accountKind: 'instructor' | 'learner', isAnonymous = false) {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind, isAnonymous }).run();
+  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind, isAnonymous }).run();
 }
 addUser('t1', 'instructor');
 addUser('a1', 'learner');

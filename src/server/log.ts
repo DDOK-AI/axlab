@@ -1,9 +1,9 @@
 // 구조화 로그 + 비밀값 가림 — 서버 운영 로그의 유일한 출구(시작 배너는 사람용 console 출력 그대로).
-// 한 줄 = JSON 하나(ts·level·msg·fields). 파일 싱크 AXLAB_DATA_DIR/logs/axlab.log, 크기 상한에서 회전(기본 10MB × 5개).
+// 한 줄 = JSON 하나(ts·level·msg·fields). 파일 싱크 AXLP_DATA_DIR/logs/axlp.log, 크기 상한에서 회전(기본 10MB × 5개).
 // 파일 쓰기는 비동기 이어 쓰기 스트림 하나(fs.createWriteStream, 'a') — 요청마다 접근 로그 한 줄이 이벤트 루프를 막지 않게.
 //   크기는 열 때 한 번 stat 하고 이후 쓴 바이트로 센다. 상한을 넘으면 스트림을 닫은 뒤(Windows 는 열린 파일 이름을 못 바꾼다) 회전하고,
 //   그동안 온 줄은 모아 두었다가 새 파일에 쓴다. flushLog() 는 지금까지의 줄이 파일에 다 써질 때까지 기다린다(종료·시험).
-// 환경 변수: AXLAB_LOG_LEVEL(debug|info|warn|error, 기본 info), AXLAB_LOG_MAX_BYTES(기본 10MB), AXLAB_LOG_FILES(회전본 개수, 기본 5).
+// 환경 변수: AXLP_LOG_LEVEL(debug|info|warn|error, 기본 info), AXLP_LOG_MAX_BYTES(기본 10MB), AXLP_LOG_FILES(회전본 개수, 기본 5).
 // 의존성 없음(Node fs). 로거는 절대 던지지 않는다.
 import { createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync, type WriteStream } from 'node:fs';
 import { join } from 'node:path';
@@ -120,8 +120,8 @@ function envInt(name: string, dflt: number): number {
 
 function logFile(): string | null {
   // 테스트가 데이터 폴더를 정하지 않았으면 레포 안 ./data 를 어지럽히지 않는다
-  if (process.env.NODE_ENV === 'test' && !process.env.AXLAB_DATA_DIR) return null;
-  return join(dataDir(), 'logs', 'axlab.log');
+  if (process.env.NODE_ENV === 'test' && !process.env.AXLP_DATA_DIR) return null;
+  return join(dataDir(), 'logs', 'axlp.log');
 }
 
 function rotate(file: string, keep: number): void {
@@ -221,7 +221,7 @@ function writeFile(line: string): void {
     void sink?.close();
     sink = new FileSink(file);
   }
-  sink.write(line, envInt('AXLAB_LOG_MAX_BYTES', 10 * 1024 * 1024), envInt('AXLAB_LOG_FILES', 5));
+  sink.write(line, envInt('AXLP_LOG_MAX_BYTES', 10 * 1024 * 1024), envInt('AXLP_LOG_FILES', 5));
 }
 
 /** 지금까지 남긴 줄이 파일에 다 써질 때까지 기다린다(서버 종료 직전·시험). 던지지 않는다 */
@@ -236,7 +236,7 @@ export async function flushLog(): Promise<void> {
 // ---- 로거 ----
 
 function threshold(): number {
-  const l = process.env.AXLAB_LOG_LEVEL?.trim().toLowerCase() as LogLevel | undefined;
+  const l = process.env.AXLP_LOG_LEVEL?.trim().toLowerCase() as LogLevel | undefined;
   return l && l in RANK ? RANK[l] : RANK.info;
 }
 

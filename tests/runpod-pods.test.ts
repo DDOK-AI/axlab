@@ -25,7 +25,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await fake.close();
-  delete process.env.AXLAB_RUNPOD_API;
+  delete process.env.AXLP_RUNPOD_API;
   tmp.cleanup();
 });
 
@@ -51,7 +51,7 @@ const stopRoute = await import('@/app/api/courses/[id]/runpod/stop/route');
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner' = 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 const member = (courseId: string, userId: string, role: 'instructor' | 'assistant' | 'learner') =>
   getDb().insert(schema.courseMembers).values({ courseId, userId, role, perms: [] }).run();
@@ -127,7 +127,7 @@ beforeEach(() => {
   getDb().delete(schema.courseEnv).run();
   getDb().delete(schema.learnerKeys).run();
   setRunpod({ started: true });
-  delete process.env.AXLAB_PUBLIC_URL;
+  delete process.env.AXLP_PUBLIC_URL;
 });
 
 describe('예약 env 이름', () => {
@@ -157,7 +157,7 @@ describe('열기', () => {
     }
   });
 
-  test('CPU 파드: 이름 axlab-<서버 id>-<행 id>, env = 과정 env(예약 이름 뺌) + 학습자 키 + LMS_ORIGIN/CS_TRUSTED_ORIGINS, 토큰·비밀번호 없음', async () => {
+  test('CPU 파드: 이름 axlp-<서버 id>-<행 id>, env = 과정 env(예약 이름 뺌) + 학습자 키 + LMS_ORIGIN/CS_TRUSTED_ORIGINS, 토큰·비밀번호 없음', async () => {
     getDb().insert(schema.courseEnv).values([
       { courseId: 'c1', name: 'MY_VAR', valueEnc: seal('c1', 'env', 'MY_VAR', 'hello'), position: 0 },
       { courseId: 'c1', name: 'LMS_ORIGIN', valueEnc: seal('c1', 'env', 'LMS_ORIGIN', 'https://evil.example'), position: 1 },
@@ -169,7 +169,7 @@ describe('열기', () => {
     const [d] = deploys();
     const body = d.body!;
     const row = rows()[0];
-    expect(body.name).toBe(`axlab-${P.runpodServerId()}-${row.id}`);
+    expect(body.name).toBe(`axlp-${P.runpodServerId()}-${row.id}`);
     expect(P.runpodServerId()).toMatch(/^[a-z0-9]{8}$/);
     expect(body).toMatchObject({ image: CPU, cpu: { id: 'cpu3c', vcpuCount: 2 }, cloud: 'SECURE', disk: 20, ports: ['8888/http', '8080/http'] });
     const env = body.env as Record<string, string>;
@@ -184,14 +184,14 @@ describe('열기', () => {
     expect(JSON.stringify(mine)).not.toContain('costPerHr');
   });
 
-  test('출처 형식: 경로·와일드카드·사용자 정보 거부, AXLAB_PUBLIC_URL 이 있으면 그것', async () => {
+  test('출처 형식: 경로·와일드카드·사용자 정보 거부, AXLP_PUBLIC_URL 이 있으면 그것', async () => {
     for (const bad of ['https://a.example/path', '*', 'https://*.example', 'https://u:p@a.example', 'ftp://a.example', '', null]) {
       expect(await err(() => P.openPod(S1, 'c1', bad))).toEqual({ status: 400, message: P.BAD_ORIGIN });
     }
     expect(P.podOrigin('https://LMS.example.com:8443')).toBe('https://lms.example.com:8443');
-    process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com/';
+    process.env.AXLP_PUBLIC_URL = 'https://lms.example.com/';
     expect(P.openOrigin(req('/x', { headers: { origin: 'http://other' } }))).toBe('https://lms.example.com');
-    delete process.env.AXLAB_PUBLIC_URL;
+    delete process.env.AXLP_PUBLIC_URL;
     expect(P.openOrigin(req('/x', { headers: { origin: ORIGIN } }))).toBe(ORIGIN);
   });
 
@@ -205,7 +205,7 @@ describe('열기', () => {
 
   test('예산 초과: 거부 + 감사 runpod.budget_block + 강사 알림(10분에 한 번)', async () => {
     const h = 3_600_000;
-    getDb().insert(schema.runpodPods).values({ courseId: 'c1', userId: 's2', podId: 'old', name: 'axlab-old', status: 'stopped', image: CPU, costPerHr: 10, startedAt: Date.now() - 6 * h, lastActivityAt: 0, stoppedAt: Date.now() }).run();
+    getDb().insert(schema.runpodPods).values({ courseId: 'c1', userId: 's2', podId: 'old', name: 'axlp-old', status: 'stopped', image: CPU, costPerHr: 10, startedAt: Date.now() - 6 * h, lastActivityAt: 0, stoppedAt: Date.now() }).run();
     expect(await err(() => P.openPod(S1, 'c1', ORIGIN))).toEqual({ status: 409, message: P.BUDGET_EXCEEDED });
     expect(await err(() => P.openPod(S1, 'c1', ORIGIN))).toEqual({ status: 409, message: P.BUDGET_EXCEEDED });
     expect(deploys()).toHaveLength(0);
@@ -295,7 +295,7 @@ describe('네트워크 볼륨', () => {
     const vols = fake.calls.filter((c) => c.method === 'POST' && c.path === '/v2/network-volumes');
     expect(vols).toHaveLength(1);
     expect(vols[0].body).toMatchObject({ size: 10, dataCenter: 'EU-RO-1' });
-    expect(String(vols[0].body!.name)).toMatch(new RegExp(`^axlab-${P.runpodServerId()}-vol-[0-9a-f]{12}$`));
+    expect(String(vols[0].body!.name)).toMatch(new RegExp(`^axlp-${P.runpodServerId()}-vol-[0-9a-f]{12}$`));
     const volId = getDb().select().from(schema.runpodVolumes).get()!.volumeId;
     expect(deploys()[0].body).toMatchObject({ mounts: { network: [{ volumeId: volId, path: '/workspace' }] }, dataCenterIds: ['EU-RO-1'] });
     await P.stopPod(S1, 'c1');
@@ -398,7 +398,7 @@ describe('정지·정리기', () => {
     const stoppedRow = getDb().insert(schema.runpodPods).values({ courseId: 'c1', userId: 's3', podId: 'zombie', name: prefix + 'zombie-row', status: 'stopped', image: CPU, startedAt: 1, lastActivityAt: 1, stoppedAt: 2 }).returning().get();
     fake.pods.push({ id: 'zombie', name: stoppedRow.name, status: 'RUNNING', cost: 0.06 });
     fake.pods.push({ id: 'orphan', name: prefix + 'no-such-row', status: 'RUNNING', cost: 0.06 });
-    fake.pods.push({ id: 'theirs', name: 'axlab-zzzzzzzz-x', status: 'RUNNING', cost: 0.06 });
+    fake.pods.push({ id: 'theirs', name: 'axlp-zzzzzzzz-x', status: 'RUNNING', cost: 0.06 });
     const res = await R.reconcile(Date.now() + 120_000);
     expect(res).toEqual({ orphans: 2, closed: 1 });
     expect(rows().find((x) => x.id === r1.id)!.stoppedAt).not.toBeNull();
@@ -1155,7 +1155,7 @@ describe('최종 리뷰 수정', () => {
     const prefix = P.volumeNamePrefix();
     fake.volumes.push({ id: 'volUnknown', name: prefix + 'ffffffffffff', size: 20, dataCenter: 'EU-RO-1' });
     fake.volumes.push({ id: 'volDup', name: P.volumeName('c1', 's1'), size: 10, dataCenter: 'EU-RO-1' });
-    fake.volumes.push({ id: 'volTheirs', name: 'axlab-zzzzzzzz-vol-aaaaaaaaaaaa', size: 10, dataCenter: 'EU-RO-1' });
+    fake.volumes.push({ id: 'volTheirs', name: 'axlp-zzzzzzzz-vol-aaaaaaaaaaaa', size: 10, dataCenter: 'EU-RO-1' });
     await R.reconcile(Date.now());
     expect(volDeletes()).toHaveLength(0);
     const orph = getDb().select().from(schema.runpodOrphanVolumes).all();

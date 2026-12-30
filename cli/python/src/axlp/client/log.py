@@ -1,4 +1,4 @@
-"""client 로그 — 화면(stderr)과 회전 파일 `~/axlab/.logs/client.log`(AXLAB_WORKSPACE 를 따름), 비밀값 가림.
+"""client 로그 — 화면(stderr)과 회전 파일 `~/axlp/.logs/client.log`(AXLP_WORKSPACE 를 따름), 비밀값 가림.
 
 - 가림은 출력 직전 한 곳(RedactingFormatter): 값 모양(`sk-…`·`sk-or-…`·`glpat-…`·`Bearer …`·`token=…`·64자 hex)과
   알려 둔 비밀값(register_secret — device 토큰, course 프레임의 env 값: 학습자 키·.env 값)을 `[가림]` 으로.
@@ -97,7 +97,7 @@ def add_file_log(root: Optional[Path] = None, level: int = logging.INFO, logger:
             os.chmod(path.parent, 0o700)
         h = _PrivateRotatingFileHandler(path, maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUPS, encoding="utf-8")
     except OSError as e:
-        logging.getLogger("axlab.client").warning("로그 파일을 만들지 못했어요(%s) — 화면에만 남겨요", type(e).__name__)
+        logging.getLogger("axlp.client").warning("로그 파일을 만들지 못했어요(%s) — 화면에만 남겨요", type(e).__name__)
         return None
     h.setLevel(level)
     h.setFormatter(RedactingFormatter("%(asctime)s %(levelname)s %(name)s %(message)s"))

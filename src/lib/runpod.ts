@@ -1,6 +1,6 @@
 // RunPod 실습 — 서버(src/server/runpod/*)와 화면(과정 설정)이 함께 쓰는 이미지 목록·기본값·범위. 서버 의존 없음(브라우저 번들에 들어간다).
 // 이미지는 통합 2종(cpu·gpu — JupyterLab 8888 + code-server 8080 을 한 파드에서 함께 띄움). AI 도구(Claude Code·Codex)는 담지 않는다 — 라이선스 검토 전까지 뺌(docs/okf/known-limits.md), 사용자가 파드에서 직접 설치해 본인 계정으로 쓴다.
-// 태그 261108 고정(통합 이미지 첫 판 — 261102b 의 code-server·Jupyter 설정 그대로: 소식 팝업 끔·커널 표시 이름 "Python 3 (AXLAB)").
+// 태그 261108 고정(통합 이미지 첫 판 — 261102b 의 code-server·Jupyter 설정 그대로: 소식 팝업 끔·커널 표시 이름 "Python 3 (AXLP)").
 
 export const RUNPOD_IMAGE_TAG = '261108';
 
@@ -66,7 +66,7 @@ export const RUNPOD_DEFAULTS = {
   diskGbGpu: 40,
   persistence: 'none' as RunpodPersistence,
   s3Region: 'us-east-1',
-  s3Prefix: 'axlab',
+  s3Prefix: 'axlp',
   volumeSizeGb: 10,
   idleMinutes: 30,
   budgetUsd: 50,

@@ -1,10 +1,10 @@
-// 가입 동의 — axlab.yaml 의 legal.terms_url·privacy_url·min_age(src/server/config.ts).
+// 가입 동의 — axlp.yaml 의 legal.terms_url·privacy_url·min_age(src/server/config.ts).
 // 스스로 계정을 만드는 경로만 대상: 첫 설정(/setup), 강사 이메일 가입(/sign-up/email), 외부 로그인으로 처음 들어올 때(콜백에서 새 계정).
 // 강사가 명단으로 만드는 수강생 계정·PIN 익명 입장은 대상이 아니다(그 수강생의 동의는 강사·운영자가 받는다 — docs/privacy-data-inventory.md).
 // 서버가 강제한다: 동의가 빠지면 계정을 만들지 않는다. 만든 계정에는 동의 시각·그때의 주소·판·최소 나이를 남긴다(users.consent_*).
 //
 // 외부 로그인은 공급자 화면을 다녀오므로 요청 본문으로 동의를 실어 보낼 수 없다 → 로그인 화면이 시작 전에 POST /api/consent 로
-// 서명한 짧은 쿠키(axlab_consent, 10분, httpOnly, SameSite=Lax — 공급자에서 돌아오는 최상위 GET 에 실린다)를 받고, 콜백에서 새 계정을
+// 서명한 짧은 쿠키(axlp_consent, 10분, httpOnly, SameSite=Lax — 공급자에서 돌아오는 최상위 GET 에 실린다)를 받고, 콜백에서 새 계정을
 // 만들 때만 그 쿠키를 확인한다. 이미 있는 계정의 로그인에는 필요 없다.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { resolveSecret } from './auth';
@@ -15,7 +15,7 @@ export const CONSENT_REQUIRED = 'Consent required';
 // Better Auth 오류 코드(콜백 실패는 /login?error=consent_required 로 돌아간다)
 export const CONSENT_ERROR_CODE = 'CONSENT_REQUIRED';
 export const CONSENT_CALLBACK_ERROR = 'consent_required';
-export const CONSENT_COOKIE = 'axlab_consent';
+export const CONSENT_COOKIE = 'axlp_consent';
 export const CONSENT_COOKIE_TTL_S = 600;
 
 export interface ConsentRecord {
@@ -55,7 +55,7 @@ const recordOf = (legal: Legal, at: number): ConsentRecord => ({
 let cachedKey: { secret: string; key: Buffer } | null = null;
 function key(): Buffer {
   const secret = resolveSecret();
-  if (cachedKey?.secret !== secret) cachedKey = { secret, key: createHmac('sha256', secret).update('axlab-consent-v1').digest() };
+  if (cachedKey?.secret !== secret) cachedKey = { secret, key: createHmac('sha256', secret).update('axlp-consent-v1').digest() };
   return cachedKey.key;
 }
 const mac = (payload: string) => createHmac('sha256', key()).update(payload).digest('base64url');

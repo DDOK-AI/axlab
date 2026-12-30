@@ -22,7 +22,7 @@ const { eq } = await import('drizzle-orm');
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 addUser('t1', '김강사', 'instructor');
 addUser('t2', '박강사', 'instructor');
@@ -112,18 +112,18 @@ describe('keep — 값 생략 + keep 이면 기존 값 유지', () => {
   });
 
   test('서버 비밀값이 바뀌어 풀 수 없는 값: hasValue false, keep 은 400, 새 값은 저장된다', () => {
-    const orig = process.env.AXLAB_SECRET;
-    process.env.AXLAB_SECRET = 'secret-one';
+    const orig = process.env.AXLP_SECRET;
+    process.env.AXLP_SECRET = 'secret-one';
     try {
       E.saveEnv(T1, 'c1', [{ name: 'A', value: 'alpha' }]);
-      process.env.AXLAB_SECRET = 'secret-two';
+      process.env.AXLP_SECRET = 'secret-two';
       expect(E.getEnv(T1, 'c1', { reveal: true })).toEqual([{ name: 'A', hasValue: false }]);
       expect(status(() => E.saveEnv(T1, 'c1', [{ name: 'A', keep: true }]))).toBe(400);
       E.saveEnv(T1, 'c1', [{ name: 'A', value: 'again' }]);
       expect(E.getEnv(T1, 'c1', { reveal: true })).toEqual([{ name: 'A', hasValue: true, value: 'again' }]);
     } finally {
-      if (orig === undefined) delete process.env.AXLAB_SECRET;
-      else process.env.AXLAB_SECRET = orig;
+      if (orig === undefined) delete process.env.AXLP_SECRET;
+      else process.env.AXLP_SECRET = orig;
     }
   });
 });
@@ -142,7 +142,7 @@ describe('검사', () => {
   });
 
   test.each([
-    ['PATH'], ['HOME'], ['OPENROUTER_API_KEY'], ['AXLAB_TOKEN'], ['AXLAB_ANYTHING'], ['VIRTUAL_ENV'], ['NODE_OPTIONS'],
+    ['PATH'], ['HOME'], ['OPENROUTER_API_KEY'], ['AXLP_TOKEN'], ['AXLP_ANYTHING'], ['VIRTUAL_ENV'], ['NODE_OPTIONS'],
     // 설치기·인터프리터·로더·IDE 설정(접두사)
     ['UV_INDEX_URL'], ['UV_EXTRA_INDEX_URL'], ['PIP_INDEX_URL'], ['PIP_EXTRA_INDEX_URL'], ['PYTHONPATH'], ['PYTHONSTARTUP'], ['PYTHONHOME'],
     ['LD_PRELOAD'], ['LD_LIBRARY_PATH'], ['DYLD_INSERT_LIBRARIES'], ['JUPYTER_TOKEN'], ['JUPYTER_CONFIG_DIR'], ['CONDA_PREFIX'],

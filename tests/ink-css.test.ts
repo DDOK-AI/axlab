@@ -15,7 +15,7 @@ const hasDesignSource = existsSync(join(root, 'design', 'source'));
 
 describe('판서 CSS 분리', () => {
   it.skipIf(!hasDesignSource)('pnpm design:css 를 다시 돌려도 screens/*.css 는 모두 그대로(손으로 넣은 규칙 없음)이고 ink.css 는 쓰지 않는다', () => {
-    const out = mkdtempSync(join(tmpdir(), 'axlab-design-css-'));
+    const out = mkdtempSync(join(tmpdir(), 'axlp-design-css-'));
     try {
       execFileSync(process.execPath, [join(root, 'scripts/extract-design.mjs')], { env: { ...process.env, DESIGN_CSS_OUT: out }, stdio: 'ignore' });
       expect(readdirSync(out).sort()).toEqual(['courses.css', 'login.css', 'main.css']);

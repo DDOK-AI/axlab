@@ -12,7 +12,7 @@ import { SEAT_REMOTE_ACCESS_NOTICE } from '@/lib/seats';
 
 // 수강생 한 줄 설치 스크립트: 서버 주소·고정 버전·고정 의존성 목록을 박고, 요청 Host 로 셸·PowerShell 코드를 끼워 넣을 수 없어야 한다.
 
-const ENV_KEYS = ['AXLAB_PUBLIC_URL', 'AXLAB_TRUST_PROXY'] as const;
+const ENV_KEYS = ['AXLP_PUBLIC_URL', 'AXLP_TRUST_PROXY'] as const;
 const saved: Record<string, string | undefined> = {};
 const tmp: string[] = [];
 beforeEach(() => {
@@ -71,14 +71,14 @@ test('safeHostPort: 호스트 이름·IPv4 + 포트만, 소문자로', () => {
   expect(safeHostPort(null)).toBeNull();
 });
 
-test('joinServerAddress: AXLAB_PUBLIC_URL 이 있으면 그 출처, 잘못됐으면 요청 Host, https 는 믿는 프록시의 x-forwarded-proto 만', () => {
+test('joinServerAddress: AXLP_PUBLIC_URL 이 있으면 그 출처, 잘못됐으면 요청 Host, https 는 믿는 프록시의 x-forwarded-proto 만', () => {
   expect(joinServerAddress({ host: '10.0.0.5:3000', env: {} })).toBe('http://10.0.0.5:3000');
-  expect(joinServerAddress({ host: '10.0.0.5:3000', env: { AXLAB_PUBLIC_URL: 'https://lms.example.com/x' } })).toBe('https://lms.example.com');
-  expect(joinServerAddress({ host: '10.0.0.5:3000', env: { AXLAB_PUBLIC_URL: 'not a url' } })).toBe('http://10.0.0.5:3000');
-  expect(joinServerAddress({ host: '10.0.0.5:3000', env: { AXLAB_PUBLIC_URL: "https://a.com'x" } })).toBe('http://10.0.0.5:3000');
-  expect(joinServerAddress({ host: '10.0.0.5:3000', env: { AXLAB_PUBLIC_URL: 'ftp://a.com' } })).toBe('http://10.0.0.5:3000');
+  expect(joinServerAddress({ host: '10.0.0.5:3000', env: { AXLP_PUBLIC_URL: 'https://lms.example.com/x' } })).toBe('https://lms.example.com');
+  expect(joinServerAddress({ host: '10.0.0.5:3000', env: { AXLP_PUBLIC_URL: 'not a url' } })).toBe('http://10.0.0.5:3000');
+  expect(joinServerAddress({ host: '10.0.0.5:3000', env: { AXLP_PUBLIC_URL: "https://a.com'x" } })).toBe('http://10.0.0.5:3000');
+  expect(joinServerAddress({ host: '10.0.0.5:3000', env: { AXLP_PUBLIC_URL: 'ftp://a.com' } })).toBe('http://10.0.0.5:3000');
   expect(joinServerAddress({ host: 'lms.example.com', forwardedProto: 'https', env: {} })).toBe('http://lms.example.com');
-  expect(joinServerAddress({ host: 'lms.example.com', forwardedProto: 'https', env: { AXLAB_TRUST_PROXY: 'true' } })).toBe('https://lms.example.com');
+  expect(joinServerAddress({ host: 'lms.example.com', forwardedProto: 'https', env: { AXLP_TRUST_PROXY: 'true' } })).toBe('https://lms.example.com');
   for (const h of HOSTILE) expect(joinServerAddress({ host: h, env: {} }), JSON.stringify(h)).toBeNull();
 });
 
@@ -94,7 +94,7 @@ test('/join·/join.ps1: text/plain utf-8 · 캐시 금지 · 서버 주소·서�
     expect(body).toContain(`'${APP_VERSION}'`);
     expect(body).toContain(`astral.sh/uv/$${kind === 'sh' ? 'uv_version' : 'uvVersion'}/install.${kind}`);
     expect(body).toContain(`'${UV_VERSION}'`);
-    expect(body).toContain('axlab[client]==$version');
+    expect(body).toContain('axlp[client]==$version');
     for (const l of constraints.lines) expect(body).toContain(`\n${l}\n`);
     // 착석 고지(강사·보조강사가 실습 환경을 열 수 있음)를 연결 전에 한 줄로
     expect(body).toContain(kind === 'sh' ? `echo '${SEAT_REMOTE_ACCESS_NOTICE}'` : `Write-Host '${SEAT_REMOTE_ACCESS_NOTICE}'`);
@@ -113,8 +113,8 @@ test('/join·/join.ps1: 허용 모양이 아닌 Host(인젝션 시도 포함)·H
   }
 });
 
-test('/join: AXLAB_PUBLIC_URL 이 있으면 Host 가 무엇이든(위조돼도) 공개 주소를 박는다', async () => {
-  process.env.AXLAB_PUBLIC_URL = 'https://lms.example.com';
+test('/join: AXLP_PUBLIC_URL 이 있으면 Host 가 무엇이든(위조돼도) 공개 주소를 박는다', async () => {
+  process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
   const body = await joinSh(req("evil.com'; id; '")).text();
   expect(body).toContain("server='https://lms.example.com'");
   expect(body).not.toContain('evil');
@@ -128,7 +128,7 @@ test('스크립트 생성기는 허용 모양이 아닌 주소·버전을 박지
 
 // curl … | sh 와 같이 표준 입력으로 실제 sh 에 흘려 넣고, PATH 의 가짜 uvx 가 받은 인자·고정 목록을 확인한다
 function runSh(script: string, env: Record<string, string> = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'axlab-join-'));
+  const dir = mkdtempSync(join(tmpdir(), 'axlp-join-'));
   tmp.push(dir);
   const out = join(dir, 'out');
   writeFileSync(
@@ -143,41 +143,41 @@ function runSh(script: string, env: Record<string, string> = {}) {
   return { r, args, cons, consPath };
 }
 
-test('sh 스크립트 실행: 문법 검사 통과 · uvx --python >=3.11,<3.15 --constraints <고정 목록> --from "axlab[client]==<서버 버전>" axlab join <서버> · 고정 목록 파일은 끝나면 지움', () => {
+test('sh 스크립트 실행: 문법 검사 통과 · uvx --python >=3.11,<3.15 --constraints <고정 목록> --from "axlp[client]==<서버 버전>" axlp join <서버> · 고정 목록 파일은 끝나면 지움', () => {
   const script = joinScriptSh('http://192.168.0.10:3000');
   execFileSync('/bin/sh', ['-n'], { input: script });
   const { r, args, cons, consPath } = runSh(script);
   expect(r.status, r.stderr).toBe(0);
-  expect(args).toEqual(['--python', '>=3.11,<3.15', '--constraints', consPath, '--from', `axlab[client]==${APP_VERSION}`, 'axlab', 'join', 'http://192.168.0.10:3000']);
+  expect(args).toEqual(['--python', '>=3.11,<3.15', '--constraints', consPath, '--from', `axlp[client]==${APP_VERSION}`, 'axlp', 'join', 'http://192.168.0.10:3000']);
   expect(cons).toBe(constraints.lines.join('\n') + '\n');
   expect(existsSync(consPath)).toBe(false);
 });
 
-test('sh 스크립트: AXLAB_CLIENT_SPEC(개발 전용)이면 그 spec 으로', () => {
-  const { r, args } = runSh(joinScriptSh('http://127.0.0.1:3000'), { AXLAB_CLIENT_SPEC: 'axlab[client] @ file:///tmp/axlab.whl' });
+test('sh 스크립트: AXLP_CLIENT_SPEC(개발 전용)이면 그 spec 으로', () => {
+  const { r, args } = runSh(joinScriptSh('http://127.0.0.1:3000'), { AXLP_CLIENT_SPEC: 'axlp[client] @ file:///tmp/axlp.whl' });
   expect(r.status, r.stderr).toBe(0);
-  expect(args.slice(4, 6)).toEqual(['--from', 'axlab[client] @ file:///tmp/axlab.whl']);
+  expect(args.slice(4, 6)).toEqual(['--from', 'axlp[client] @ file:///tmp/axlp.whl']);
 });
 
-test('sh 스크립트: AXLAB_IDE 로 IDE 를 고른다(같은 고정 설치 그대로 — 문서의 VS Code·code-server 명령), 모르는 값은 멈춤', () => {
-  const ok = runSh(joinScriptSh('http://127.0.0.1:3000'), { AXLAB_IDE: 'vscode' });
+test('sh 스크립트: AXLP_IDE 로 IDE 를 고른다(같은 고정 설치 그대로 — 문서의 VS Code·code-server 명령), 모르는 값은 멈춤', () => {
+  const ok = runSh(joinScriptSh('http://127.0.0.1:3000'), { AXLP_IDE: 'vscode' });
   expect(ok.r.status, ok.r.stderr).toBe(0);
   expect(ok.args.slice(-4)).toEqual(['join', 'http://127.0.0.1:3000', '--ide', 'vscode']);
   expect(ok.args.slice(0, 2)).toEqual(['--python', '>=3.11,<3.15']);
-  const bad = runSh(joinScriptSh('http://127.0.0.1:3000'), { AXLAB_IDE: 'vscode; rm -rf ~' });
+  const bad = runSh(joinScriptSh('http://127.0.0.1:3000'), { AXLP_IDE: 'vscode; rm -rf ~' });
   expect(bad.r.status).not.toBe(0);
   expect(bad.args).toEqual([]);
-  expect(bad.r.stderr).toContain('AXLAB_IDE');
+  expect(bad.r.stderr).toContain('AXLP_IDE');
 });
 
-test('ps1 스크립트: $env:AXLAB_IDE 도 같은 세 값만', () => {
+test('ps1 스크립트: $env:AXLP_IDE 도 같은 세 값만', () => {
   const s = joinScriptPs1('http://192.168.0.10:3000');
-  expect(s).toContain("if ($env:AXLAB_IDE -cnotin @('jupyter', 'vscode', 'code-server'))");
-  expect(s).toContain('& $uvx --python $python --constraints $constraints --from $spec axlab join $server @ide');
+  expect(s).toContain("if ($env:AXLP_IDE -cnotin @('jupyter', 'vscode', 'code-server'))");
+  expect(s).toContain('& $uvx --python $python --constraints $constraints --from $spec axlp join $server @ide');
 });
 
 test('sh 스크립트: uvx 가 실패하면 그 종료 코드로 끝난다', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'axlab-join-'));
+  const dir = mkdtempSync(join(tmpdir(), 'axlp-join-'));
   tmp.push(dir);
   writeFileSync(join(dir, 'uvx'), `#!/bin/sh\n[ "$1" = --version ] && { echo "uvx ${UV_VERSION}"; exit 0; }\nexit 2\n`);
   chmodSync(join(dir, 'uvx'), 0o755);
@@ -191,7 +191,7 @@ test('ps1 스크립트: 주소·버전은 작은따옴표 문자열에만, 고�
   expect(s).toContain(`$version = '${APP_VERSION}'`);
   expect(s).toContain("@'\n" + constraints.lines.join('\n') + "\n'@");
   expect(s).not.toMatch(/\bexit\b/);
-  expect(s).toContain("& $uvx --python $python --constraints $constraints --from $spec axlab join $server @ide");
+  expect(s).toContain("& $uvx --python $python --constraints $constraints --from $spec axlp join $server @ide");
   expect(s).toContain("$python = '>=3.11,<3.15'");
   // here-string 은 한 번만 열고 닫는다(고정 목록 안에 끝 표시가 끼지 않음)
   expect(s.split("\n'@").length).toBe(2);
@@ -212,7 +212,7 @@ test('client Python 범위는 고정 목록이 덮는 버전까지(위 한계 �
 // 오래된 uv(고정 설치 프로그램의 하한보다 낮음)가 PATH 에 있으면 모르는 옵션으로 실패하지 않고 고정 버전을 사용자 폴더에 설치해 그것을 쓴다.
 // curl 은 가짜(설치 프로그램 대신 $HOME/.local/bin/uvx 를 만드는 스크립트를 내놓음) — 네트워크 없음
 test('sh 스크립트: PATH 의 uv 가 하한보다 오래되면 고정 버전 설치 프로그램을 받아 그 uvx 로', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'axlab-join-'));
+  const dir = mkdtempSync(join(tmpdir(), 'axlp-join-'));
   tmp.push(dir);
   const bin = join(dir, 'bin');
   const out = join(dir, 'out');

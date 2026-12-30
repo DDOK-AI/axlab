@@ -1,6 +1,6 @@
-// 자료 도메인(files.ts)의 저장 공간 한도 — 파일 하나의 상한(AXLAB_MAX_UPLOAD_MB)과 별개로, 디스크가 차지 않게 합계를 막는다.
-//  - 학습자(과정 역할 learner — PIN 익명 입장 포함): 과정마다 사람당 합계 AXLAB_UPLOAD_QUOTA_MB(기본 500)
-//  - 과정 전체(강사·보조강사 올린 것·교안 포함): AXLAB_COURSE_QUOTA_MB(기본 5120 = 5GB). 스태프 업로드는 과정 한도에만 센다.
+// 자료 도메인(files.ts)의 저장 공간 한도 — 파일 하나의 상한(AXLP_MAX_UPLOAD_MB)과 별개로, 디스크가 차지 않게 합계를 막는다.
+//  - 학습자(과정 역할 learner — PIN 익명 입장 포함): 과정마다 사람당 합계 AXLP_UPLOAD_QUOTA_MB(기본 500)
+//  - 과정 전체(강사·보조강사 올린 것·교안 포함): AXLP_COURSE_QUOTA_MB(기본 5120 = 5GB). 스태프 업로드는 과정 한도에만 센다.
 // 합계는 DB 의 files.size 로 센다(풀어 둔 HTML 교안 폴더는 원본 zip 크기로만). 실습 자료 묶음(course_materials.size — tar.gz 하나)도
 // 과정 합계에 센다. 넘으면 413 'Storage quota exceeded'. files.ts·materials.ts 가 부른다(DB 접근은 이 두 저장 도메인 안).
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
@@ -14,8 +14,8 @@ function envMb(name: string, fallback: number): number {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
-export const uploadQuotaMb = () => envMb('AXLAB_UPLOAD_QUOTA_MB', 500);
-export const courseQuotaMb = () => envMb('AXLAB_COURSE_QUOTA_MB', 5120);
+export const uploadQuotaMb = () => envMb('AXLP_UPLOAD_QUOTA_MB', 500);
+export const courseQuotaMb = () => envMb('AXLP_COURSE_QUOTA_MB', 5120);
 const bytes = (mb: number) => Math.floor(mb * 1024 * 1024);
 
 type Db = ReturnType<typeof getDb>;

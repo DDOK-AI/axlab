@@ -19,7 +19,7 @@ export function isValidLabId(v: unknown): v is string {
   return typeof v === 'string' && LAB_ID_RE.test(v);
 }
 
-// client 작업 폴더 이름(~/axlab/<courseSlug>/<userSlug>/) — 이름(한글 가능)이 아니라 id 에서 만든다.
+// client 작업 폴더 이름(~/axlp/<courseSlug>/<userSlug>/) — 이름(한글 가능)이 아니라 id 에서 만든다.
 // 대소문자를 가리지 않는 파일 시스템(Windows·macOS)에서도 겹치지 않게 소문자 hex 만.
 export const userSlugOf = (userId: string) => 'u-' + sha256('user:' + userId).slice(0, 16);
 export const courseSlugOf = (courseId: string) => 'c-' + sha256('course:' + courseId).slice(0, 16);
@@ -108,8 +108,8 @@ export function labObservation(labId: string, viewerUserId: string): { ownerUser
 
 /** 같은 사람이 같은 자리(같은 착석)를 이 시간 안에 다시 열면 기록을 더하지 않는다 */
 export const STAFF_OPEN_DEDUPE_MS = 10 * 60 * 1000;
-const gs = globalThis as unknown as { __axlabStaffOpens?: Map<string, number> };
-const staffOpens = (gs.__axlabStaffOpens ??= new Map<string, number>());
+const gs = globalThis as unknown as { __axlpStaffOpens?: Map<string, number> };
+const staffOpens = (gs.__axlpStaffOpens ??= new Map<string, number>());
 
 /**
  * staff 가 자리(labId)의 실습 칸을 여는 순간(실습 티켓을 받을 때 — 실습 열기의 유일한 입구)에 부른다.

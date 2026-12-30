@@ -1,4 +1,4 @@
-// 강사 한 줄 설치(`uvx "axlab[server]==<버전>"`)용 서버 번들과 wheel 을 만든다.
+// 강사 한 줄 설치(`uvx "axlp[server]==<버전>"`)용 서버 번들과 wheel 을 만든다.
 //
 //   node scripts/build-server-bundle.mjs            # 이 PC 의 OS·아키텍처용 번들 → 기동 시험 → wheel
 //   node scripts/build-server-bundle.mjs --no-wheel # 번들과 기동 시험만
@@ -6,10 +6,10 @@
 //   node scripts/build-server-bundle.mjs --help     # 사용법만 보이고 끝(빌드 안 함)
 //
 // 결과(dist/wheels/):
-//   axlab_server-<버전>-py3-none-<플랫폼 태그>.whl   서버 번들(이 플랫폼용)
-//   axlab-<버전>-py3-none-any.whl · axlab-<버전>.tar.gz   실행기·client(모든 플랫폼 공통)
+//   axlp_server-<버전>-py3-none-<플랫폼 태그>.whl   서버 번들(이 플랫폼용)
+//   axlp-<버전>-py3-none-any.whl · axlp-<버전>.tar.gz   실행기·client(모든 플랫폼 공통)
 //
-// 번들(cli/python-server/src/axlab_server/bundle/):
+// 번들(cli/python-server/src/axlp_server/bundle/):
 //   server.mjs        server.ts(+ src/server/*, socket.io·better-auth·drizzle 등)를 esbuild 로 묶은 것. next·better-sqlite3 는 node_modules 에서
 //   .next/            Next standalone 빌드(+ .next/static)
 //   node_modules/     standalone 이 추적한 패키지만, 평평하게(wheel·zip 은 심볼릭 링크를 못 담는다 — pnpm 의 .pnpm 링크를 풀어 옮김)
@@ -73,7 +73,7 @@ const nodeVersion = /"nodejs-wheel-binaries==(\d+\.\d+\.\d+)"/.exec(pyproject)?.
 const hostMajor = Number(process.versions.node.split('.')[0]);
 if (![22, 24].includes(hostMajor)) die(`빌드는 Node 22·24 에서(지금 ${process.versions.node}) — package.json engines`);
 
-const out = join(root, 'cli', 'python-server', 'src', 'axlab_server', 'bundle');
+const out = join(root, 'cli', 'python-server', 'src', 'axlp_server', 'bundle');
 const standalone = join(root, '.next', 'standalone');
 
 function run(cmd, argv, opts = {}) {
@@ -85,7 +85,7 @@ function run(cmd, argv, opts = {}) {
 rmSync(standalone, { recursive: true, force: true });
 run(process.execPath, ['scripts/copy-pdfjs.mjs']);
 run(process.execPath, [join(root, 'node_modules', 'next', 'dist', 'bin', 'next'), 'build'], {
-  env: { ...process.env, AXLAB_STANDALONE: '1', NEXT_TELEMETRY_DISABLED: '1' },
+  env: { ...process.env, AXLP_STANDALONE: '1', NEXT_TELEMETRY_DISABLED: '1' },
 });
 if (!existsSync(join(standalone, '.next'))) die('standalone 출력이 없어요(.next/standalone)');
 
@@ -96,9 +96,9 @@ cpSync(join(standalone, '.next'), join(out, '.next'), { recursive: true });
 cpSync(join(root, '.next', 'static'), join(out, '.next', 'static'), { recursive: true });
 cpSync(join(root, 'public'), join(out, 'public'), { recursive: true });
 cpSync(join(root, 'drizzle'), join(out, 'drizzle'), { recursive: true });
-// 라이선스·고지(앱의 "오픈소스 라이선스" 화면이 AXLAB_APP_ROOT 에서 읽는다)·처음 실행 때 만들 axlab.yaml 예시
-for (const f of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'axlab.example.yaml']) cpSync(join(root, f), join(out, f));
-writeFileSync(join(out, 'package.json'), JSON.stringify({ name: 'axlab-server-bundle', version, private: true }, null, 2) + '\n');
+// 라이선스·고지(앱의 "오픈소스 라이선스" 화면이 AXLP_APP_ROOT 에서 읽는다)·처음 실행 때 만들 axlp.yaml 예시
+for (const f of ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'axlp.example.yaml']) cpSync(join(root, f), join(out, f));
+writeFileSync(join(out, 'package.json'), JSON.stringify({ name: 'axlp-server-bundle', version, private: true }, null, 2) + '\n');
 
 // node_modules: pnpm 의 .pnpm/<id>/node_modules/<이름>(실제 폴더)을 평평한 node_modules/<이름>으로. 같은 이름 두 버전이면 멈춘다.
 function hoist() {
@@ -209,7 +209,7 @@ await esbuild.build({
   external: ['next', 'next/*', 'react', 'react-dom', 'better-sqlite3', 'bufferutil', 'utf-8-validate'],
   // 묶인 CommonJS 패키지가 require·__dirname 을 쓴다
   banner: {
-    js: "import { createRequire as __axlabCreateRequire } from 'node:module'; import { fileURLToPath as __axlabFileURLToPath } from 'node:url'; import { dirname as __axlabDirname } from 'node:path'; const require = __axlabCreateRequire(import.meta.url); const __filename = __axlabFileURLToPath(import.meta.url); const __dirname = __axlabDirname(__filename);",
+    js: "import { createRequire as __axlpCreateRequire } from 'node:module'; import { fileURLToPath as __axlpFileURLToPath } from 'node:url'; import { dirname as __axlpDirname } from 'node:path'; const require = __axlpCreateRequire(import.meta.url); const __filename = __axlpFileURLToPath(import.meta.url); const __dirname = __axlpDirname(__filename);",
   },
   legalComments: 'none',
   logLevel: 'warning',
@@ -244,11 +244,11 @@ async function smoke() {
   const node = pinnedNode();
   const v = execFileSync(node, ['-p', 'process.versions.node'], { encoding: 'utf8' }).trim();
   if (v !== nodeVersion) die(`고정 Node 버전이 다름: ${v} ≠ ${nodeVersion}`);
-  const data = mkdtempSync(join(tmpdir(), 'axlab-smoke-'));
+  const data = mkdtempSync(join(tmpdir(), 'axlp-smoke-'));
   const port = await freePort();
   log(`기동 시험: Node ${v}, 데이터 ${data}, 포트 ${port}`);
-  // 환경은 최소로(개발 PC 의 AXLAB_* 가 끼지 않게)
-  const env = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', PORT: String(port), HOST: '127.0.0.1', AXLAB_DATA_DIR: data, NEXT_TELEMETRY_DISABLED: '1' };
+  // 환경은 최소로(개발 PC 의 AXLP_* 가 끼지 않게)
+  const env = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', PORT: String(port), HOST: '127.0.0.1', AXLP_DATA_DIR: data, NEXT_TELEMETRY_DISABLED: '1' };
   if (process.platform === 'win32') Object.assign(env, { SystemRoot: process.env.SystemRoot, USERPROFILE: process.env.USERPROFILE, TEMP: process.env.TEMP });
   // 번들과 상관없는 폴더(데이터 폴더)에서 실행 — 번들이 cwd·빌드 PC 경로에 기대지 않는지
   const child = spawn(node, [join(out, 'server.mjs')], { env, cwd: data, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -292,7 +292,7 @@ if (!args.has('--no-smoke')) await smoke();
 if (!args.has('--no-wheel')) {
   const dist = join(root, 'dist', 'wheels');
   mkdirSync(dist, { recursive: true });
-  run('uv', ['build', '--wheel', '--out-dir', dist], { cwd: join(root, 'cli', 'python-server'), env: { ...process.env, AXLAB_SERVER_PLATFORM_TAG: tag } });
+  run('uv', ['build', '--wheel', '--out-dir', dist], { cwd: join(root, 'cli', 'python-server'), env: { ...process.env, AXLP_SERVER_PLATFORM_TAG: tag } });
   run('uv', ['build', '--out-dir', dist], { cwd: join(root, 'cli', 'python') });
   for (const f of readdirSync(dist).filter((f) => f.includes(version))) log(`→ dist/wheels/${f}`);
 }

@@ -11,7 +11,7 @@ import LegalFooter, { NoticeBox } from './LegalFooter';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// legal: axlab.yaml 의 약관·나이·운영자 정보(서버가 정함) — 있으면 동의 칸(서버도 강제)과 바닥글
+// legal: axlp.yaml 의 약관·나이·운영자 정보(서버가 정함) — 있으면 동의 칸(서버도 강제)과 바닥글
 // 설정 코드 칸은 늘 있다. 주소 조각(#code=XXXX-XXXX — 서버 시작 배너가 알려 주는 링크)이 있으면 채우고 조각은 지운다.
 export default function SetupScreen({ minPw, legal = {} }: { minPw: number; legal?: PublicLegal }) {
   const router = useRouter();

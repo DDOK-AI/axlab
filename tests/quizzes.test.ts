@@ -22,7 +22,7 @@ const { parseKst, toKstInput } = await import('@/lib/time');
 
 function addUser(id: string, name: string, accountKind: 'instructor' | 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 function join(courseId: string, userId: string, role: 'assistant' | 'learner', perms: Array<'quiz' | 'files' | 'students' | 'notice'> = []) {
   getDb().insert(schema.courseMembers).values({ courseId, userId, role, perms }).run();

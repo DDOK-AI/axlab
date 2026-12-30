@@ -305,11 +305,11 @@ test('보기 모달: 티켓을 기다리는 동안 출처가 없어지면(LAN �
 test('실습 거절 알림은 지금 띄운 실습 iframe 의 출처·창에서 온 것만', () => {
   const frame = {};
   const src = 'http://10.0.0.5:3150/lab/lab-aaaaaaaa/?t=x';
-  const msg = (o: Partial<{ origin: string; source: unknown; data: unknown }>) => ({ origin: 'http://10.0.0.5:3150', source: frame, data: { type: 'axlab:lab-denied' }, ...o });
+  const msg = (o: Partial<{ origin: string; source: unknown; data: unknown }>) => ({ origin: 'http://10.0.0.5:3150', source: frame, data: { type: 'axlp:lab-denied' }, ...o });
   expect(isLabDeniedMessage(msg({}), frame, src)).toBe(true);
   expect(isLabDeniedMessage(msg({ origin: 'http://10.0.0.5:3151' }), frame, src)).toBe(false);
   expect(isLabDeniedMessage(msg({ source: {} }), frame, src)).toBe(false);
-  expect(isLabDeniedMessage(msg({ data: 'axlab:lab-denied' }), frame, src)).toBe(false);
+  expect(isLabDeniedMessage(msg({ data: 'axlp:lab-denied' }), frame, src)).toBe(false);
   expect(isLabDeniedMessage(msg({}), null, src)).toBe(false);
   expect(isLabDeniedMessage(msg({}), frame, null)).toBe(false);
 });

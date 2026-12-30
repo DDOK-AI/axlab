@@ -3,10 +3,10 @@
 //   순서: 이미 켜진 파드 → 그대로 · 예산(추정 누적 ≥ 한도 → 거부 + 강사 알림) · 동시 수 · 키 → 행 먼저 기록(creating — 자리 차지·고아 탐지) →
 //   볼륨 확보(보존 volume: 교육생마다 하나, 첫 열기에 만들고 그 데이터센터에만 파드) → 자료 주소(delivery.ts) → env 조립 → 배포
 //   (GPU 는 설정 순서대로 재고 시도, 재고 없음이면 다음) → running.
-//   env: 과정 환경 변수 + 학습자 키 + WS_* + LMS_ORIGIN/CS_TRUSTED_ORIGINS(교육생이 연 AXLAB 출처 — AXLAB_PUBLIC_URL 이 있으면 그것).
+//   env: 과정 환경 변수 + 학습자 키 + WS_* + LMS_ORIGIN/CS_TRUSTED_ORIGINS(교육생이 연 AXLP 출처 — AXLP_PUBLIC_URL 이 있으면 그것).
 //   토큰·비밀번호(JUPYTER_TOKEN·PASSWORD)는 넣지 않는다(사용자 결정 2026-11-02 — 파드 주소를 실습 칸에 직접, 주소가 새도 상관없음).
 // - 같은 사람이 동시에 두 번 열면 같은 요청을 기다린다(한 파드). 배포가 시간 초과·연결 오류면 파드가 생겼을 수 있어 행을 creating 으로 남긴다
-//   — 정리기가 이름(axlab-<서버 id>-<행 id>)으로 RunPod 목록에서 찾아 붙이거나 실패로 닫는다.
+//   — 정리기가 이름(axlp-<서버 id>-<행 id>)으로 RunPod 목록에서 찾아 붙이거나 실패로 닫는다.
 // - 정지 = 파드 삭제. 먼저 행을 stopping 으로(배포 중이어도 — 배포가 끝나면 바로 끈다, 결과를 모르면 정리기가 이름으로 찾아 끈다).
 //   RunPod 가 삭제를 확인하기 전까지 행은 켜진 채(stopping)로 남고 정리기가 다시 시도한다 — 파드를 잃어버리지 않는다.
 //   명단에서 빠지면 그 사람 파드도 끈다(stopPodsForMember — 파드에는 인증이 없다). 보조강사는 교육생 파드만 끈다.
@@ -80,12 +80,12 @@ export function runpodServerId(): string {
   return id;
 }
 
-export const podNamePrefix = () => `axlab-${runpodServerId()}-`;
+export const podNamePrefix = () => `axlp-${runpodServerId()}-`;
 const podName = (rowId: string) => podNamePrefix() + rowId;
 /** 파드 이름 → 행 id(이 서버 이름이 아니면 null) */
 export const rowIdFromName = (name: string): string | null => (name.startsWith(podNamePrefix()) ? name.slice(podNamePrefix().length) || null : null);
 /** 이 서버 네트워크 볼륨 이름 접두사 — 맞추기가 기록에 없는 볼륨을 찾는다 */
-export const volumeNamePrefix = () => `axlab-${runpodServerId()}-vol-`;
+export const volumeNamePrefix = () => `axlp-${runpodServerId()}-vol-`;
 /** 교육생 볼륨 이름(과정·교육생에서 정해진다 — 맞추기가 이름으로 주인을 짐작한다) */
 export const volumeName = (courseId: string, userId: string) =>
   volumeNamePrefix() + createHash('sha256').update(`${courseId}\n${userId}`).digest('hex').slice(0, 12);
@@ -93,10 +93,10 @@ export const volumeName = (courseId: string, userId: string) =>
 // ── 진행 중 상태(이 프로세스) ─────────────────────────────────────────────────
 
 const g = globalThis as unknown as {
-  __axlabRunpodPods?: { opening: Map<string, Promise<MyPod>>; deploying: Set<string>; budgetAlertAt: Map<string, number>; stopping?: Set<string> };
+  __axlpRunpodPods?: { opening: Map<string, Promise<MyPod>>; deploying: Set<string>; budgetAlertAt: Map<string, number>; stopping?: Set<string> };
 };
-type PodState = NonNullable<typeof g.__axlabRunpodPods>;
-const state: PodState = (g.__axlabRunpodPods ??= { opening: new Map(), deploying: new Set(), budgetAlertAt: new Map() });
+type PodState = NonNullable<typeof g.__axlpRunpodPods>;
+const state: PodState = (g.__axlpRunpodPods ??= { opening: new Map(), deploying: new Set(), budgetAlertAt: new Map() });
 /** 지금 끄는 중인 행(이 프로세스 — 라우트와 정리기가 같은 행을 동시에 끄지 않게) */
 const stoppingNow = (state.stopping ??= new Set<string>());
 
@@ -137,13 +137,13 @@ export const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const defaultPodUrl = (podId: string, image: string, port?: number): string => `https://${podId}-${port ?? runpodImageInfo(image)?.port ?? 8888}.proxy.runpod.net`;
 // 시험용 바꾸기는 globalThis 에 둔다 — 커스텀 서버(tsx: 정리기·활동 폴링)와 Next 번들(라우트)이 이 모듈을 따로 읽어도 같은 값을 보게
-const urlHook = globalThis as unknown as { __axlabRunpodPodUrl?: ((podId: string, image: string, port?: number) => string) | null };
+const urlHook = globalThis as unknown as { __axlpRunpodPodUrl?: ((podId: string, image: string, port?: number) => string) | null };
 /** 파드 공개 주소(사용자 결정: 프록시 없이 직접 iframe). 시험만 가짜 서버로 바꾼다 — 바꾸기는 NODE_ENV=test 일 때만 듣는다(운영·개발에서는 늘 RunPod 주소) */
 export const podUrl = (podId: string, image: string, port?: number): string =>
-  ((process.env.NODE_ENV === 'test' && urlHook.__axlabRunpodPodUrl) || defaultPodUrl)(podId, image, port);
+  ((process.env.NODE_ENV === 'test' && urlHook.__axlpRunpodPodUrl) || defaultPodUrl)(podId, image, port);
 export function setPodUrlBuilderForTests(fn: ((podId: string, image: string, port?: number) => string) | null): void {
   if (process.env.NODE_ENV !== 'test') throw new Error('test only');
-  urlHook.__axlabRunpodPodUrl = fn;
+  urlHook.__axlpRunpodPodUrl = fn;
 }
 
 /** 본인 화면용 — 비용 없음 */
@@ -263,7 +263,7 @@ export function podOrigin(raw: unknown): string {
   return u.origin;
 }
 
-/** 라우트용 — 파드에 알려 줄 AXLAB 출처: AXLAB_PUBLIC_URL 이 있으면 그 출처, 아니면 요청 Origin(같은 출처 검사를 통과한 것) */
+/** 라우트용 — 파드에 알려 줄 AXLP 출처: AXLP_PUBLIC_URL 이 있으면 그 출처, 아니면 요청 Origin(같은 출처 검사를 통과한 것) */
 export function openOrigin(req: Request): string | null {
   return publicUrl(process.env)?.origin ?? req.headers.get('origin');
 }
@@ -362,7 +362,7 @@ async function ensureVolume(api: RunpodApi, courseId: string, userId: string, s:
 }
 
 /**
- * 내 파드 열기(이미 켜져 있으면 그것). origin = 교육생이 연 AXLAB 출처(openOrigin — 형식 검사는 여기서).
+ * 내 파드 열기(이미 켜져 있으면 그것). origin = 교육생이 연 AXLP 출처(openOrigin — 형식 검사는 여기서).
  * 오류: 409(과정·시작 전·예산·동시 수·재고·한도·키), 400(출처·S3 비밀 키), 502(RunPod 연결).
  */
 export async function openPod(viewer: Viewer, courseId: string, origin: unknown, opts: Opts = {}): Promise<MyPod> {

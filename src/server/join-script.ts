@@ -1,6 +1,6 @@
 // 수강생 한 줄 설치 스크립트(/join = sh, /join.ps1 = PowerShell). 강사 서버가 자기 주소·자기 버전을 박아 내려준다.
 // 교육생은 `curl -fsSL http://<강사IP>:<포트>/join | sh`(Windows `irm …/join.ps1 | iex`)만 실행 → uv(없으면 공식 설치 프로그램, 고정 버전)
-// → `uvx --constraints <고정 목록> --from "axlab[client]==<서버 버전>" axlab join <서버주소>`.
+// → `uvx --constraints <고정 목록> --from "axlp[client]==<서버 버전>" axlp join <서버주소>`.
 //
 // 서버 주소는 셸·PowerShell 코드에 들어간다 — 요청 Host 는 공격자가 고를 수 있으므로 허용 문자(호스트 이름·IPv4 + 포트)만 받고
 // 나머지는 거절(400)한다. 박을 때도 작은따옴표 문자열(셸·PowerShell 모두 안에서 아무것도 해석하지 않음)에만 넣는다.
@@ -44,11 +44,11 @@ export interface JoinAddressInput {
 }
 
 /**
- * 스크립트에 박을 서버 주소: AXLAB_PUBLIC_URL(올바르면), 아니면 요청 Host(허용 모양일 때만). 둘 다 안 되면 null(→ 400).
- * 잘못된 AXLAB_PUBLIC_URL 은 시작 경고(startup-checks)와 같이 무시하고 요청 주소를 쓴다.
+ * 스크립트에 박을 서버 주소: AXLP_PUBLIC_URL(올바르면), 아니면 요청 Host(허용 모양일 때만). 둘 다 안 되면 null(→ 400).
+ * 잘못된 AXLP_PUBLIC_URL 은 시작 경고(startup-checks)와 같이 무시하고 요청 주소를 쓴다.
  */
 export function joinServerAddress({ host, forwardedProto, env = process.env }: JoinAddressInput): string | null {
-  const pub = env.AXLAB_PUBLIC_URL?.trim();
+  const pub = env.AXLP_PUBLIC_URL?.trim();
   if (pub) {
     try {
       const u = new URL(pub);
@@ -60,7 +60,7 @@ export function joinServerAddress({ host, forwardedProto, env = process.env }: J
   }
   const hp = safeHostPort(host);
   if (!hp) return null;
-  const trustProxy = env.AXLAB_TRUST_PROXY?.trim().toLowerCase() === 'true';
+  const trustProxy = env.AXLP_TRUST_PROXY?.trim().toLowerCase() === 'true';
   const xfp = (forwardedProto ?? '').split(',')[0].trim().toLowerCase();
   const proto = trustProxy && xfp === 'https' ? 'https' : 'http';
   return `${proto}://${hp}`;
@@ -82,13 +82,13 @@ function assertSafe(server: string, version: string): void {
 export function joinScriptSh(server: string, version: string = APP_VERSION): string {
   assertSafe(server, version);
   return `#!/bin/sh
-# AXLAB 교육생 PC 연결 — 강사 서버 ${server} 가 만든 스크립트(서버 버전 ${version}).
+# AXLP 교육생 PC 연결 — 강사 서버 ${server} 가 만든 스크립트(서버 버전 ${version}).
 # 하는 일: uv 가 없으면 사용자 폴더에 설치(공식 설치 프로그램 ${UV_VERSION}) → 이 서버와 같은 버전의 client 로 이 PC 를 자리로 연결.
 # 관리자 권한이 필요 없고, 이 PC 에 들어오는 포트를 열지 않아요. client 의존성은 아래 고정 목록 그대로 설치해요.
 set -eu
 
 # uvx 가 하한 버전 이상인가($1 = uvx 경로)
-axlab_uv_ok() {
+axlp_uv_ok() {
   v=$("$1" --version 2>/dev/null | sed -n 's/^[^0-9]*\\([0-9][0-9]*\\.[0-9][0-9]*\\.[0-9][0-9]*\\).*/\\1/p' | head -n 1)
   [ -n "$v" ] || return 1
   w="$v.${UV_MIN_VERSION}"
@@ -102,35 +102,35 @@ axlab_uv_ok() {
 }
 
 # 사용자 폴더 설치 위치에서 쓸 수 있는 uvx
-axlab_find_uvx() {
+axlp_find_uvx() {
   for d in "\${UV_INSTALL_DIR:-}" "\${XDG_BIN_HOME:-}" "$HOME/.local/bin"; do
-    if [ -n "$d" ] && [ -x "$d/uvx" ] && axlab_uv_ok "$d/uvx"; then
+    if [ -n "$d" ] && [ -x "$d/uvx" ] && axlp_uv_ok "$d/uvx"; then
       echo "$d/uvx"
       return 0
     fi
   done
 }
 
-axlab_join() {
+axlp_join() {
   server='${server}'
   version='${version}'
   uv_version='${UV_VERSION}'
   uv_min='${UV_MIN_VERSION}'
-  # AXLAB_CLIENT_SPEC: 개발 전용(로컬 wheel 시험 — 예: 'axlab[client] @ file:///…/axlab-${version}-py3-none-any.whl')
-  spec="\${AXLAB_CLIENT_SPEC:-axlab[client]==$version}"
-  # AXLAB_IDE: IDE 고르기(jupyter·vscode·code-server — 예: curl … | AXLAB_IDE=vscode sh). 비우면 client 가 자동 감지
+  # AXLP_CLIENT_SPEC: 개발 전용(로컬 wheel 시험 — 예: 'axlp[client] @ file:///…/axlp-${version}-py3-none-any.whl')
+  spec="\${AXLP_CLIENT_SPEC:-axlp[client]==$version}"
+  # AXLP_IDE: IDE 고르기(jupyter·vscode·code-server — 예: curl … | AXLP_IDE=vscode sh). 비우면 client 가 자동 감지
   set --
-  case "\${AXLAB_IDE:-}" in
+  case "\${AXLP_IDE:-}" in
     '') ;;
-    jupyter|vscode|code-server) set -- --ide "$AXLAB_IDE" ;;
-    *) echo "AXLAB_IDE 는 jupyter·vscode·code-server 중 하나여야 해요." >&2; return 1 ;;
+    jupyter|vscode|code-server) set -- --ide "$AXLP_IDE" ;;
+    *) echo "AXLP_IDE 는 jupyter·vscode·code-server 중 하나여야 해요." >&2; return 1 ;;
   esac
 
   uvx=''
-  if command -v uvx >/dev/null 2>&1 && axlab_uv_ok uvx; then
+  if command -v uvx >/dev/null 2>&1 && axlp_uv_ok uvx; then
     uvx=uvx
   else
-    uvx=$(axlab_find_uvx)
+    uvx=$(axlp_find_uvx)
   fi
   if [ -z "$uvx" ]; then
     if command -v uvx >/dev/null 2>&1; then
@@ -146,34 +146,34 @@ axlab_join() {
       echo "curl 또는 wget 이 필요해요." >&2
       return 1
     fi
-    uvx=$(axlab_find_uvx)
+    uvx=$(axlp_find_uvx)
     if [ -z "$uvx" ]; then
       echo "uv 를 설치했지만 쓸 수 있는 uvx 를 찾지 못했어요. 새 터미널에서 이 명령을 다시 실행하세요." >&2
       return 1
     fi
   fi
 
-  constraints=$(mktemp "\${TMPDIR:-/tmp}/axlab-constraints.XXXXXX")
+  constraints=$(mktemp "\${TMPDIR:-/tmp}/axlp-constraints.XXXXXX")
   trap 'rm -f "$constraints"' EXIT
   trap 'exit 130' INT TERM
-  cat >"$constraints" <<'AXLAB_CONSTRAINTS'
+  cat >"$constraints" <<'AXLP_CONSTRAINTS'
 ${constraintLines().join('\n')}
-AXLAB_CONSTRAINTS
+AXLP_CONSTRAINTS
 
-  echo "AXLAB client $version 로 $server 에 연결해요..."
+  echo "AXLP client $version 로 $server 에 연결해요..."
   echo '${SEAT_REMOTE_ACCESS_NOTICE}'
   # --python: 고정 목록이 덮는 Python 만(CLIENT_PYTHON) — 맞는 것이 없으면 uv 가 사용자 폴더에 받아 쓴다
-  "$uvx" --python '${CLIENT_PYTHON}' --constraints "$constraints" --from "$spec" axlab join "$server" "$@"
+  "$uvx" --python '${CLIENT_PYTHON}' --constraints "$constraints" --from "$spec" axlp join "$server" "$@"
 }
 
-axlab_join
+axlp_join
 `;
 }
 
 /** Windows: `irm <서버>/join.ps1 | iex` — iex 는 지금 창에서 돈다: exit 대신 스크립트 블록 안에서 throw(창이 닫히지 않게) */
 export function joinScriptPs1(server: string, version: string = APP_VERSION): string {
   assertSafe(server, version);
-  return `# AXLAB 교육생 PC 연결 — 강사 서버 ${server} 가 만든 스크립트(서버 버전 ${version}).
+  return `# AXLP 교육생 PC 연결 — 강사 서버 ${server} 가 만든 스크립트(서버 버전 ${version}).
 # 하는 일: uv 가 없으면 사용자 폴더에 설치(공식 설치 프로그램 ${UV_VERSION}) -> 이 서버와 같은 버전의 client 로 이 PC 를 자리로 연결.
 # 관리자 권한이 필요 없고, 이 PC 에 들어오는 포트를 열지 않아요. client 의존성은 아래 고정 목록 그대로 설치해요.
 & {
@@ -183,13 +183,13 @@ export function joinScriptPs1(server: string, version: string = APP_VERSION): st
   $uvVersion = '${UV_VERSION}'
   $uvMin = '${UV_MIN_VERSION}'
   $python = '${CLIENT_PYTHON}'
-  # AXLAB_CLIENT_SPEC: 개발 전용(로컬 wheel 시험)
-  $spec = if ($env:AXLAB_CLIENT_SPEC) { $env:AXLAB_CLIENT_SPEC } else { "axlab[client]==$version" }
-  # AXLAB_IDE: IDE 고르기(jupyter·vscode·code-server — 예: $env:AXLAB_IDE='vscode'; irm … | iex). 비우면 client 가 자동 감지
+  # AXLP_CLIENT_SPEC: 개발 전용(로컬 wheel 시험)
+  $spec = if ($env:AXLP_CLIENT_SPEC) { $env:AXLP_CLIENT_SPEC } else { "axlp[client]==$version" }
+  # AXLP_IDE: IDE 고르기(jupyter·vscode·code-server — 예: $env:AXLP_IDE='vscode'; irm … | iex). 비우면 client 가 자동 감지
   $ide = @()
-  if ($env:AXLAB_IDE) {
-    if ($env:AXLAB_IDE -cnotin @('jupyter', 'vscode', 'code-server')) { throw 'AXLAB_IDE 는 jupyter·vscode·code-server 중 하나여야 해요.' }
-    $ide = @('--ide', $env:AXLAB_IDE)
+  if ($env:AXLP_IDE) {
+    if ($env:AXLP_IDE -cnotin @('jupyter', 'vscode', 'code-server')) { throw 'AXLP_IDE 는 jupyter·vscode·code-server 중 하나여야 해요.' }
+    $ide = @('--ide', $env:AXLP_IDE)
   }
 
   # uvx 가 하한 버전 이상인가(옛 uv 는 아래 옵션을 모른다)
@@ -228,10 +228,10 @@ export function joinScriptPs1(server: string, version: string = APP_VERSION): st
     [System.IO.File]::WriteAllText($constraints, @'
 ${constraintLines().join('\n')}
 '@)
-    Write-Host "AXLAB client $version 로 $server 에 연결해요..."
+    Write-Host "AXLP client $version 로 $server 에 연결해요..."
     Write-Host '${SEAT_REMOTE_ACCESS_NOTICE}'
     # --python: 고정 목록이 덮는 Python 만 — 맞는 것이 없으면 uv 가 사용자 폴더에 받아 쓴다
-    & $uvx --python $python --constraints $constraints --from $spec axlab join $server @ide
+    & $uvx --python $python --constraints $constraints --from $spec axlp join $server @ide
   } finally {
     Remove-Item -LiteralPath $constraints -Force -ErrorAction SilentlyContinue
   }
@@ -244,7 +244,7 @@ export function joinScriptResponse(req: Request, kind: 'sh' | 'ps1'): Response {
   const headers = { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
   const server = joinServerAddress({ host: req.headers.get('host'), forwardedProto: req.headers.get('x-forwarded-proto') });
   if (!server) {
-    const msg = kind === 'sh' ? "echo 'AXLAB: 서버 주소를 알 수 없어요(Host 머리글). 강사 화면의 주소를 그대로 쓰세요.' >&2; exit 1\n" : "throw 'AXLAB: 서버 주소를 알 수 없어요(Host 머리글). 강사 화면의 주소를 그대로 쓰세요.'\n";
+    const msg = kind === 'sh' ? "echo 'AXLP: 서버 주소를 알 수 없어요(Host 머리글). 강사 화면의 주소를 그대로 쓰세요.' >&2; exit 1\n" : "throw 'AXLP: 서버 주소를 알 수 없어요(Host 머리글). 강사 화면의 주소를 그대로 쓰세요.'\n";
     return new Response(msg, { status: 400, headers });
   }
   return new Response(kind === 'sh' ? joinScriptSh(server) : joinScriptPs1(server), { headers });

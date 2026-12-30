@@ -66,18 +66,18 @@ describe('AWS SigV4 공식 시험 벡터', () => {
 describe('가짜 S3 가 서명을 검증', () => {
   // 가짜 S3 는 127.0.0.1(http) — 내부 주소 예외(시험 전용). 주소 검사는 tests/runpod-s3-guard.test.ts
   beforeAll(() => {
-    process.env.AXLAB_S3_ALLOW_PRIVATE = 'true';
+    process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
   });
   afterAll(() => {
-    delete process.env.AXLAB_S3_ALLOW_PRIVATE;
+    delete process.env.AXLP_S3_ALLOW_PRIVATE;
   });
   const AK = 'FAKEACCESSKEY01';
   const SECRET = 'fakeSecret/0123456789+abcdef';
   let s3: FakeS3;
   let cfg: S3Config;
   beforeAll(async () => {
-    s3 = await startFakeS3({ bucket: 'axlab-test', accessKeyId: AK, secret: SECRET, region: 'ap-northeast-2' });
-    cfg = { endpoint: s3.endpoint, bucket: 'axlab-test', region: 'ap-northeast-2', accessKeyId: AK, secretAccessKey: SECRET, pathStyle: true };
+    s3 = await startFakeS3({ bucket: 'axlp-test', accessKeyId: AK, secret: SECRET, region: 'ap-northeast-2' });
+    cfg = { endpoint: s3.endpoint, bucket: 'axlp-test', region: 'ap-northeast-2', accessKeyId: AK, secretAccessKey: SECRET, pathStyle: true };
   });
   afterAll(() => s3.close());
   beforeEach(() => {
@@ -87,7 +87,7 @@ describe('가짜 S3 가 서명을 검증', () => {
   });
 
   test('경로 스타일 PUT → GET → DELETE (특수 글자·한글 키도)', async () => {
-    const key = 'axlab/c1/u 1/작업 (1)+~.tar.gz';
+    const key = 'axlp/c1/u 1/작업 (1)+~.tar.gz';
     const put = await s3Request(presign(cfg, 'PUT', key, 600), 'PUT', { data: Buffer.from('hello') });
     expect(put.status).toBe(200);
     expect(s3.objects.get(key)?.toString()).toBe('hello');
@@ -99,7 +99,7 @@ describe('가짜 S3 가 서명을 검증', () => {
   });
 
   test('파드처럼 Content-Type 을 붙여 PUT 해도 서명이 맞다(서명 머리글은 host 하나)', async () => {
-    const url = new URL(presign(cfg, 'PUT', 'axlab/c1/u1/workspace.tar.gz', 600));
+    const url = new URL(presign(cfg, 'PUT', 'axlp/c1/u1/workspace.tar.gz', 600));
     const status = await new Promise<number>((resolve, reject) => {
       const r = request(url, { method: 'PUT', headers: { 'content-type': 'application/octet-stream', 'content-length': '3' } }, (res) => {
         res.resume();
@@ -113,9 +113,9 @@ describe('가짜 S3 가 서명을 검증', () => {
 
   test('가상 호스트(Host: <bucket>.<host>)도 검증 통과', async () => {
     const vcfg = { ...cfg, endpoint: `http://s3.fake.test:${s3.port}`, pathStyle: false };
-    const url = new URL(presign(vcfg, 'PUT', 'axlab/v.txt', 600));
-    expect(url.host).toBe(`axlab-test.s3.fake.test:${s3.port}`);
-    expect(url.pathname).toBe('/axlab/v.txt');
+    const url = new URL(presign(vcfg, 'PUT', 'axlp/v.txt', 600));
+    expect(url.host).toBe(`axlp-test.s3.fake.test:${s3.port}`);
+    expect(url.pathname).toBe('/axlp/v.txt');
     // 이름 풀이 없이 127.0.0.1 로 보내고 Host 머리글만 가상 호스트로
     const status = await new Promise<number>((resolve, reject) => {
       const r = request({ host: '127.0.0.1', port: s3.port, method: 'PUT', path: url.pathname + url.search, headers: { host: url.host, 'content-length': '1' } }, (res) => {
@@ -126,7 +126,7 @@ describe('가짜 S3 가 서명을 검증', () => {
       r.end('v');
     });
     expect(status).toBe(200);
-    expect(s3.requests.at(-1)).toMatchObject({ style: 'virtual', ok: true, key: 'axlab/v.txt' });
+    expect(s3.requests.at(-1)).toMatchObject({ style: 'virtual', ok: true, key: 'axlp/v.txt' });
   });
 
   test('비밀 키·메서드·키가 틀리면 403 SignatureDoesNotMatch', async () => {
@@ -136,21 +136,21 @@ describe('가짜 S3 가 서명을 검증', () => {
     // GET 서명으로 PUT
     expect((await s3Request(presign(cfg, 'GET', 'a', 600), 'PUT', { data: Buffer.from('x') })).status).toBe(403);
     // 서명한 키와 다른 키로(쿼리만 옮겨 붙임)
-    const u = new URL(presign(cfg, 'GET', 'axlab/c1/u1/workspace.tar.gz', 600));
-    expect((await s3Request(`${s3.endpoint}/axlab-test/axlab/c1/u2/workspace.tar.gz${u.search}`, 'GET')).status).toBe(403);
+    const u = new URL(presign(cfg, 'GET', 'axlp/c1/u1/workspace.tar.gz', 600));
+    expect((await s3Request(`${s3.endpoint}/axlp-test/axlp/c1/u2/workspace.tar.gz${u.search}`, 'GET')).status).toBe(403);
     // 리전이 다르면
     expect((await s3Request(presign({ ...cfg, region: 'us-east-1' }, 'GET', 'a', 600), 'GET')).status).toBe(403);
   });
 
   test('연결 시험: 성공 / S3 오류는 단계·코드만 / 그 밖은 한 문구(자격증명·주소 없음)', async () => {
-    expect(await testS3(cfg, 'axlab')).toEqual({ ok: true });
+    expect(await testS3(cfg, 'axlp')).toEqual({ ok: true });
     expect(s3.requests.map((r) => r.method)).toEqual(['PUT', 'GET', 'DELETE']);
-    expect(s3.requests[0].key).toMatch(/^axlab\/\.axlab-connection-test-[0-9a-f]{12}$/);
+    expect(s3.requests[0].key).toMatch(/^axlp\/\.axlp-connection-test-[0-9a-f]{12}$/);
     expect(s3.objects.size).toBe(0);
-    const bad = await testS3({ ...cfg, secretAccessKey: 'wrong-secret-value' }, 'axlab');
+    const bad = await testS3({ ...cfg, secretAccessKey: 'wrong-secret-value' }, 'axlp');
     expect(bad).toEqual({ ok: false, step: 'put', code: 'SignatureDoesNotMatch' });
     expect(JSON.stringify(bad)).not.toContain('wrong-secret-value');
-    expect(await testS3({ ...cfg, bucket: 'other-bucket' }, 'axlab')).toEqual({ ok: false, step: 'put', code: 'NoSuchBucket' });
-    expect(await testS3({ ...cfg, endpoint: 'http://127.0.0.1:1' }, 'axlab')).toEqual({ ok: false, code: 'unreachable', message: S3_UNREACHABLE });
+    expect(await testS3({ ...cfg, bucket: 'other-bucket' }, 'axlp')).toEqual({ ok: false, step: 'put', code: 'NoSuchBucket' });
+    expect(await testS3({ ...cfg, endpoint: 'http://127.0.0.1:1' }, 'axlp')).toEqual({ ok: false, code: 'unreachable', message: S3_UNREACHABLE });
   });
 });

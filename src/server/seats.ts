@@ -25,8 +25,8 @@ const MAX_MB = 1e9;
 const MAX_COUNT = 1e6;
 
 type StatsEntry = { stats: SeatStats; at: number };
-const g = globalThis as unknown as { __axlabSeatStats?: Map<string, StatsEntry> };
-const statsCache = (g.__axlabSeatStats ??= new Map());
+const g = globalThis as unknown as { __axlpSeatStats?: Map<string, StatsEntry> };
+const statsCache = (g.__axlpSeatStats ??= new Map());
 
 const num = (v: unknown, max: number): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? Math.round(v) : undefined);
 

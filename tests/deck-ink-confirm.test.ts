@@ -19,7 +19,7 @@ const { and, eq } = await import('drizzle-orm');
 
 const now = new Date();
 for (const [id, kind] of [['t1', 'instructor'], ['s1', 'learner'], ['s2', 'learner']] as const) {
-  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind: kind }).run();
+  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind: kind }).run();
 }
 const as = (userId: string) => { current = { userId, name: userId, kind: 'account' }; };
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });

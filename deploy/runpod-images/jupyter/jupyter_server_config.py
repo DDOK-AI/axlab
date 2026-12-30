@@ -1,4 +1,4 @@
-# AXLAB 실습 칸(iframe)용 JupyterLab 설정.
+# AXLP 실습 칸(iframe)용 JupyterLab 설정.
 #
 # LMS 는 방 설정에 커스텀 이미지(labImage)가 지정되면 부팅 스크립트를 씌우지 않는다.
 # 따라서 아래 항목(오리진·CSP·토큰)은 이미지가 스스로 갖고 있어야 한다. 없으면 이렇게 깨진다:

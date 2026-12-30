@@ -20,7 +20,7 @@ const { encodeDelta } = await import('@/lib/ink/strokes');
 
 function addUser(id: string, accountKind: 'instructor' | 'learner') {
   const now = new Date();
-  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlab.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
+  getDb().insert(schema.users).values({ id, name: id, email: `${id}@axlp.invalid`, createdAt: now, updatedAt: now, accountKind }).run();
 }
 for (const [id, k] of [['t1', 'instructor'], ['s1', 'learner'], ['out', 'learner']] as const) addUser(id, k);
 const as = (userId: string) => {

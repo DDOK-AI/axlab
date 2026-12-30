@@ -14,7 +14,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await fake.close();
-  delete process.env.AXLAB_RUNPOD_API;
+  delete process.env.AXLP_RUNPOD_API;
   tmp.cleanup();
 });
 beforeEach(() => fake.reset());
@@ -39,12 +39,12 @@ test('모든 호출이 Authorization: Bearer 만 쓰고 URL·본문에 키가 �
   await api.account();
   await api.gpuTypes();
   await api.datacenters();
-  const pod = await api.deployPod({ name: 'axlab-s-a', image: CPU, cloudType: 'SECURE', diskGb: 20, env: { A: '1' } });
-  await api.deployPod({ name: 'axlab-s-b', image: GPU, gpuTypeId: 'NVIDIA A40', cloudType: 'SECURE', diskGb: 40, env: {} });
+  const pod = await api.deployPod({ name: 'axlp-s-a', image: CPU, cloudType: 'SECURE', diskGb: 20, env: { A: '1' } });
+  await api.deployPod({ name: 'axlp-s-b', image: GPU, gpuTypeId: 'NVIDIA A40', cloudType: 'SECURE', diskGb: 40, env: {} });
   await api.podStatus(pod.id);
-  await api.listPods('axlab-s-');
+  await api.listPods('axlp-s-');
   await api.terminatePod(pod.id);
-  const v = await api.createVolume({ name: 'axlab-v', sizeGb: 10, dataCenterId: 'EU-RO-1' });
+  const v = await api.createVolume({ name: 'axlp-v', sizeGb: 10, dataCenterId: 'EU-RO-1' });
   await api.deleteVolume(v.id);
   expect(fake.calls.length).toBe(10);
   for (const c of fake.calls) {
@@ -58,21 +58,21 @@ test('모든 호출이 Authorization: Bearer 만 쓰고 URL·본문에 키가 �
 
 describe('파드 만들기', () => {
   test('GPU 이미지: gpu.minCudaVersion 12.8, allowedCudaVersions 없음, 볼륨은 mounts.network', async () => {
-    const r = await api.deployPod({ name: 'axlab-s-g', image: GPU, gpuTypeId: 'NVIDIA A40', cloudType: 'COMMUNITY', diskGb: 40, env: { JUPYTER_TOKEN: 't', N: '1' }, networkVolumeId: 'vol9', dataCenterId: 'EU-RO-1' });
+    const r = await api.deployPod({ name: 'axlp-s-g', image: GPU, gpuTypeId: 'NVIDIA A40', cloudType: 'COMMUNITY', diskGb: 40, env: { JUPYTER_TOKEN: 't', N: '1' }, networkVolumeId: 'vol9', dataCenterId: 'EU-RO-1' });
     expect(r).toEqual({ id: 'gpu1', status: 'PROVISIONING', costPerHr: 0.69 });
     const c = fake.calls.at(-1)!;
     expect(c).toMatchObject({ method: 'POST', path: '/v2/pods' });
     expect(c.body).toEqual({
-      name: 'axlab-s-g', image: GPU, cloud: 'COMMUNITY', disk: 40, ports: ['8888/http', '8080/http'], env: { JUPYTER_TOKEN: 't', N: '1' },
+      name: 'axlp-s-g', image: GPU, cloud: 'COMMUNITY', disk: 40, ports: ['8888/http', '8080/http'], env: { JUPYTER_TOKEN: 't', N: '1' },
       gpu: { id: 'NVIDIA A40', count: 1, minCudaVersion: '12.8', minVcpuCountPerGpu: 2 },
       mounts: { network: [{ volumeId: 'vol9', path: '/workspace' }] }, dataCenterIds: ['EU-RO-1'],
     });
   });
 
   test('CPU 이미지: cpu 종류·vCPU 2, COMMUNITY 를 줘도 SECURE, 볼륨이 없으면 mounts·데이터센터 칸 없음', async () => {
-    const r = await api.deployPod({ name: 'axlab-s-c', image: CPU, cloudType: 'COMMUNITY', diskGb: 20, env: { A: '1' } });
+    const r = await api.deployPod({ name: 'axlp-s-c', image: CPU, cloudType: 'COMMUNITY', diskGb: 20, env: { A: '1' } });
     expect(r).toEqual({ id: 'cpu1', status: 'PROVISIONING', costPerHr: 0.06 });
-    expect(fake.calls.at(-1)!.body).toEqual({ name: 'axlab-s-c', image: CPU, cloud: 'SECURE', disk: 20, ports: ['8888/http', '8080/http'], env: { A: '1' }, cpu: { id: 'cpu3c', vcpuCount: 2 } });
+    expect(fake.calls.at(-1)!.body).toEqual({ name: 'axlp-s-c', image: CPU, cloud: 'SECURE', disk: 20, ports: ['8888/http', '8080/http'], env: { A: '1' }, cpu: { id: 'cpu3c', vcpuCount: 2 } });
   });
 
   test('CPU 재고 없음이면 다음 종류로, 다른 오류면 바로 멈춘다', async () => {
@@ -103,7 +103,7 @@ describe('오류 분류', () => {
   test('키 무효: 401', async () => {
     const bad = runpodApi('rpa_WRONGWRONGWRONGWRONGWRONG');
     expect(await kindOf(() => bad.account())).toBe('auth');
-    expect(await kindOf(() => bad.listPods('axlab-'))).toBe('auth');
+    expect(await kindOf(() => bad.listPods('axlp-'))).toBe('auth');
     expect(await kindOf(() => bad.deployPod({ name: 'x', image: CPU, cloudType: 'SECURE', diskGb: 20, env: {} }))).toBe('auth');
   });
 
@@ -131,20 +131,20 @@ describe('오류 분류', () => {
 
   test('일시 오류: 5xx·429·연결 안 됨·시간 초과', async () => {
     fake.rest.set('GET /pods', { status: 503, body: {} });
-    expect(await kindOf(() => api.listPods('axlab-'))).toBe('transient');
+    expect(await kindOf(() => api.listPods('axlp-'))).toBe('transient');
     fake.rest.set('GET /pods', { delayMs: 300, body: { pods: [] } });
-    expect(await kindOf(() => runpodApi(KEY, { timeoutMs: 50 }).listPods('axlab-'))).toBe('transient');
+    expect(await kindOf(() => runpodApi(KEY, { timeoutMs: 50 }).listPods('axlp-'))).toBe('transient');
     // 머리글(200)은 왔는데 본문을 읽다 시간 초과 — invalid 가 아니라 transient
     fake.rest.set('GET /account', { body: { id: 'u' }, bodyDelayMs: 300 });
     expect(await kindOf(() => runpodApi(KEY, { timeoutMs: 80 }).account())).toBe('transient');
     fake.rest.set('GET /pods', { body: { pods: [] }, bodyDelayMs: 300 });
-    expect(await kindOf(() => runpodApi(KEY, { timeoutMs: 80 }).listPods('axlab-'))).toBe('transient');
-    const prev = process.env.AXLAB_RUNPOD_API;
-    process.env.AXLAB_RUNPOD_API = 'http://127.0.0.1:1/v2';
+    expect(await kindOf(() => runpodApi(KEY, { timeoutMs: 80 }).listPods('axlp-'))).toBe('transient');
+    const prev = process.env.AXLP_RUNPOD_API;
+    process.env.AXLP_RUNPOD_API = 'http://127.0.0.1:1/v2';
     try {
-      expect(await kindOf(() => api.listPods('axlab-'))).toBe('transient');
+      expect(await kindOf(() => api.listPods('axlp-'))).toBe('transient');
     } finally {
-      process.env.AXLAB_RUNPOD_API = prev;
+      process.env.AXLP_RUNPOD_API = prev;
     }
   });
 
@@ -177,7 +177,7 @@ describe('오류 분류', () => {
     expect(msg).not.toContain(KEY);
     expect(msg).not.toContain('echo');
     await flushLog();
-    const f = join(tmp.dir, 'logs', 'axlab.log');
+    const f = join(tmp.dir, 'logs', 'axlp.log');
     const text = existsSync(f) ? readFileSync(f, 'utf8') : '';
     expect(text).toContain('runpod error');
     expect(text).not.toContain(KEY);
@@ -186,8 +186,8 @@ describe('오류 분류', () => {
 
 describe('조회·정리', () => {
   test('podStatus: 있으면 상태·단가, 없으면 null. terminate/deleteVolume 404 는 성공', async () => {
-    const p = await api.deployPod({ name: 'axlab-s-1', image: CPU, cloudType: 'SECURE', diskGb: 20, env: {} });
-    expect(await api.podStatus(p.id)).toEqual({ id: p.id, name: 'axlab-s-1', status: 'RUNNING', costPerHr: 0.06 });
+    const p = await api.deployPod({ name: 'axlp-s-1', image: CPU, cloudType: 'SECURE', diskGb: 20, env: {} });
+    expect(await api.podStatus(p.id)).toEqual({ id: p.id, name: 'axlp-s-1', status: 'RUNNING', costPerHr: 0.06 });
     await api.terminatePod(p.id);
     expect(fake.calls.at(-1)).toMatchObject({ method: 'DELETE', path: `/v2/pods/${p.id}` });
     expect(await api.podStatus(p.id)).toBeNull();
@@ -207,36 +207,36 @@ describe('조회·정리', () => {
   });
 
   test('listPods: 접두사로 거른다', async () => {
-    await api.deployPod({ name: 'axlab-srvA-1', image: CPU, cloudType: 'SECURE', diskGb: 20, env: {} });
-    await api.deployPod({ name: 'axlab-srvB-1', image: CPU, cloudType: 'SECURE', diskGb: 20, env: {} });
+    await api.deployPod({ name: 'axlp-srvA-1', image: CPU, cloudType: 'SECURE', diskGb: 20, env: {} });
+    await api.deployPod({ name: 'axlp-srvB-1', image: CPU, cloudType: 'SECURE', diskGb: 20, env: {} });
     await api.deployPod({ name: 'mine', image: CPU, cloudType: 'SECURE', diskGb: 20, env: {} });
-    expect((await api.listPods('axlab-srvA-')).map((p) => p.name)).toEqual(['axlab-srvA-1']);
+    expect((await api.listPods('axlp-srvA-')).map((p) => p.name)).toEqual(['axlp-srvA-1']);
   });
 
   test('목록은 커서를 끝까지 따라가고, 이어지지 않으면 잘린 목록 대신 오류', async () => {
     fake.pageSize = 2;
-    for (let i = 0; i < 5; i++) fake.pods.push({ id: 'p' + i, name: 'axlab-s-' + i, status: 'RUNNING', cost: 0.06 });
-    expect((await api.listPods('axlab-s-')).map((p) => p.id)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4']);
+    for (let i = 0; i < 5; i++) fake.pods.push({ id: 'p' + i, name: 'axlp-s-' + i, status: 'RUNNING', cost: 0.06 });
+    expect((await api.listPods('axlp-s-')).map((p) => p.id)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4']);
     expect(fake.calls.map((c) => c.url)).toEqual(['/v2/pods', '/v2/pods?cursor=2', '/v2/pods?cursor=4']);
     fake.rest.set('GET /pods', { body: { pods: [], pagination: { hasNextPage: true, nextCursor: null } } });
-    expect(await kindOf(() => api.listPods('axlab-'))).toBe('invalid');
+    expect(await kindOf(() => api.listPods('axlp-'))).toBe('invalid');
     fake.rest.set('GET /pods', { body: { pods: [], pagination: { hasNextPage: true, nextCursor: 'same' } } });
-    expect(await kindOf(() => api.listPods('axlab-'))).toBe('invalid');
+    expect(await kindOf(() => api.listPods('axlp-'))).toBe('invalid');
     fake.rest.set('GET /pods', { body: [] });
-    expect(await kindOf(() => api.listPods('axlab-'))).toBe('invalid');
+    expect(await kindOf(() => api.listPods('axlp-'))).toBe('invalid');
   });
 
   test('listVolumes: 접두사로 거른다(크기·데이터센터 포함), 접두사 없으면 요청하지 않는다', async () => {
-    await api.createVolume({ name: 'axlab-srvA-vol-1', sizeGb: 10, dataCenterId: 'EU-RO-1' });
+    await api.createVolume({ name: 'axlp-srvA-vol-1', sizeGb: 10, dataCenterId: 'EU-RO-1' });
     await api.createVolume({ name: 'other', sizeGb: 10, dataCenterId: 'EU-RO-1' });
-    expect(await api.listVolumes('axlab-srvA-vol-')).toMatchObject([{ name: 'axlab-srvA-vol-1', sizeGb: 10, dataCenterId: 'EU-RO-1' }]);
+    expect(await api.listVolumes('axlp-srvA-vol-')).toMatchObject([{ name: 'axlp-srvA-vol-1', sizeGb: 10, dataCenterId: 'EU-RO-1' }]);
     expect(await kindOf(() => api.listVolumes(''))).toBe('invalid');
   });
 
   test('createVolume: 이름·크기·데이터센터를 보내고 id 를 받는다', async () => {
-    const v = await api.createVolume({ name: 'axlab-abc', sizeGb: 10, dataCenterId: 'EU-RO-1' });
-    expect(v).toMatchObject({ name: 'axlab-abc', sizeGb: 10, dataCenterId: 'EU-RO-1' });
-    expect(fake.calls.at(-1)!.body).toEqual({ name: 'axlab-abc', size: 10, dataCenter: 'EU-RO-1' });
+    const v = await api.createVolume({ name: 'axlp-abc', sizeGb: 10, dataCenterId: 'EU-RO-1' });
+    expect(v).toMatchObject({ name: 'axlp-abc', sizeGb: 10, dataCenterId: 'EU-RO-1' });
+    expect(fake.calls.at(-1)!.body).toEqual({ name: 'axlp-abc', size: 10, dataCenter: 'EU-RO-1' });
   });
 
   test('gpuTypes: NVIDIA 만(AMD·unknown 뺌) 메모리 큰 순, 제공하지 않는 클라우드 가격은 0', async () => {

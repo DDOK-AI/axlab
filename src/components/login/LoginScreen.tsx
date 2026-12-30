@@ -44,7 +44,7 @@ const focusById = (id: string) => {
 // providers: 운영자가 설정한 외부 로그인 공급자(id·표시 이름만, 서버가 정함). 없으면 버튼이 없다.
 // authError: 외부 로그인이 실패해 돌아왔을 때의 안내 문구(서버가 코드를 문구로 바꿔 준다).
 // next: 로그인 뒤 돌아갈 같은 출처 경로(서버가 safeNextPath 로 검증해 넘긴다 — 예: 자리 페어링 /pair?code=…). 없으면 원래 행선지.
-// legal: axlab.yaml 의 약관·나이·운영자 정보·공지(서버가 정함 — src/server/config.ts publicLegal). 가입·외부 첫 로그인 동의 칸과 바닥글.
+// legal: axlp.yaml 의 약관·나이·운영자 정보·공지(서버가 정함 — src/server/config.ts publicLegal). 가입·외부 첫 로그인 동의 칸과 바닥글.
 // startSignup: /signup 으로 들어오면 계정 탭의 강사 가입 폼으로 바로 연다(가입이 열려 있을 때만).
 /** 입력 칸 Enter 가 로그인인가 — 한글 조합 중(isComposing)의 Enter 는 글자 확정이라 제외 */
 export function enterSubmits(e: { key: string; nativeEvent: { isComposing?: boolean } }, canLogin: boolean): boolean {
