@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-1C3C83)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/axlp?color=1C3C83)](https://pypi.org/project/axlp/)
 
-[English](README.en.md) · [가이드](docs/wiki/Home.md) · [변경 기록](CHANGELOG.md) · [기여](CONTRIBUTING.md) · [보안](SECURITY.md)
+[English](README.en.md) · [가이드](docs/wiki/Home.md) · [릴리스](https://github.com/DDOK-AI/axlp/releases) · [변경 기록](CHANGELOG.md) · [기여](CONTRIBUTING.md) · [보안](SECURITY.md)
 
 교안에 판서하면 수강생 화면에 바로 보이고, 수강생의 Jupyter·VS Code가 강의 화면 안에 실습 칸으로 들어옵니다. 강사는 자리 화면에서 모두의 실습 상태를 보고, 막힌 사람의 실습 환경을 바로 열어 도와줍니다. 클라우드 계정 없이 시작할 수 있고, 데이터는 강사 PC의 폴더 하나에 남습니다.
 
@@ -48,7 +48,12 @@ irm http://<강사 PC 주소>:3000/join.ps1 | iex           # Windows PowerShell
 
 자세한 순서는 [강사 빠른 시작](docs/wiki/강사-빠른-시작.md)에, 수강생에게 보낼 안내는 [수강생 가이드](docs/wiki/수강생-가이드.md)에 있습니다.
 
-> 위의 PyPI 배지가 1.0.0보다 낮으면 아직 패키지가 올라오지 않은 것입니다. 그동안 서버는 [Docker](#docker로-실행)나 [소스](CONTRIBUTING.md)로 띄울 수 있습니다. 수강생 PC를 연결하는 한 줄은 패키지가 올라온 뒤에 됩니다.
+### 끄기, 다시 켜기, 올리기
+
+- **끄기:** 서버가 도는 터미널에서 `Ctrl+C`를 누릅니다.
+- **다시 켜기:** 같은 명령을 다시 실행합니다. 계정과 과정은 `~/axlp-data` 폴더에 그대로 있습니다.
+- **새 버전으로 올리기:** 서버를 끄고 `~/axlp-data`를 복사해 둔 뒤, 명령의 버전 번호만 바꿔 실행합니다. 새 버전은 [릴리스](https://github.com/DDOK-AI/axlp/releases)에서 확인합니다.
+- **포트나 데이터 폴더 바꾸기:** 명령 끝에 `server --port 4000`이나 `server --data-dir <폴더>`를 붙입니다.
 
 ## 할 수 있는 일
 

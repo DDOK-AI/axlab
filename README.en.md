@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-1C3C83)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/axlp?color=1C3C83)](https://pypi.org/project/axlp/)
 
-[한국어](README.md) · [Guides (Korean)](docs/wiki/Home.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · License [Apache-2.0](LICENSE)
+[한국어](README.md) · [Guides (Korean)](docs/wiki/Home.md) · [Releases](https://github.com/DDOK-AI/axlp/releases) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · License [Apache-2.0](LICENSE)
 
 > **The user interface is Korean-only for now.** Server messages, the banner and most documentation are in Korean; this page is an English overview.
 
@@ -36,7 +36,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 > The one-line server install works on **Windows x64**, **macOS 13+ (Apple Silicon and Intel)** and **Linux (glibc, x64 and arm64)**. Elsewhere, such as Alpine, run the server with [Docker](#docker) or [from source](CONTRIBUTING.md).
 
-The banner shows the LAN address, a first-setup code and the one-line command for students. Use `server --port <n>` / `--data-dir <dir>` to change the port or data folder. Stop with Ctrl+C.
+The banner shows the LAN address, a first-setup code and the one-line command for students. Use `server --port <n>` / `--data-dir <dir>` to change the port or data folder. Stop with Ctrl+C and run the same line to start again; accounts and courses stay in `~/axlp-data`. To upgrade, see [Data, backup, upgrade, uninstall](#data-backup-upgrade-uninstall).
 
 ## How it works
 
