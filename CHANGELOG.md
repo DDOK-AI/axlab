@@ -23,7 +23,7 @@
 - 과정 만들기: 입장 PIN 칸(선택) — 비우면 6자리를 자동으로 만들고, 넣으면 그 번호로 만든다(겹치면 409, 6자리가 아니면 400).
 
 - RunPod 실습 이미지의 빌드 소스를 `deploy/runpod-images` 에 넣었다.
-- 게시: 태그 `v*` 에서 CI 를 통과한 wheel 만 PyPI Trusted Publishing 으로 올리는 `release.yml`(승인 뒤 게시).
+- 게시: 태그 `v*` 에서 CI 를 통과한 wheel 만 PyPI Trusted Publishing 으로 올리는 `release.yml`(승인 뒤 게시). macOS arm64 는 GitHub 러너 대신 관리자 Mac 에서 시험하고(`scripts/ci/mac-arm64.sh`), 그 wheel 이 CI 빌드와 같은 코드인지 대조해 함께 올린다.
 - README 를 다시 쓰고 실제 화면 그림을 넣었다. 강사·수강생·운영자·개발자 가이드를 `docs/wiki/` 에 두고 GitHub 위키로 게시한다(`scripts/build-wiki.mjs`).
 
 #### Security

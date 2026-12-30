@@ -87,7 +87,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macos-arm64, os: macos-15 } # macos-14 이미지는 2026-11-02 폐기(사전 브라운아웃으로 잡이 취소된다)
+          # macos-arm64 는 여기서 돌리지 않는다 — 관리자 Mac 에서 scripts/ci/mac-arm64.sh(GitHub 의 arm64 러너가 모자라 잡이 자주 취소된다)
           - { name: macos-x64, os: macos-15-intel } # macos-13 은 GitHub 이 이미지를 내려 러너가 배정되지 않는다(대기만)
           - { name: linux-x64, os: ubuntu-24.04 }
           - { name: linux-arm64, os: ubuntu-24.04-arm }
