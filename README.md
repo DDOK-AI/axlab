@@ -15,11 +15,6 @@
 
 강사 PC에서 명령 한 줄로 설치하고 실행합니다. 관리자 권한은 필요 없습니다.
 
-```bash
-# macOS·Linux
-curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
-```
-
 ```powershell
 # Windows(PowerShell)
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
@@ -29,6 +24,8 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 # uv가 이미 있으면
 uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 ```
+
+> 강사 PC용 설치 패키지는 지금 **Windows(x64)** 만 있습니다. macOS·Linux용은 곧 추가합니다. 그 전에는 Docker나 소스로 실행하세요. 수강생 PC는 Windows·macOS·Linux 모두 됩니다.
 
 그다음은 세 단계입니다.
 
@@ -97,12 +94,12 @@ flowchart LR
 
 | | |
 |---|---|
-| 강사 PC(서버) | Windows 10 이상(x64), macOS 13 이상(Apple Silicon·Intel), Linux(glibc, x64·arm64) |
-| 수강생 PC(실습) | Python 3.11~3.14가 도는 Windows·macOS·Linux. Python은 한 줄 명령이 준비합니다 |
+| 강사 PC(서버) | Windows 10 이상(x64). macOS 13 이상·Linux(glibc)는 준비 중 |
+| 수강생 PC(실습) | Python 3.11.5~3.14가 도는 Windows·macOS·Linux. Python은 한 줄 명령이 준비합니다 |
 | 브라우저 | Chrome·Edge 125 이상, Safari 18 이상 |
 | 네트워크 | 강사와 수강생이 같은 Wi-Fi나 유선망. 서버 포트 3000, 실습 포트 3100~3999 |
 
-Alpine Linux, Windows arm64, 32비트용 설치 패키지는 없습니다. Docker나 소스로 실행하세요.
+그 밖의 강사 PC에서는 Docker나 소스로 실행하세요. Alpine Linux, Windows arm64, 32비트용 패키지는 계획이 없습니다.
 
 ## Docker로 실행
 

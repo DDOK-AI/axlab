@@ -22,9 +22,6 @@ Student screen, with the slides following the instructor on the left and Jupyter
 ```bash
 # if uv is installed
 uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
-
-# macOS/Linux without uv
-curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 ```
 
 ```powershell
@@ -32,9 +29,9 @@ curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 ```
 
-The banner shows the LAN address, a first-setup code and the one-line command for students. Use `server --port <n>` / `--data-dir <dir>` to change the port or data folder. Stop with Ctrl+C.
+> The one-line server install currently works on **Windows x64** only. On macOS and Linux, run the server with [Docker](#docker) or [from source](CONTRIBUTING.md) until those packages are added. Student PCs can run Windows, macOS or Linux.
 
-> If the PyPI badge above shows a version lower than 1.0.0, the packages are not published yet. Until then run the server with [Docker](#docker) or [from source](CONTRIBUTING.md); the one-line command that connects student PCs works once the packages are published.
+The banner shows the LAN address, a first-setup code and the one-line command for students. Use `server --port <n>` / `--data-dir <dir>` to change the port or data folder. Stop with Ctrl+C.
 
 ## How it works
 
@@ -78,13 +75,13 @@ Out of scope for v1: AI tutor, assessment leaderboard.
 
 | | |
 |---|---|
-| Instructor PC (server) | Windows 10+ (x64), macOS 13+ (Apple Silicon and Intel), Linux (glibc, x64 and arm64) |
-| Student PC (lab client) | Any Windows/macOS/Linux machine that runs Python 3.11–3.14 — the one-line command installs [uv](https://docs.astral.sh/uv/) and Python as needed |
+| Instructor PC (server) | Windows 10+ (x64). macOS 13+ and Linux (glibc) packages are coming |
+| Student PC (lab client) | Any Windows/macOS/Linux machine that runs Python 3.11.5–3.14 — the one-line command installs [uv](https://docs.astral.sh/uv/) and Python as needed |
 | Browser | Recent Chrome, Edge or Safari (Chrome 125+, Safari 18+) |
 | Network | Instructor and students on the same LAN/Wi-Fi. Server port 3000, lab ports 3100–3999 (one per seat) |
 | Permissions | No admin rights. **Allow** the firewall prompt the OS shows on first run |
 
-No server packages exist for musl Linux (Alpine), Windows arm64 or 32-bit systems — use [Docker](#docker) or run from source ([CONTRIBUTING.md](CONTRIBUTING.md)).
+On any other instructor PC, use [Docker](#docker) or run from source ([CONTRIBUTING.md](CONTRIBUTING.md)). Packages for musl Linux (Alpine), Windows arm64 and 32-bit systems are not planned.
 
 ## First setup
 

@@ -8,4 +8,4 @@ uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 
 를 실행하면 `axlp`(실행기)과 Node 런타임(`nodejs-wheel-binaries`)과 함께 설치됩니다. 데이터는 `~/axlp-data`(`AXLP_DATA_DIR` 로 변경).
 
-OS·아키텍처별 wheel(macOS arm64·x64, Linux x64·arm64 glibc, Windows x64)이며 레포 루트의 `scripts/build-server-bundle.mjs` 로 만듭니다.
+운영체제별 wheel 입니다. 내 PC 에 맞는 wheel 이 없다는 오류가 나면 [저장소 안내](https://github.com/DDOK-AI/axlp#readme)의 Docker·소스 실행을 쓰세요.

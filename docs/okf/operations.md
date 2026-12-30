@@ -22,6 +22,7 @@ timestamp: 2026-11-02
 **평문 LAN 주의**: 기본 LAN 모드는 http 입니다. 같은 Wi-Fi 에 있는 누구나(WPA2 비밀번호를 아는 사람 포함) 강사 세션 쿠키(강사 계정 전체), 실습 쿠키(12시간 — 강사가 본 자리의 IDE·터미널), 자리 토큰(그 자리 사칭)을 엿볼 수 있고 `/join` 스크립트를 바꿔칠 수 있습니다. 믿을 수 있는(격리된) 망에서 쓰고, 민감한 수업은 리버스 프록시 뒤 https(`AXLP_PUBLIC_URL`)로 운영하세요. 서버 배너에도 한 줄로 나옵니다.
 
 - 서버(`axlp server`, 명령 없는 `axlp` 도 server extra 가 있으면 서버): Node 런타임 = PyPI `nodejs-wheel-binaries`(고정 버전, 시스템 Node 무관), 서버 번들 = OS·아키텍처별 `axlp-server` wheel. 데이터 `~/axlp-data`(새로 만들면 0700, `AXLP_DATA_DIR`·`--data-dir`), 바인드 `0.0.0.0:3000`(`HOST`·`PORT`·`--host`·`--port`). 배너: LAN 주소·첫 설정 코드·수강생 한 줄 명령(공개 주소가 있으면 `AXLP_PUBLIC_URL`, 아니면 첫 LAN IPv4).
+- 게시 상태(2026-12-30): `axlp-server` 는 Windows x64 만. macOS·Linux wheel 은 같은 커밋에서 만들어 1.0.0 에 더한다.
 - 서버 지원 플랫폼: macOS 13+ arm64·x64, Linux glibc x64·arm64, Windows 10+ x64(`axlp-server` wheel 과 Node 런타임 wheel 이 함께 있는 곳 — `nodejs-wheel-binaries` 24.19.0 의 macOS wheel 이 `macosx_13_0` 뿐이라 서버 wheel 태그도 `macosx_13_0` 으로 맞췄다). 그 밖(Alpine 등 musl Linux, Windows arm64, 32비트)은 uvx 가 `axlp-server==<버전> has no wheels with a matching platform tag` 로 멈춘다 — 소스 실행(`pnpm build && pnpm start`)이나 Docker 를 쓴다. 수강생 client 는 순수 Python(Python 3.11~3.14 가 되는 곳이면 됨).
 - 교육장 주소 고르기(`src/server/lan-address.ts`): 기본 경로(인터넷으로 나가는) 출발 주소(UDP connect, 패킷 없음) → 가상·터널 아닌 사설 → 그 밖, VM 브리지·VPN·컨테이너 브리지(`bridge`·`utun`·`docker`·`vEthernet`… 이름)는 맨 뒤. 고른 주소가 설정 주소·수강생 한 줄·실습 출처 호스트에 쓰이고, 배너는 모든 후보를 인터페이스 이름과 함께 보여 준다(교육생이 다른 망이면 그 주소로 바꿔 알림).
 - 수강생 스크립트(`/join`·`/join.ps1`, `src/server/join-script.ts`): 서버 주소 = `AXLP_PUBLIC_URL`(올바를 때), 아니면 요청 Host 가 호스트 이름·IPv4 + 포트 모양일 때만(그 밖은 400). uv 가 없거나 `UV_MIN_VERSION` 보다 오래되면 공식 설치 프로그램(고정 버전 `UV_VERSION`)으로 사용자 폴더에 설치 → `uvx --python ">=3.11.5,<3.15" --constraints <고정 목록> --from "axlp[client]==<서버 버전>" axlp join <서버>`. 고정 목록은 `cli/python/uv.lock` 의 client extra(`src/server/client-constraints.json`, `node scripts/gen-client-constraints.mjs` — 어긋나면 pytest 실패). `text/plain; charset=utf-8`, `Cache-Control: no-store`.
@@ -63,7 +64,7 @@ node scripts/build-server-bundle.mjs     # Node 22·24, uv 필요
 사내 장비에서 직접 올린다. GitHub Actions 는 쓰지 않는다.
 
 1. 플랫폼마다 위 "시험"을 통과시키고 `dist/wheels/` 를 빈 폴더 하나에 모은다. `axlp` wheel·sdist 는 한 곳에서 만든 것만 쓴다.
-2. 모은 폴더에 `axlp-X.Y.Z-py3-none-any.whl`, `axlp-X.Y.Z.tar.gz`, 플랫폼별 `axlp_server-X.Y.Z-py3-none-<태그>.whl` 만 있는지, 모두 같은 커밋에서 만들었는지 확인한다.
+2. 일부 플랫폼만 먼저 올리고 나머지를 같은 번호에 뒤에 더해도 된다. 그때는 처음 올린 커밋(태그)에서 빌드한다. 모은 폴더에 `axlp-X.Y.Z-py3-none-any.whl`, `axlp-X.Y.Z.tar.gz`, 플랫폼별 `axlp_server-X.Y.Z-py3-none-<태그>.whl` 만 있는지, 모두 같은 커밋에서 만들었는지 확인한다.
 3. `uv publish --dry-run <폴더>/*` 로 확인한 뒤 `axlp_server` 를 먼저, `axlp` 를 나중에 올린다(`axlp[server]` 가 `axlp-server` 를 찾으므로). 토큰은 환경 변수 `UV_PUBLISH_TOKEN` 으로만 넘기고 파일·기록에 남기지 않는다.
 4. 다른 PC 에서 README 의 한 줄 설치가 되는지 확인하고 GitHub 태그 `vX.Y.Z` 를 만든다.
 
