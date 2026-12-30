@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-1C3C83)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/axlp?color=1C3C83)](https://pypi.org/project/axlp/)
 
-[English](README.en.md) · [가이드(위키)](https://github.com/DDOK-AI/axlp/wiki) · [변경 기록](CHANGELOG.md) · [기여](CONTRIBUTING.md) · [보안](SECURITY.md)
+[English](README.en.md) · [가이드](docs/wiki/Home.md) · [변경 기록](CHANGELOG.md) · [기여](CONTRIBUTING.md) · [보안](SECURITY.md)
 
 교안에 판서하면 수강생 화면에 바로 보이고, 수강생의 Jupyter·VS Code가 강의 화면 안에 실습 칸으로 들어옵니다. 강사는 자리 화면에서 모두의 실습 상태를 보고, 막힌 사람의 실습 환경을 바로 열어 도와줍니다. 클라우드 계정 없이 시작할 수 있고, 데이터는 강사 PC의 폴더 하나에 남습니다.
 

@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-1C3C83)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/axlp?color=1C3C83)](https://pypi.org/project/axlp/)
 
-[한국어](README.md) · [Guides (wiki, Korean)](https://github.com/DDOK-AI/axlp/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · License [Apache-2.0](LICENSE)
+[한국어](README.md) · [Guides (Korean)](docs/wiki/Home.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · License [Apache-2.0](LICENSE)
 
 > **The user interface is Korean-only for now.** Server messages, the banner and most documentation are in Korean; this page is an English overview.
 
