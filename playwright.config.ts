@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // E2E 스모크(`pnpm e2e`): 빈 데이터 폴더로 서버를 띄워(e2e/serve.mjs) 강사·수강생 두 브라우저로 v1 흐름을 한 번 지난다.
-// 헤드리스 Chromium 하나, 직렬(테스트 하나가 서버 상태를 이어 쓴다). CI 는 .github/workflows/ci.yml e2e 잡.
+// 헤드리스 Chromium 하나, 직렬(테스트 하나가 서버 상태를 이어 쓴다).
 const port = Number(process.env.E2E_PORT) || 39170;
 const baseURL = `http://localhost:${port}`;
 

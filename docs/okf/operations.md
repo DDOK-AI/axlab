@@ -12,9 +12,9 @@ timestamp: 2026-11-02
 
 | 누가 | 명령 |
 |---|---|
-| 강사(uv 있음) | `uvx --python ">=3.11,<3.15" "axlp[server]==1.0.0"` |
-| 강사 macOS·Linux(uv 없음) | `curl -LsSf https://astral.sh/uv/install.sh \| sh && ~/.local/bin/uvx --python ">=3.11,<3.15" "axlp[server]==1.0.0"` |
-| 강사 Windows(uv 없음, PowerShell) | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11,<3.15" "axlp[server]==1.0.0"` |
+| 강사(uv 있음) | `uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"` |
+| 강사 macOS·Linux(uv 없음) | `curl -LsSf https://astral.sh/uv/install.sh \| sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"` |
+| 강사 Windows(uv 없음, PowerShell) | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"` |
 | 수강생 macOS·Linux | `curl -fsSL http://<강사IP>:<포트>/join \| sh` (강사 배너에 그대로 나옴) |
 | 수강생 Windows(PowerShell) | `irm http://<강사IP>:<포트>/join.ps1 \| iex` |
 | 수강생 IDE 고르기 | `curl … /join \| AXLP_IDE=vscode sh` / `$env:AXLP_IDE='vscode'; irm … \| iex` (jupyter·vscode·code-server, 고정 설치 그대로) |
@@ -24,7 +24,7 @@ timestamp: 2026-11-02
 - 서버(`axlp server`, 명령 없는 `axlp` 도 server extra 가 있으면 서버): Node 런타임 = PyPI `nodejs-wheel-binaries`(고정 버전, 시스템 Node 무관), 서버 번들 = OS·아키텍처별 `axlp-server` wheel. 데이터 `~/axlp-data`(새로 만들면 0700, `AXLP_DATA_DIR`·`--data-dir`), 바인드 `0.0.0.0:3000`(`HOST`·`PORT`·`--host`·`--port`). 배너: LAN 주소·첫 설정 코드·수강생 한 줄 명령(공개 주소가 있으면 `AXLP_PUBLIC_URL`, 아니면 첫 LAN IPv4).
 - 서버 지원 플랫폼: macOS 13+ arm64·x64, Linux glibc x64·arm64, Windows 10+ x64(`axlp-server` wheel 과 Node 런타임 wheel 이 함께 있는 곳 — `nodejs-wheel-binaries` 24.19.0 의 macOS wheel 이 `macosx_13_0` 뿐이라 서버 wheel 태그도 `macosx_13_0` 으로 맞췄다). 그 밖(Alpine 등 musl Linux, Windows arm64, 32비트)은 uvx 가 `axlp-server==<버전> has no wheels with a matching platform tag` 로 멈춘다 — 소스 실행(`pnpm build && pnpm start`)이나 Docker 를 쓴다. 수강생 client 는 순수 Python(Python 3.11~3.14 가 되는 곳이면 됨).
 - 교육장 주소 고르기(`src/server/lan-address.ts`): 기본 경로(인터넷으로 나가는) 출발 주소(UDP connect, 패킷 없음) → 가상·터널 아닌 사설 → 그 밖, VM 브리지·VPN·컨테이너 브리지(`bridge`·`utun`·`docker`·`vEthernet`… 이름)는 맨 뒤. 고른 주소가 설정 주소·수강생 한 줄·실습 출처 호스트에 쓰이고, 배너는 모든 후보를 인터페이스 이름과 함께 보여 준다(교육생이 다른 망이면 그 주소로 바꿔 알림).
-- 수강생 스크립트(`/join`·`/join.ps1`, `src/server/join-script.ts`): 서버 주소 = `AXLP_PUBLIC_URL`(올바를 때), 아니면 요청 Host 가 호스트 이름·IPv4 + 포트 모양일 때만(그 밖은 400). uv 가 없거나 `UV_MIN_VERSION` 보다 오래되면 공식 설치 프로그램(고정 버전 `UV_VERSION`)으로 사용자 폴더에 설치 → `uvx --python ">=3.11,<3.15" --constraints <고정 목록> --from "axlp[client]==<서버 버전>" axlp join <서버>`. 고정 목록은 `cli/python/uv.lock` 의 client extra(`src/server/client-constraints.json`, `node scripts/gen-client-constraints.mjs` — 어긋나면 pytest 실패). `text/plain; charset=utf-8`, `Cache-Control: no-store`.
+- 수강생 스크립트(`/join`·`/join.ps1`, `src/server/join-script.ts`): 서버 주소 = `AXLP_PUBLIC_URL`(올바를 때), 아니면 요청 Host 가 호스트 이름·IPv4 + 포트 모양일 때만(그 밖은 400). uv 가 없거나 `UV_MIN_VERSION` 보다 오래되면 공식 설치 프로그램(고정 버전 `UV_VERSION`)으로 사용자 폴더에 설치 → `uvx --python ">=3.11.5,<3.15" --constraints <고정 목록> --from "axlp[client]==<서버 버전>" axlp join <서버>`. 고정 목록은 `cli/python/uv.lock` 의 client extra(`src/server/client-constraints.json`, `node scripts/gen-client-constraints.mjs` — 어긋나면 pytest 실패). `text/plain; charset=utf-8`, `Cache-Control: no-store`.
 - `AXLP_CLIENT_SPEC`(개발 전용): **교육생 PC 의 환경 변수**(서버 설정 아님 — 서버는 바꿀 수 없다). 있으면 스크립트가 PyPI 대신 이 spec 으로 client 를 설치(예 `AXLP_CLIENT_SPEC='axlp[client] @ file:///…/axlp-0.2.0-py3-none-any.whl' sh -c 'curl -fsSL http://127.0.0.1:3000/join | sh'`). 운영에서 쓰지 않는다(`security-controls.md` "한 줄 설치·공급망"). 같은 버전 번호로 wheel 을 다시 만들어 시험할 때는 새 `UV_CACHE_DIR` 을 쓴다 — uvx 는 `--refresh` 를 줘도 같은 이름의 로컬 wheel 로 만든 도구 환경을 다시 쓴다(실측).
 - client 와 서버 버전이 맞지 않으면 client 가 "강사 화면의 한 줄 명령을 다시 실행하세요: curl -fsSL <서버>/join | sh …" 로 안내(같은 줄을 다시 실행하면 서버 버전의 client 가 설치된다).
 
@@ -49,23 +49,25 @@ node scripts/build-server-bundle.mjs     # Node 22·24, uv 필요
 - 기동 시험은 번들과 상관없는 폴더(cwd = 빈 데이터 폴더)에서 돈다.
 - 기동 시험: 고정 Node(`nodejs-wheel-binaries`)로 빈 데이터 폴더에서 배너(설정 코드·수강생 한 줄)·`/setup` 200·`/join`·`/api/version` 확인 — 실패하면 wheel 을 만들지 않는다.
 - 결과 `dist/wheels/`: `axlp_server-<버전>-py3-none-<플랫폼>.whl`(이 PC 플랫폼만) + `axlp-<버전>-py3-none-any.whl`·`axlp-<버전>.tar.gz`.
-- 플랫폼 행렬: OS별 파일은 better-sqlite3 네이티브 모듈 하나(N-API prebuild — Node 주 버전과 무관). 태그 macOS arm64 `macosx_13_0_arm64` · x64 `macosx_13_0_x86_64` · Linux glibc `manylinux_2_28_x86_64`·`manylinux_2_28_aarch64` · Windows `win_amd64`(`cli/python-server/hatch_build.py`). 각 플랫폼 러너(CI 행렬, macOS arm64 는 관리자 Mac)에서 같은 명령을 돌린다 — 기동 시험이 그 플랫폼의 Node 로 돌아야 하므로 교차 빌드는 하지 않는다. Linux 태그의 glibc 하한(2.28)은 better-sqlite3·Node 공식 바이너리 기준 **추정**이며 미검증(CI 러너는 Ubuntu 24.04 — glibc 2.39).
-- **CI**(`.github/workflows/ci.yml`, 공개 저장소 GitHub Actions — 게시는 `release.yml`): `checks`(ubuntu, Node 22·24 — `pnpm install --frozen-lockfile`·tsc·lint·vitest, Node 22 에서 `third-party-notices --check`·공개 내보내기 유출 검사) + `platform` 행렬(macOS x64 `macos-15-intel`, Linux x64 `ubuntu-24.04`·arm64 `ubuntu-24.04-arm`, Windows x64 `windows-2022`): client pytest(Python 3.11·3.14, 실제 Jupyter 포함 — VS Code 실제 시험은 러너에 VS Code 가 없어 건너뜀) → `node scripts/build-server-bundle.mjs` → `node scripts/ci/install-e2e.mjs` → wheel 아티팩트(`wheels-<플랫폼>`, 14일). 액션은 커밋 SHA 고정, uv 는 수강생 스크립트와 같은 0.11.0.
-- **macOS arm64** 는 CI 에 걸지 않는다(GitHub 의 arm64 러너가 모자라 잡이 자주 취소된다). 관리자의 Apple Silicon Mac 에서 `bash scripts/ci/mac-arm64.sh` 로 같은 항목을 돌린다. 공개 저장소이므로 그 Mac 을 자체 러너로 등록하지 않는다(외부 PR 의 코드가 돌 수 있다).
+- 플랫폼 행렬: OS별 파일은 better-sqlite3 네이티브 모듈 하나(N-API prebuild — Node 주 버전과 무관). 태그 macOS arm64 `macosx_13_0_arm64` · x64 `macosx_13_0_x86_64` · Linux glibc `manylinux_2_28_x86_64`·`manylinux_2_28_aarch64` · Windows `win_amd64`(`cli/python-server/hatch_build.py`). 각 플랫폼 기기에서 같은 명령을 돌린다 — 기동 시험이 그 플랫폼의 Node 로 돌아야 하므로 교차 빌드는 하지 않는다. Linux 태그의 glibc 하한(2.28)은 better-sqlite3·Node 공식 바이너리 기준 **추정**이며 미검증(시험 기기는 Ubuntu 24.04 — glibc 2.39).
+- **시험은 사내 장비에서 돌린다.** GitHub Actions 는 쓰지 않는다(2026-12-30 결정). 병합·게시 전에 사람이 돌린다.
+  - Linux x64: `pnpm install --frozen-lockfile`·tsc·lint·`pnpm test`·`pnpm e2e`·`node scripts/third-party-notices.mjs --check`·`node scripts/export-public.mjs <빈 폴더>`(유출 검사)와 아래 플랫폼 시험.
+  - 플랫폼마다: client pytest(Python 3.11·3.14, 실제 Jupyter 포함) → `node scripts/build-server-bundle.mjs` → `node scripts/ci/install-e2e.mjs --wheels dist/wheels`. uv 는 수강생 스크립트와 같은 0.11.0.
+- **macOS arm64**: Apple Silicon Mac 에서 `bash scripts/ci/mac-arm64.sh` 하나로 플랫폼 시험을 모두 돌리고 wheel 을 만든다(약 1~2분).
 - 설치 시험(`scripts/ci/install-e2e.mjs`, 로컬에서도 같은 명령): 강사 한 줄 그대로 + `--find-links dist/wheels`(아직 PyPI 에 없는 이 버전) → 빈 데이터 폴더·127.0.0.1·빈 포트(20000~59999 — 기본 실습 포트 범위가 65535 를 넘지 않게) → `/api/version`·`/setup` 200·`/join`·`/join.ps1`·배너 → 수강생 한 줄(POSIX `curl … /join | sh`, Windows PowerShell 5.1 `irm … /join.ps1 | iex`)을 **uv 없는 PC 모양**(PATH 에서 uv 폴더 제외·빈 HOME·`UV_INSTALL_DIR`=임시)으로: 스크립트가 고정 uv 를 설치 → `AXLP_CLIENT_SPEC` 로 로컬 axlp wheel → 자리 등록·페어 주소·`client.json`·터널 연결("강사 서버와 실습 연결이 됐어요." 줄)까지. 브라우저 로그인·착석(페어링 완료)은 대화형이라 하지 않는다. `--keep-uv` 면 PATH 의 uv 를 쓴다, `AXLP_E2E_VERBOSE=1` 이면 성공해도 출력 전부.
 - 의존성을 바꾸면(`pnpm install`·`uv lock`) `node scripts/third-party-notices.mjs` 로 `THIRD_PARTY_NOTICES.md`(+ `cli/python`·`cli/python-server`·`cli/npm` 사본)를 다시 만들어 함께 커밋한다 — `pnpm test`·pytest 가 lock 과 맞는지 확인한다(`engineering-practices.md` "라이선스").
 - 버전을 올릴 때: `package.json`·`cli/python/pyproject.toml`(+ server extra 의 `axlp-server==`)·`cli/python/src/axlp/__init__.py`·`cli/python-server/pyproject.toml`·`cli/python-server/src/axlp_server/__init__.py`·`cli/npm/package.json`·`CHANGELOG.md` 를 함께(`cli/python/tests/test_install.py` 가 확인). Node 런타임 버전은 server extra 의 `nodejs-wheel-binaries==` 한 곳(빌드 스크립트가 읽음).
 
 ## 릴리스 게시
 
-1. Apple Silicon Mac 에 공개 저장소의 그 커밋을 받아 `bash scripts/ci/mac-arm64.sh` 를 돌린다. 통과하면 `dist/wheels/axlp_server-X.Y.Z-py3-none-macosx_13_0_arm64.whl` 이 생긴다.
-2. `gh release create vX.Y.Z <그 wheel> --target <커밋> --title vX.Y.Z --notes-file <변경 내용>` — wheel 을 먼저 붙인 뒤 태그가 생긴다. 태그만 따로 올리면 arm64 wheel 이 없어 게시가 멈춘다.
-3. 태그가 생기면 `.github/workflows/release.yml` 이 `ci.yml` 전체를 다시 돌린다. 환경 `pypi` 에서 승인하면 네 플랫폼의 `axlp-server` wheel 과 `axlp` wheel·sdist 를 모으고, arm64 wheel 이 CI 의 macOS x64 빌드와 같은 코드인지 대조한 뒤(`scripts/ci/check-mac-wheel.py`) PyPI 에 올린다. 저장하는 토큰은 없다.
+사내 장비에서 직접 올린다. GitHub Actions 는 쓰지 않는다.
 
-처음 한 번(저장소 관리자·PyPI 소유자):
-1. GitHub 저장소 Settings → Environments 에 `pypi` 를 만들고 승인자(Required reviewers)와 태그 규칙 `v*` 를 넣는다. Rules 에서 태그 `v*` 를 관리자만 만들 수 있게 한다.
-2. PyPI 의 `axlp`·`axlp-server` 두 프로젝트 → Publishing 에 GitHub 게시자를 더한다: 소유자 `DDOK-AI`, 저장소 `axlp`, 워크플로 `release.yml`, 환경 `pypi`.
-3. Settings → Security 에서 Private vulnerability reporting 을 켠다(SECURITY.md 가 안내하는 신고 길).
+1. 플랫폼마다 위 "시험"을 통과시키고 `dist/wheels/` 를 빈 폴더 하나에 모은다. `axlp` wheel·sdist 는 한 곳에서 만든 것만 쓴다.
+2. 모은 폴더에 `axlp-X.Y.Z-py3-none-any.whl`, `axlp-X.Y.Z.tar.gz`, 플랫폼별 `axlp_server-X.Y.Z-py3-none-<태그>.whl` 만 있는지, 모두 같은 커밋에서 만들었는지 확인한다.
+3. `uv publish --dry-run <폴더>/*` 로 확인한 뒤 `axlp_server` 를 먼저, `axlp` 를 나중에 올린다(`axlp[server]` 가 `axlp-server` 를 찾으므로). 토큰은 환경 변수 `UV_PUBLISH_TOKEN` 으로만 넘기고 파일·기록에 남기지 않는다.
+4. 다른 PC 에서 README 의 한 줄 설치가 되는지 확인하고 GitHub 태그 `vX.Y.Z` 를 만든다.
+
+PyPI 계정은 2단계 인증을 켠다. 첫 게시 뒤에는 토큰을 `axlp`·`axlp-server` 프로젝트 전용으로 바꾼다. GitHub 저장소 Settings → Security 에서 Private vulnerability reporting 을 켠다(SECURITY.md 가 안내하는 신고 길).
 
 게시한 버전은 같은 번호로 다시 올릴 수 없다. 문제가 있으면 PyPI 에서 yank 하고 다음 PATCH 를 낸다.
 
@@ -255,10 +257,10 @@ Host 를 바꿔 넘기는 프록시 뒤에서는 `AXLP_PUBLIC_URL` 을 꼭 지�
 
 # E2E 스모크 (`pnpm e2e`)
 
-- Playwright(`@playwright/test` 고정 버전, 헤드리스 Chromium 하나) — `playwright.config.ts`, `e2e/smoke.spec.ts`. 처음 한 번 `pnpm exec playwright install chromium`(CI 는 `--with-deps --only-shell`).
+- Playwright(`@playwright/test` 고정 버전, 헤드리스 Chromium 하나) — `playwright.config.ts`, `e2e/smoke.spec.ts`. 처음 한 번 `pnpm exec playwright install chromium`.
 - `e2e/serve.mjs` 가 빈 임시 데이터 폴더(`AXLP_` 환경 변수는 비움)로 `next build`(빌드 폴더 `.next/e2e` — `AXLP_NEXT_DIST_DIR`, 같은 폴더에서 도는 `pnpm dev` 의 `.next` 와 잠금이 겹치지 않음) 뒤 운영 모드 서버를 `127.0.0.1:39170`(`E2E_PORT`)에 띄우고, 끝나면 서버를 끄고 폴더를 지운다. `E2E_DEV=1` 은 개발 모드(디버깅용 — 처음 여는 화면을 컴파일하며 다시 불러와 입력이 사라질 수 있어 결정적이지 않음).
 - 흐름: 첫 설정(고정 코드 `AXLP_SETUP_CODE=E2E-SMOKE-CODE` + 조각 링크 `/setup#code=…` 로 칸이 채워짐) → 과정 만들기 → PIN·입장 비밀번호 → PDF 교안(테스트가 만든 한 쪽 PDF) 올리기 → 강사 펜 획(서버 저장 확인) → 다른 브라우저 컨텍스트의 수강생 PIN 입장 → 판서 층 캔버스 픽셀로 저장된 획 확인 → 강사 두 번째 획이 실시간으로 늘어남 → 퀴즈 만들기·공개(API) → 수강생 응시·제출(화면) → 강사 카드 "응시 1 / 1명"·응시 현황 행(닉네임·제출·점수). 실습 터널·client 는 `scripts/ci/install-e2e.mjs`(플랫폼 행렬)가 맡는다.
-- CI: `.github/workflows/ci.yml` 의 `e2e` 잡(ubuntu, 실패하면 `playwright-report/`·`test-results/` 아티팩트 7일).
+- 실패하면 `playwright-report/`·`test-results/` 를 본다.
 
 # 백업·복구·업그레이드·삭제
 

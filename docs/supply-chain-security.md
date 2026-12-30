@@ -20,15 +20,15 @@
 ## 계획
 
 ### 배포 패키지 보호
-- **토큰**: 프로젝트 전용(project-scoped) 토큰 또는 PyPI Trusted Publishing(OIDC). 장기 토큰을 로컬(`~/.pypirc` 등)에 두지 않는다.
+- **토큰**: 프로젝트 전용(project-scoped) 토큰. 관리자의 비밀값 보관소에만 두고 저장소·`~/.pypirc`·기록에 남기지 않는다.
 - **계정**: PyPI 2FA 를 하드웨어 키/패스키로. 소유자는 최소 2인(분실 대비), 그 이상은 두지 않는다.
-- **배포 경로**: 사람이 손으로 올리지 않는다. 공개 저장소의 보호 태그(`v*`)에서만 CI 가 게시하고, Trusted Publishing·출처 증명(attestation)을 쓴다.
-- **이름 선점**: PyPI 는 `axlp`/`ax-lab`/`ax_lab`/`ax.lab` 을 같은 이름으로 정규화한다. npm `@axlp/cli` 는 v1 에서 게시하지 않는다.
+- **배포 경로**: 관리자가 시험을 통과한 커밋에서 만든 파일을 사내 장비에서 올린다(GitHub Actions 를 쓰지 않는다 — 출처 증명(attestation)은 붙지 않는다). 절차는 `docs/okf/operations.md` "릴리스 게시".
+- **이름 선점**: `axlp`·`axlp-server` 는 처음 올릴 때 확보된다. npm `@axlp/cli` 는 v1 에서 게시하지 않는다.
 
 ### 의존성 유입 차단
 - lock 파일 고정 설치 유지(`pnpm --frozen-lockfile`, `uv sync --locked`).
 - Docker 베이스 이미지 digest 갱신은 공개 후 14일 지난 것으로(Renovate 등 자동화를 쓰면 지연을 둔다).
-- CI 에 이미지·lock 파일 취약점 스캔(Trivy 등) + `pnpm audit` / `pip-audit`.
+- 게시 전에 이미지·lock 파일 취약점 스캔(Trivy 등) + `pnpm audit` / `pip-audit`.
 
 ### 교육장 한 줄 설치
 - 안내 명령은 늘 버전 고정 — 악성 버전이 올라와도 수업 중 자동 확산을 막는다.

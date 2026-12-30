@@ -15,7 +15,7 @@ export const UV_VERSION = '0.11.0';
 export const UV_MIN_VERSION = UV_VERSION;
 // client 를 돌릴 Python 범위 — 아래 한계는 고정 목록(uv.lock)의 휠이 있는 버전까지. 새 uv 가 아직 휠이 없는 Python(예 3.15)을 골라
 // 소스 빌드로 빠지지 않게. PATH 의 오래된 python3(macOS 3.9)도 고르지 않는다 — 범위에 맞는 것이 없으면 uv 가 사용자 폴더에 받아 쓴다.
-export const CLIENT_PYTHON = '>=3.11,<3.15';
+export const CLIENT_PYTHON = '>=3.11.5,<3.15';
 
 const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
 const HOST_PORT = new RegExp(`^(${LABEL}(?:\\.${LABEL})*)(?::(\\d{1,5}))?$`);

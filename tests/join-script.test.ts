@@ -143,12 +143,12 @@ function runSh(script: string, env: Record<string, string> = {}) {
   return { r, args, cons, consPath };
 }
 
-test('sh 스크립트 실행: 문법 검사 통과 · uvx --python >=3.11,<3.15 --constraints <고정 목록> --from "axlp[client]==<서버 버전>" axlp join <서버> · 고정 목록 파일은 끝나면 지움', () => {
+test('sh 스크립트 실행: 문법 검사 통과 · uvx --python >=3.11.5,<3.15 --constraints <고정 목록> --from "axlp[client]==<서버 버전>" axlp join <서버> · 고정 목록 파일은 끝나면 지움', () => {
   const script = joinScriptSh('http://192.168.0.10:3000');
   execFileSync('/bin/sh', ['-n'], { input: script });
   const { r, args, cons, consPath } = runSh(script);
   expect(r.status, r.stderr).toBe(0);
-  expect(args).toEqual(['--python', '>=3.11,<3.15', '--constraints', consPath, '--from', `axlp[client]==${APP_VERSION}`, 'axlp', 'join', 'http://192.168.0.10:3000']);
+  expect(args).toEqual(['--python', '>=3.11.5,<3.15', '--constraints', consPath, '--from', `axlp[client]==${APP_VERSION}`, 'axlp', 'join', 'http://192.168.0.10:3000']);
   expect(cons).toBe(constraints.lines.join('\n') + '\n');
   expect(existsSync(consPath)).toBe(false);
 });
@@ -163,7 +163,7 @@ test('sh 스크립트: AXLP_IDE 로 IDE 를 고른다(같은 고정 설치 그�
   const ok = runSh(joinScriptSh('http://127.0.0.1:3000'), { AXLP_IDE: 'vscode' });
   expect(ok.r.status, ok.r.stderr).toBe(0);
   expect(ok.args.slice(-4)).toEqual(['join', 'http://127.0.0.1:3000', '--ide', 'vscode']);
-  expect(ok.args.slice(0, 2)).toEqual(['--python', '>=3.11,<3.15']);
+  expect(ok.args.slice(0, 2)).toEqual(['--python', '>=3.11.5,<3.15']);
   const bad = runSh(joinScriptSh('http://127.0.0.1:3000'), { AXLP_IDE: 'vscode; rm -rf ~' });
   expect(bad.r.status).not.toBe(0);
   expect(bad.args).toEqual([]);
@@ -192,13 +192,13 @@ test('ps1 스크립트: 주소·버전은 작은따옴표 문자열에만, 고�
   expect(s).toContain("@'\n" + constraints.lines.join('\n') + "\n'@");
   expect(s).not.toMatch(/\bexit\b/);
   expect(s).toContain("& $uvx --python $python --constraints $constraints --from $spec axlp join $server @ide");
-  expect(s).toContain("$python = '>=3.11,<3.15'");
+  expect(s).toContain("$python = '>=3.11.5,<3.15'");
   // here-string 은 한 번만 열고 닫는다(고정 목록 안에 끝 표시가 끼지 않음)
   expect(s.split("\n'@").length).toBe(2);
 });
 
 test('client Python 범위는 고정 목록이 덮는 버전까지(위 한계 있음) — 새 uv 가 아직 휠이 없는 Python 을 고르지 않게', () => {
-  expect(CLIENT_PYTHON).toMatch(/^>=3\.11,<3\.\d+$/);
+  expect(CLIENT_PYTHON).toMatch(/^>=3\.11\.5,<3\.\d+$/);
   const upper = Number(CLIENT_PYTHON.split('<3.')[1]);
   // 고정 목록의 환경 표시가 이 범위 밖 Python 을 따로 다루지 않는다(예: python_full_version >= '3.15')
   for (const l of constraints.lines) {

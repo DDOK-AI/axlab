@@ -2,7 +2,6 @@
 
 **AX Learning Platform — real-time lectures and hands-on labs, run from one instructor PC**
 
-[![CI](https://github.com/DDOK-AI/axlp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DDOK-AI/axlp/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1C3C83)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/axlp?color=1C3C83)](https://pypi.org/project/axlp/)
 
@@ -22,15 +21,15 @@ Student screen, with the slides following the instructor on the left and Jupyter
 
 ```bash
 # if uv is installed
-uvx --python ">=3.11,<3.15" "axlp[server]==1.0.0"
+uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 
 # macOS/Linux without uv
-curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11,<3.15" "axlp[server]==1.0.0"
+curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 ```
 
 ```powershell
 # Windows (PowerShell) without uv — the installer does not update this window's PATH, so uvx is called by full path
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11,<3.15" "axlp[server]==1.0.0"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 ```
 
 The banner shows the LAN address, a first-setup code and the one-line command for students. Use `server --port <n>` / `--data-dir <dir>` to change the port or data folder. Stop with Ctrl+C.

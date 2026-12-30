@@ -1,6 +1,6 @@
 """`axlp server`(그리고 server extra 가 있을 때 명령 없는 `axlp`) — 강사 PC 에서 AXLP 서버를 띄운다.
 
-강사 한 줄: `uvx --python ">=3.11,<3.15" "axlp[server]==<버전>"`. server extra 가 고정 버전의 두 패키지를 함께 설치한다:
+강사 한 줄: `uvx --python ">=3.11.5,<3.15" "axlp[server]==<버전>"`. server extra 가 고정 버전의 두 패키지를 함께 설치한다:
 - `nodejs-wheel-binaries` — Node 런타임(시스템 Node 와 무관, 서버 package.json engines 와 같은 주 버전)
 - `axlp-server` — OS·아키텍처별 서버 번들(Next standalone + 컴파일된 server.mjs + 마이그레이션, scripts/build-server-bundle.mjs)
 
@@ -109,7 +109,7 @@ def run(
     if not node.is_file():
         print(
             f"Node 런타임을 찾지 못했어요({node}). nodejs-wheel-binaries 가 이 OS·아키텍처를 지원하는지 확인하고 "
-            f'강사 한 줄(uvx --python ">=3.11,<3.15" "axlp[server]==<버전>")을 다시 실행하세요.',
+            f'강사 한 줄(uvx --python ">=3.11.5,<3.15" "axlp[server]==<버전>")을 다시 실행하세요.',
             file=sys.stderr,
         )
         return 1

@@ -23,11 +23,12 @@
 - 과정 만들기: 입장 PIN 칸(선택) — 비우면 6자리를 자동으로 만들고, 넣으면 그 번호로 만든다(겹치면 409, 6자리가 아니면 400).
 
 - RunPod 실습 이미지의 빌드 소스를 `deploy/runpod-images` 에 넣었다.
-- 게시: 태그 `v*` 에서 CI 를 통과한 wheel 만 PyPI Trusted Publishing 으로 올리는 `release.yml`(승인 뒤 게시). macOS arm64 는 GitHub 러너 대신 관리자 Mac 에서 시험하고(`scripts/ci/mac-arm64.sh`), 그 wheel 이 CI 빌드와 같은 코드인지 대조해 함께 올린다.
+- 시험과 PyPI 게시를 GitHub Actions 대신 사내 장비에서 한다. 워크플로(`ci.yml`·`release.yml`)를 뺐다. Mac 시험은 `scripts/ci/mac-arm64.sh`.
+- Python 최소 버전을 3.11 에서 **3.11.5** 로 올렸다(client·server). 낮은 버전만 있는 PC 에서는 한 줄 명령이 새 Python 을 받는다.
 - README 를 다시 쓰고 실제 화면 그림을 넣었다. 강사·수강생·운영자·개발자 가이드를 `docs/wiki/` 에 두고 GitHub 위키로 게시한다(`scripts/build-wiki.mjs`).
 
 #### Security
-- 알려진 취약점이 있는 의존성을 올렸다: next 16.4.2→16.4.6, better-auth 1.7.14→1.7.30, ws 8.22.0→8.23.2, engine.io 6.6.11→6.6.13, semver 7.8.6·6.3.2, vite 8.3.8, tornado 6.6.2, soupsieve 4.1.5, 개발 도구가 쓰는 cross-spawn 7.0.6→7.1.2. 모두 올라온 지 14일이 지난 버전이고, better-auth 의 14일 예외는 없앴다.
+- 알려진 취약점이 있는 의존성을 올렸다: next 16.4.2→16.4.6, better-auth 1.7.14→1.7.30, ws 8.22.0→8.23.2, engine.io 6.6.11→6.6.13, semver 7.8.6·6.3.2, vite 8.3.8, tornado 6.6.2, soupsieve 4.1.5(3.11.5 미만에서 쓰이던 2.10 은 없앴다), 개발 도구가 쓰는 cross-spawn 7.0.6→7.1.2. 모두 올라온 지 14일이 지난 버전이고, better-auth 의 14일 예외는 없앴다.
   - better-auth 1.7.30 에 맞춰 외부 로그인 공급자 재시도(시작 때 discovery 가 늦은 경우)를 고치고 시험을 더했다.
 
 #### Removed
@@ -79,7 +80,7 @@
 - 가입 동의: 약관·처리방침·최소 나이를 설정하면 첫 설정·강사 가입·외부 로그인 첫 로그인에 동의 칸, 서버가 강제하고 동의 시각·주소·판을 계정에 기록(`POST /api/consent`)
 - 로그인·첫 설정 화면 바닥글(운영자·개인정보 보호책임자·보관 안내·약관 링크)과 공지
 - 문서: 개인정보 항목 목록(`docs/privacy-data-inventory.md`), 운영자용 처리방침 템플릿(`docs/privacy-notice-template.md`)
-- 한 줄 설치: 강사 PC `uvx --python ">=3.11,<3.15" "axlp[server]==0.2.0"`(uv 없으면 공식 uv 설치 프로그램 + 같은 줄 — README "빠른 시작") → 배너에 LAN 주소·첫 설정 코드·수강생 한 줄. 수강생 PC `curl -fsSL http://<강사IP>:<포트>/join | sh` / Windows `irm http://<강사IP>:<포트>/join.ps1 | iex` → uv(없으면 고정 버전 설치) → 서버와 같은 버전의 client(의존성 고정 목록) → 페어링 주소
+- 한 줄 설치: 강사 PC `uvx --python ">=3.11.5,<3.15" "axlp[server]==0.2.0"`(uv 없으면 공식 uv 설치 프로그램 + 같은 줄 — README "빠른 시작") → 배너에 LAN 주소·첫 설정 코드·수강생 한 줄. 수강생 PC `curl -fsSL http://<강사IP>:<포트>/join | sh` / Windows `irm http://<강사IP>:<포트>/join.ps1 | iex` → uv(없으면 고정 버전 설치) → 서버와 같은 버전의 client(의존성 고정 목록) → 페어링 주소
 - `axlp server`(server extra 가 있으면 명령 없는 `axlp` 도): Node 런타임 `nodejs-wheel-binaries` 24.19.0 + OS·아키텍처별 서버 번들 `axlp-server`(Next standalone + esbuild `server.mjs`), 데이터 `~/axlp-data`(0700, `AXLP_DATA_DIR`·`--data-dir`), `--port`·`--host`
 - `scripts/build-server-bundle.mjs`: 번들 → 고정 Node 로 기동 시험(`/setup` 200·`/join`·`/api/version`) → wheel(`dist/wheels/`), 플랫폼 태그 행렬(macOS arm64·x64, Linux glibc x64·arm64, Windows x64 — 각 플랫폼에서 빌드)
 - `/join`·`/join.ps1`(서버 주소 = `AXLP_PUBLIC_URL` 또는 허용 모양의 Host, 그 밖 400), `AXLP_CLIENT_SPEC`(개발 전용 로컬 wheel 시험), 옛 uv(고정 버전 미만)면 고정 버전 설치, Python `>=3.11,<3.15`

@@ -3,7 +3,7 @@ name = "axlp-server"
 version = "1.0.0"
 description = "AXLP 서버 번들(Next standalone + 서버 실행 파일) — `uvx \"axlp[server]\"` 가 함께 설치한다"
 readme = "README.md"
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.11.5,<3.15"
 license = "Apache-2.0"
 # LICENSE·NOTICE·THIRD_PARTY_NOTICES.md 는 레포 루트 정본의 사본(node scripts/third-party-notices.mjs 가 맞춘다)
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]

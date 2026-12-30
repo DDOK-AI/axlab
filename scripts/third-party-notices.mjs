@@ -181,7 +181,7 @@ function pyUrl(f, name) {
 }
 
 // 고정 목록을 플랫폼별 대상 폴더에 의존성 없이 설치해 dist-info 를 읽는다(만들 때만 — uv 캐시 또는 PyPI).
-// 표식 없는 줄은 지금 PC 플랫폼 한 번, 표식(sys_platform·python_full_version 등)이 있는 줄은 세 플랫폼 × 파이썬 3.11·3.14.
+// 표식 없는 줄은 지금 PC 플랫폼 한 번, 표식(sys_platform·python_full_version 등)이 있는 줄은 세 플랫폼 × 파이썬 3.11.5·3.14.
 const PY_PLATFORMS = ['aarch64-apple-darwin', 'x86_64-manylinux_2_28', 'x86_64-pc-windows-msvc'];
 export function collectPython() {
   const lines = pythonRequirements();
@@ -190,8 +190,8 @@ export function collectPython() {
   try {
     const plain = lines.filter((l) => !l.includes(';'));
     const marked = lines.filter((l) => l.includes(';'));
-    // 표식에는 파이썬 버전 조건도 있다(soupsieve 등) — 지원 범위 양 끝(3.11·3.14)으로 각각
-    const runs = [{ platform: null, py: '3.11', reqs: plain }, ...PY_PLATFORMS.flatMap((platform) => ['3.11', '3.14'].map((py) => ({ platform, py, reqs: marked })))];
+    // 표식에는 파이썬 버전 조건도 있다(soupsieve 등) — 지원 범위 양 끝(3.11.5·3.14)으로 각각
+    const runs = [{ platform: null, py: '3.11.5', reqs: plain }, ...PY_PLATFORMS.flatMap((platform) => ['3.11.5', '3.14'].map((py) => ({ platform, py, reqs: marked })))];
     for (const [i, run] of runs.entries()) {
       if (!run.reqs.length) continue;
       const req = join(work, `req-${i}.txt`);

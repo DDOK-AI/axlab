@@ -1,6 +1,7 @@
 # Log
 
 ## 2026-12-30
+- **Update**: operations(시험·릴리스 게시)·engineering-practices·known-limits·overview·decisions — GitHub Actions 제거, 사내 장비에서 시험·게시, Python 최소 3.11.5
 - **Update**: 제품 이름 AXLAB → AXLP(AX Learning Platform) — 코드·패키지·환경 변수·설정 파일·문서 전부. 이 로그와 decisions·설계 기록의 옛 이름은 당시 기록이라 그대로 둠
 - **Update**: README·README.en 재구성, 가이드 12쪽을 `docs/wiki/` 에 두고 GitHub 위키로 게시(`scripts/build-wiki.mjs`), 의존성 취약점 수정(next·better-auth·ws·engine.io·semver·tornado·soupsieve)
 - **Update**: operations(릴리스 게시·이미지 빌드 소스)·engineering-practices(릴리스 체크리스트)·known-limits·runpod-manual-e2e(v2 실파드 기록)·README·CHANGELOG — 1.0.0 공개 준비

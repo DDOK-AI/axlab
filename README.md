@@ -2,7 +2,6 @@
 
 **AX Learning Platform — 강사 PC 한 대로 여는 실시간 강의·실습 플랫폼**
 
-[![CI](https://github.com/DDOK-AI/axlp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DDOK-AI/axlp/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1C3C83)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/axlp?color=1C3C83)](https://pypi.org/project/axlp/)
 
@@ -18,17 +17,17 @@
 
 ```bash
 # macOS·Linux
-curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11,<3.15" "axlp[server]==1.0.0"
+curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 ```
 
 ```powershell
 # Windows(PowerShell)
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11,<3.15" "axlp[server]==1.0.0"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 ```
 
 ```bash
 # uv가 이미 있으면
-uvx --python ">=3.11,<3.15" "axlp[server]==1.0.0"
+uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 ```
 
 그다음은 세 단계입니다.

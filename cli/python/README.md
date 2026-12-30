@@ -16,7 +16,7 @@ irm http://<강사PC주소>:<포트>/join.ps1 | iex             # Windows PowerS
 서버와 같은 버전의 client 를 의존성 고정 목록 그대로 설치해 `axlp join <서버주소>` 를 실행합니다. 직접 실행하려면(uv 가 있을 때):
 
 ```bash
-uvx --python ">=3.11,<3.15" "axlp[client]==<서버버전>" join http://<강사PC주소>:<포트>
+uvx --python ">=3.11.5,<3.15" "axlp[client]==<서버버전>" join http://<강사PC주소>:<포트>
 ```
 
 1. 이 PC 를 "자리"로 등록하고 브라우저를 엽니다(안 열리면 터미널에 나온 주소를 직접 여세요).
@@ -49,8 +49,8 @@ uvx --python ">=3.11,<3.15" "axlp[client]==<서버버전>" join http://<강사PC
     (Windows 는 시스템 폴더 변수)만 넘기고, 과정 환경 변수(API 키 등)는 넘기지 않습니다.
 
 ```bash
-uvx --python ">=3.11,<3.15" "axlp[client]==<서버버전>" client status   # 이 PC 의 자리 정보·서버 버전
-uvx --python ">=3.11,<3.15" "axlp[client]==<서버버전>" client leave    # 자리 폐기(토큰 무효 — 다시 쓰려면 join)
+uvx --python ">=3.11.5,<3.15" "axlp[client]==<서버버전>" client status   # 이 PC 의 자리 정보·서버 버전
+uvx --python ">=3.11.5,<3.15" "axlp[client]==<서버버전>" client leave    # 자리 폐기(토큰 무효 — 다시 쓰려면 join)
 ```
 
 ## IDE 고르기
@@ -85,7 +85,7 @@ $env:AXLP_IDE='vscode'; irm http://<강사PC주소>:<포트>/join.ps1 | iex   # 
   `--pass-env` 로 직접 고르세요(여러 번 가능, 이름만 — 값은 이 PC 환경에서 읽음):
 
   ```bash
-  uvx --python ">=3.11,<3.15" "axlp[client]==<서버버전>" join <서버주소> --pass-env SSL_CERT_FILE --pass-env REQUESTS_CA_BUNDLE --pass-env HTTPS_PROXY
+  uvx --python ">=3.11.5,<3.15" "axlp[client]==<서버버전>" join <서버주소> --pass-env SSL_CERT_FILE --pass-env REQUESTS_CA_BUNDLE --pass-env HTTPS_PROXY
   ```
 
   넘긴 값은 그 사람의 코드(커널·터미널)가 읽을 수 있으니 비밀(API 키·비밀번호)은 넘기지 마세요.
@@ -104,7 +104,7 @@ $env:AXLP_IDE='vscode'; irm http://<강사PC주소>:<포트>/join.ps1 | iex   # 
 | `code-server 를 찾지 못했어요` / `…TCP 포트를 열었어요` | code-server 를 설치하거나 `--ide vscode` 를 쓰세요. TCP 포트 오류면 `~/.config/code-server/config.yaml` 의 설정을 확인하세요. |
 | 실습 칸에 "실습 화면을 열 수 없어요" | 실습 칸이 자동으로 한 번 다시 엽니다. 그래도 남으면 실습 칸의 **다시 열기**를 누르세요(로그아웃했거나 다른 자리에 앉았으면 그 자리에서 다시 앉기). |
 
-자세한 로그: `uvx --python ">=3.11,<3.15" "axlp[client]==<서버버전>" -v join <서버주소>`. 로그는 `~/axlp/.logs/client.log` 에도 남습니다
+자세한 로그: `uvx --python ">=3.11.5,<3.15" "axlp[client]==<서버버전>" -v join <서버주소>`. 로그는 `~/axlp/.logs/client.log` 에도 남습니다
 (2MB × 3개 회전). 로그에 키·토큰은 가려서 남아요 — 아주 짧은 값은 가리지 못할 수 있어요.
 
 ## 공용 PC 주의
@@ -118,8 +118,8 @@ $env:AXLP_IDE='vscode'; irm http://<강사PC주소>:<포트>/join.ps1 | iex   # 
 ## 강사 PC (서버)
 
 ```bash
-uvx --python ">=3.11,<3.15" "axlp[server]==<버전>"          # = axlp server — 데이터 ~/axlp-data, 0.0.0.0:3000
-uvx --python ">=3.11,<3.15" "axlp[server]==<버전>" server --port 3100 --data-dir ~/class-a
+uvx --python ">=3.11.5,<3.15" "axlp[server]==<버전>"          # = axlp server — 데이터 ~/axlp-data, 0.0.0.0:3000
+uvx --python ">=3.11.5,<3.15" "axlp[server]==<버전>" server --port 3100 --data-dir ~/class-a
 ```
 
 uv 설치·Windows 줄은 레포 README 의 "빠른 시작". server extra 는 Node 런타임(`nodejs-wheel-binaries`)과 서버 번들(`axlp-server`, OS·아키텍처별 wheel)을 고정 버전으로 설치합니다.

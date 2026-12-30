@@ -254,14 +254,14 @@ def _client_python() -> str:
 def test_python_range_is_bounded_and_same_everywhere():
     # 강사·수강생 한 줄의 --python 범위는 고정 목록이 덮는 버전까지(위 한계) — 문서·안내·스크립트가 같은 값
     rng = _client_python()
-    assert re.fullmatch(r">=3\.11,<3\.\d+", rng)
+    assert re.fullmatch(r">=3\.11\.5,<3\.\d+", rng)
     want = f'--python "{rng}"'
     for f in (ROOT / "README.md", ROOT / "docs" / "okf" / "operations.md", ROOT / "cli" / "npm" / "bin" / "axlp.js", ROOT / "cli" / "python-server" / "README.md"):
         text = f.read_text(encoding="utf-8")
         assert want in text, f
         assert not re.search(r'--python "(?!' + re.escape(rng) + r'")', text), f
     hints = top._HINTS + top._NEED_SERVER
-    assert hints.count(want) == 2 and '">=3.11"' not in hints
+    assert hints.count(want) == 2 and '">=3.11.5"' not in hints
 
 
 def test_launcher_without_node_runtime_explains(tmp_path, monkeypatch, capsys):

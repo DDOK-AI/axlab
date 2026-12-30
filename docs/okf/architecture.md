@@ -31,7 +31,7 @@ src/instrumentation.ts → 퀴즈 강제 제출 sweep (30초, 프로세스당 1�
 ```
 
 - Next 번들 쪽 모듈과 `server.ts` 쪽 모듈은 **별도 사본**으로 로드된다. 그래서 DB 핸들·인증 인스턴스·소켓 서버(io)·PIN 제한기·sweep·peer 표식은 모두 `globalThis` 에 둔 싱글턴이다. 새 공유 상태도 같은 방식으로 둔다.
-- 실행 형태 둘: 소스(`tsx server.ts` — 개발·Docker), 설치 패키지(`uvx --python ">=3.11,<3.15" "axlp[server]"` → `axlp server` 가 고정 Node 로 번들 `server.mjs` 실행 — `server.ts` 를 esbuild 로 묶은 것 + Next standalone, `scripts/build-server-bundle.mjs`). 번들에서는 `scripts/server-bundle-env.ts` 가 server.ts 보다 먼저 NODE_ENV·standalone 설정을 정한다.
+- 실행 형태 둘: 소스(`tsx server.ts` — 개발·Docker), 설치 패키지(`uvx --python ">=3.11.5,<3.15" "axlp[server]"` → `axlp server` 가 고정 Node 로 번들 `server.mjs` 실행 — `server.ts` 를 esbuild 로 묶은 것 + Next standalone, `scripts/build-server-bundle.mjs`). 번들에서는 `scripts/server-bundle-env.ts` 가 server.ts 보다 먼저 NODE_ENV·standalone 설정을 정한다.
 - 화면 상태는 원본 디자인처럼 단일 zustand 스토어(`src/lib/course/store.ts`)이고, 저장이 필요한 액션만 서버 API·소켓을 부른 뒤 응답으로 상태를 갱신한다.
 
 ## 판서 실시간

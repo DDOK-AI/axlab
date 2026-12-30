@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// 설치 시험(CI 행렬·로컬): 방금 만든 wheel 로 강사 한 줄 → 서버 기동 → 수강생 한 줄까지, 사용자가 하는 그대로.
+// 설치 시험: 방금 만든 wheel 로 강사 한 줄 → 서버 기동 → 수강생 한 줄까지, 사용자가 하는 그대로.
 //
 //   node scripts/ci/install-e2e.mjs [--wheels dist/wheels] [--keep-uv]
 //
-// 1. 강사: `uvx --python ">=3.11,<3.15" --find-links <wheels> "axlp[server]==<버전>"`(명령 없는 axlp = 서버) — 빈 데이터 폴더·빈 포트·127.0.0.1
+// 1. 강사: `uvx --python ">=3.11.5,<3.15" --find-links <wheels> "axlp[server]==<버전>"`(명령 없는 axlp = 서버) — 빈 데이터 폴더·빈 포트·127.0.0.1
 //    (--find-links 만 덧붙임: 아직 PyPI 에 없는 이 버전의 axlp·axlp-server 를 로컬 wheel 에서. Node 런타임 wheel 은 PyPI)
 // 2. /api/version 이 이 버전 · /setup 200 · /join(sh) · /join.ps1 에 서버 주소·버전
 // 3. 수강생: POSIX `curl -fsSL <서버>/join | sh`, Windows `irm <서버>/join.ps1 | iex`(Windows PowerShell 5.1).
@@ -31,7 +31,7 @@ const wheels = resolve(root, opt('--wheels', join('dist', 'wheels')));
 const keepUv = argv.includes('--keep-uv');
 const isWin = process.platform === 'win32';
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
-const PY = '>=3.11,<3.15';
+const PY = '>=3.11.5,<3.15';
 
 const log = (m) => console.log(`[e2e] ${m}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

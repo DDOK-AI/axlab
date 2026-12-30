@@ -1,14 +1,14 @@
 #!/bin/bash
-# macOS arm64 는 GitHub Actions 로 돌리지 않는다 — 관리자의 Apple Silicon Mac 에서 이 스크립트로 시험하고 wheel 을 만든다.
+# Apple Silicon Mac 에서 플랫폼 시험을 모두 돌리고 wheel 을 만든다(docs/okf/operations.md).
 #   bash scripts/ci/mac-arm64.sh        # 깨끗한 체크아웃에서. 약 1~2분. 하나라도 실패하면 0 이 아닌 값으로 끝난다
-# ci.yml platform 잡과 같은 항목(client pytest 3.11·3.14 → 번들·wheel → 설치 시험)이다. Node·uv·캐시는 모두 작업 폴더 안에만 둔다.
+# 순서: client pytest 3.11·3.14 → 번들·wheel → 설치 시험. Node·uv·캐시는 모두 작업 폴더 안에만 둔다.
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 B=${AXLP_MAC_CI_DIR:-$HOME/.cache/axlp-mac-ci}
 [ "$(uname -sm)" = "Darwin arm64" ] || { echo "Apple Silicon Mac 에서만 돌린다"; exit 2; }
 mkdir -p "$B"/{home,tools,log,tmp} && cd "$B" || exit 1
 : > log/result
-UV_VERSION=0.11.0 # ci.yml 과 같게
+UV_VERSION=0.11.0 # 수강생 스크립트(src/server/join-script.ts UV_VERSION)와 같게
 export HOME=$B/home TMPDIR=$B/tmp/ NEXT_TELEMETRY_DISABLED=1 CI=true
 if [ ! -x tools/node/bin/node ]; then # Node 22 중 올라온 지 14일이 지난 최신판
   V=$(curl -fsS https://nodejs.org/dist/index.json | /usr/bin/python3 -c "

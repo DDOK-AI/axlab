@@ -17,7 +17,7 @@
 //   platform.json     {platform, node, version}
 //
 // OS별 파일은 better-sqlite3 네이티브 모듈 하나(N-API — Node 주 버전과 무관, 패키지에 OS별 prebuilds 동봉). sharp(next/image)는 넣지 않는다.
-// 다른 플랫폼 wheel 은 그 플랫폼에서 이 스크립트를 돌려 만든다(CI 행렬: macOS arm64·x64, Linux x64·arm64 glibc, Windows x64) — 기동 시험이
+// 다른 플랫폼 wheel 은 그 플랫폼에서 이 스크립트를 돌려 만든다(macOS arm64·x64, Linux x64·arm64 glibc, Windows x64) — 기동 시험이
 // 그 플랫폼의 Node 로 돌아야 하기 때문. 다른 플랫폼용 번들을 여기서 만들지 않는다.
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';

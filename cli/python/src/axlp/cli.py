@@ -6,10 +6,10 @@ from axlp import server as server_mod
 from axlp.console import safe_console
 
 _NEED_CLIENT = f'교육생 PC 기능은 client 확장이 필요해요 — 강사 화면의 한 줄 명령(curl -fsSL <서버주소>/join | sh)을 실행하거나: uvx "axlp[client]=={__version__}" join <서버주소>'
-_NEED_SERVER = f'강사 PC 서버는 server 확장이 필요해요: uvx --python ">=3.11,<3.15" "axlp[server]=={__version__}"'
+_NEED_SERVER = f'강사 PC 서버는 server 확장이 필요해요: uvx --python ">=3.11.5,<3.15" "axlp[server]=={__version__}"'
 _HINTS = f"""AXLP {__version__} — 실시간 강의·실습 학습 지원 플랫폼
 
-  강사 PC(서버)    uvx --python ">=3.11,<3.15" "axlp[server]=={__version__}"
+  강사 PC(서버)    uvx --python ">=3.11.5,<3.15" "axlp[server]=={__version__}"
   교육생 PC        curl -fsSL http://<강사PC주소>:<포트>/join | sh
                    (Windows PowerShell: irm http://<강사PC주소>:<포트>/join.ps1 | iex)
 
@@ -60,7 +60,7 @@ def main(argv=None):
         return client_cli.run(args)
     if args.cmd == "server":
         return _run_server(port=args.port, host=args.host, data_dir=args.data_dir)
-    # 명령 없음: 강사 한 줄(`uvx --python ">=3.11,<3.15" "axlp[server]==<버전>"`)은 server extra 와 함께 명령 없이 부른다 → 서버. 아니면 안내
+    # 명령 없음: 강사 한 줄(`uvx --python ">=3.11.5,<3.15" "axlp[server]==<버전>"`)은 server extra 와 함께 명령 없이 부른다 → 서버. 아니면 안내
     if server_mod.available():
         return _run_server()
     print(_HINTS)

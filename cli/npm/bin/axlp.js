@@ -6,7 +6,7 @@ const [cmd] = process.argv.slice(2);
 
 const HINTS = `AXLP ${version} — 실시간 강의·실습 학습 지원 플랫폼
 
-  강사 PC(서버)    uvx --python ">=3.11,<3.15" "axlp[server]==${version}"
+  강사 PC(서버)    uvx --python ">=3.11.5,<3.15" "axlp[server]==${version}"
   교육생 PC        curl -fsSL http://<강사PC주소>:<포트>/join | sh
                    (Windows PowerShell: irm http://<강사PC주소>:<포트>/join.ps1 | iex)`;
 
