@@ -15,9 +15,9 @@ export const UNREADABLE_RUNPOD_KEY = '저장된 RunPod 관리 키를 읽을 수 
 export const RUNPOD_UNREACHABLE = 'RunPod 에 연결하지 못했어요. 잠시 후 다시 시도해 주세요';
 export const RUNPOD_FAILED = 'RunPod 가 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요';
 export const RUNPOD_CONFLICT = 'RunPod 가 아직 받아 주지 않아요. 방금 만든 볼륨은 5분이 지나야 지울 수 있어요 — 잠시 뒤 다시 시도해 주세요';
-export const PODS_STILL_RUNNING = '켜진 실습 환경이 있어서 키를 지울 수 없어요. 자리 대시보드에서 "모두 정지"로 실습 환경을 모두 끈 뒤 다시 지워 주세요';
+export const PODS_STILL_RUNNING = '켜진 실습 환경이 있어서 키를 지울 수 없어요. 강의실 화면에서 "모두 정지"로 실습 환경을 모두 끈 뒤 다시 지워 주세요';
 export const OTHER_ACCOUNT_WHILE_RUNNING =
-  '켜진 실습 환경이 있는 동안에는 다른 RunPod 계정의 키로 바꿀 수 없어요. 지금 파드는 원래 계정에 있어서 새 키로는 끌 수 없어요. 자리 대시보드에서 "모두 정지"로 모두 끈 뒤 바꿔 주세요';
+  '켜진 실습 환경이 있는 동안에는 다른 RunPod 계정의 키로 바꿀 수 없어요. 지금 파드는 원래 계정에 있어서 새 키로는 끌 수 없어요. 강의실 화면에서 "모두 정지"로 모두 끈 뒤 바꿔 주세요';
 
 const KEY_RE = /^[A-Za-z0-9_-]{16,256}$/;
 type Opts = { ip?: string };

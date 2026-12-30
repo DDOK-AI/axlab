@@ -4,7 +4,7 @@ import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// GET: 강사 자리 대시보드 — 이 과정에 지금 앉은 자리(자리 이름·착석자·연결·자원·마지막 신호).
+// GET: 강사 강의실 화면 — 이 과정에 지금 앉은 자리(자리 이름·착석자·연결·자원·마지막 신호).
 // 그 과정의 강사·보조강사만(src/server/seats.ts canViewSeats — 소켓 seats:watch 와 같은 규칙), 그 밖 403. 실시간 변화는 소켓 seats:update.
 export async function GET(_req: Request, { params }: Ctx) {
   const v = await getViewerOrNull();

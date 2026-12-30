@@ -1,7 +1,7 @@
-// 과정 단위 RunPod 일 — 실습 시작 · 모두 시작 · 모두 정지 · 자리 대시보드 목록 · 교육생 볼륨 지우기 · 예약 적용(schedule.ts 가 부른다).
+// 과정 단위 RunPod 일 — 실습 시작 · 모두 시작 · 모두 정지 · 강의실 화면 목록 · 교육생 볼륨 지우기 · 예약 적용(schedule.ts 가 부른다).
 // 교육생 한 명의 파드 수명(열기·정지·env·재고 순회)은 ./pods.ts.
 // - 모두 시작: 실습을 시작으로 바꾸고 교육생(명단 계정 + 들어와 있는 익명) 모두의 파드를 START_ALL_CONCURRENCY 개씩 — 열기 경로를 그대로 써서
-//   예산·동시 수·재고 순회·볼륨 규칙이 같다. 진행은 자리 대시보드 runpod:start_all. 진행 중이면 그 작업, 모두 정지로 멈춘 작업이면 새 작업.
+//   예산·동시 수·재고 순회·볼륨 규칙이 같다. 진행은 강의실 화면 runpod:start_all. 진행 중이면 그 작업, 모두 정지로 멈춘 작업이면 새 작업.
 // - 모두 정지: 시작을 끄고, 진행 중인 모두 시작을 멈추고, 켜진 파드를 모두 끈다(S3 보존이면 이미지가 SIGTERM 때 마지막으로 올린다). 여러 번 불러도 같다.
 import { and, eq, isNull } from 'drizzle-orm';
 import { recordAudit } from '../audit';
@@ -82,7 +82,7 @@ export function resetBulkForTests(): void {
   startAllJobs.clear();
 }
 
-/** 지금(또는 마지막) 모두 시작 진행 — 자리 대시보드 */
+/** 지금(또는 마지막) 모두 시작 진행 — 강의실 화면 */
 export const startAllProgress = (courseId: string): StartAllProgress | null => startAllJobs.get(courseId)?.progress ?? null;
 
 function resultOf(e: unknown): { result: StartAllResult; message?: string } {
@@ -179,7 +179,7 @@ export async function stopAllPods(viewer: Viewer, courseId: string, opts: Opts =
   return stopAllAs(viewer, courseId, opts);
 }
 
-// ── 자리 대시보드 ────────────────────────────────────────────────────────────
+// ── 강의실 화면 ────────────────────────────────────────────────────────────
 
 export interface CoursePods {
   /** 지금 실습 방식 — 교육생 PC 로 바꾼 뒤에도 남은 파드·볼륨을 보여 준다 */

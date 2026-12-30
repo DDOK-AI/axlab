@@ -102,10 +102,10 @@ export default function Sidebar() {
         {isStaff && (
           <>
             <div style={{ height: 1, background: '#F1F2F5', margin: '6px 4px' }}></div>
-            {/* 자리(원본에 없음 — docs/design-notes.md): 교육생 PC 자리 대시보드 */}
-            <button type="button" className={nav.seats.cls} onClick={nav.seats.go} aria-current={nav.seats.current} aria-label="자리" title="자리">
+            {/* 자리(원본에 없음 — docs/design-notes.md): 교육생 PC 강의실 화면 */}
+            <button type="button" className={nav.seats.cls} onClick={nav.seats.go} aria-current={nav.seats.current} aria-label="강의실" title="강의실">
               <span className="nav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></span>
-              {navOpen && <span>자리</span>}
+              {navOpen && <span>강의실</span>}
             </button>
             <button type="button" className={nav.settings.cls} onClick={nav.settings.go} aria-current={nav.settings.current} aria-label="과정 설정" title="과정 설정">
               <span className="nav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg></span>

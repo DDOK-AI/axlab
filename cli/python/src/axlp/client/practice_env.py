@@ -8,7 +8,7 @@
 - 설치는 백그라운드 스레드(IDE 시작을 붙들지 않는다). 로그는 `~/axlp/<과정>/.venv-install.log`(설치마다 새로).
   설치 중에 다른 목록이 오면 지금 것을 끝낸 뒤 새 목록으로 한 번 더. 끝나면 on_change 로 알린다(부른 스레드가 아니라 설치 스레드에서).
 - uv 의 환경 변수는 허용 목록만(PATH·HOME·로캘·프록시·UV_CACHE_DIR, Windows 시스템 변수) — 과정 env(학습자 키 등)는 넣지 않는다.
-- 상태: installing | ready | failed | none + 실패 한 줄(인터넷 문제면 OFFLINE_ERROR). 자리 대시보드에 그대로 보인다 — 알려 둔 비밀값·
+- 상태: installing | ready | failed | none + 실패 한 줄(인터넷 문제면 OFFLINE_ERROR). 강의실 화면에 그대로 보인다 — 알려 둔 비밀값·
   주소 속 계정 정보는 가린다. 인터넷·시간 초과 실패만 transient(부르는 쪽 SeatIde 가 잠시 뒤 다시).
 - 다른 client 프로세스와 같은 venv 를 동시에 고치지 않게 `<과정>/.venv.lock`(O_EXCL, 30분 넘은 잠금은 치움)을 쥐고 설치한다.
   기다린 뒤 이미 같은 목록이 설치돼 있으면 건너뛴다.
@@ -533,7 +533,7 @@ VSCODE_SETTINGS_WARNING = "VS Code 설정 파일을 읽지 못해 과정 환경�
 def kernel_python(state: Optional[PracticeState], course_dir: Optional[Path]) -> Path:
     """과정 커널의 python. 준비됐거나, 다시 설치 중·실패여도 쓸 수 있는 venv(같은 Python 판 + ipykernel)가 있으면 그 venv —
     목록을 바꿔 다시 설치하는 동안 커널을 다시 시작해도 이미 있던 패키지를 잃지 않는다. 없으면 client 의 Python
-    (ipykernel 이 함께 설치돼 있다 — 첫 설치 중·실패에도 커널은 뜬다). 상태는 커널 이름이 아니라 자리 대시보드로 보인다."""
+    (ipykernel 이 함께 설치돼 있다 — 첫 설치 중·실패에도 커널은 뜬다). 상태는 커널 이름이 아니라 강의실 화면으로 보인다."""
     if state is not None and state.state == "ready" and state.python is not None:
         return state.python
     if state is not None and state.state in ("installing", "failed") and course_dir is not None and _venv_usable(course_dir / VENV_DIR):

@@ -1,4 +1,4 @@
-// RunPod 실습 화면(과정 설정 · 학습 화면 실습 칸 · 자리 대시보드)이 함께 쓰는 응답 모양·고치는 중인 값·문구·계산. 서버 의존 없음.
+// RunPod 실습 화면(과정 설정 · 학습 화면 실습 칸 · 강의실 화면)이 함께 쓰는 응답 모양·고치는 중인 값·문구·계산. 서버 의존 없음.
 // 응답 모양은 서버(src/server/runpod/*)와 같다 — 비밀 값은 서버가 보내지 않는다(S3 비밀 키는 있음 여부·끝 4자리만, 학습자 응답에는 비용 없음).
 import {
   RUNPOD_DEFAULTS, RUNPOD_IMAGES, RUNPOD_LIMITS, RUNPOD_READY_LIMITS, runpodImageInfo,
@@ -90,7 +90,7 @@ export interface RpMineDto {
   /** 서버 시각(ms) — "오래 걸림"을 서버 시계로 잰다 */
   now?: number;
 }
-/** 자리 대시보드 파드(pods.ts StaffPod) — 주소 없음 */
+/** 강의실 화면 파드(pods.ts StaffPod) — 주소 없음 */
 export interface RpStaffPodDto {
   id: string;
   userId: string;
@@ -371,12 +371,12 @@ export function fmtUptime(ms: number): string {
 }
 export const fmtUsd = (n: number) => '$' + (Math.round(n * 100) / 100).toFixed(2);
 
-/** 자리 대시보드 알림(runpod:alert) → 토스트 */
-/** 남은 RunPod 자원(켜진 파드·볼륨·기록에 없는 볼륨)이 있나 — 교육생 PC 방식에서도 자리 탭에 띠를 보여 줄지 */
+/** 강의실 화면 알림(runpod:alert) → 토스트 */
+/** 남은 RunPod 자원(켜진 파드·볼륨·기록에 없는 볼륨)이 있나 — 교육생 PC 방식에서도 강의실 탭에 띠를 보여 줄지 */
 export const rpHasLeftovers = (d: RpCoursePodsDto | null | undefined): boolean =>
   !!d && (d.pods.length > 0 || (d.volumes?.length ?? 0) > 0 || (d.orphanVolumes?.length ?? 0) > 0);
 
-/** 키 문제 안내(자리 대시보드 띠) */
+/** 키 문제 안내(강의실 화면 띠) */
 export const rpKeyProblemText = (p: 'missing' | 'unreadable') =>
   (p === 'missing' ? 'RunPod 관리 키가 없어' : '저장된 RunPod 관리 키를 읽을 수 없어') + ' 정리기가 실습 환경·볼륨을 끄거나 지울 수 없어요. 관리 키 탭에서 같은 계정의 키를 다시 저장해 주세요';
 
@@ -389,7 +389,7 @@ export function rpAlertText(a: RpAlertEvent, nameOf: (userId: string) => string)
     return a.keyProblem ? who + ' — RunPod 관리 키를 다시 저장해 주세요' : who;
   }
   if (a.kind === 'key_problem') return (a.problem === 'missing' ? 'RunPod 관리 키가 없어' : '저장된 RunPod 관리 키를 읽을 수 없어') + ' 켜진 실습 환경을 끌 수 없어요. 관리 키 탭에서 키를 다시 저장해 주세요';
-  if (a.kind === 'volume_orphan') return '보관 중인 RunPod 볼륨 중 과정에서 빠진 교육생·기록에 없는 볼륨이 있어요 (' + (Number(a.count) || 0) + '개). 자리 탭 "실습 볼륨"에서 확인해 주세요';
+  if (a.kind === 'volume_orphan') return '보관 중인 RunPod 볼륨 중 과정에서 빠진 교육생·기록에 없는 볼륨이 있어요 (' + (Number(a.count) || 0) + '개). 강의실 탭 "실습 볼륨"에서 확인해 주세요';
   if (a.action === 'start') return a.prewarm ? '예약에 따라 실습 환경을 미리 모두 열어요' : '예약에 따라 실습을 시작했어요';
   if (a.action === 'stop') return '예약 시간이 끝나 실습을 모두 정지했어요';
   if (a.action === 'prewarm_skipped') return '서버 주소를 몰라 미리 열기는 건너뛰고 실습만 시작했어요. 한 번 "모두 시작"을 눌러 주세요';

@@ -1,8 +1,8 @@
-// 과정 화면 스토어 · 실습(학습 화면 실습 칸 + 강사 자리 대시보드).
+// 과정 화면 스토어 · 실습(학습 화면 실습 칸 + 강사 강의실 화면).
 // - 실습 칸: 과정 실습 방식이 'url'(LAB_IFRAME_URL)이면 그 주소, 'client' 면 내 착석(labMine)의 실습 출처를 티켓(POST /api/labs/<labId>/ticket)으로 받아 띄운다.
 //   티켓은 60초·한 번이라 실습 칸이 새로 뜰 때마다(loadMyLab) 새로 받는다. 착석·실습 출처가 바뀌면(lab:mine) 다시 받는다.
 // - 강사가 보고 있음: lab:observed 로 이름을 더하고 lab:observed-end 로 뺀다.
-// - 자리 대시보드(강사·보조강사): 소켓 seats:watch 응답으로 전체, 이후 seats:update 델타(자리 하나·빠진 자리). 자리 폐기는 확인 뒤 DELETE.
+// - 강의실 화면(강사·보조강사): 소켓 seats:watch 응답으로 전체, 이후 seats:update 델타(자리 하나·빠진 자리). 자리 폐기는 확인 뒤 DELETE.
 import { api } from '@/lib/api';
 import type { LabMineEvent, MyLab, SeatDto, SeatUpdate } from '@/lib/seats';
 import type { CourseActions, CourseState, CourseStore } from '../store';

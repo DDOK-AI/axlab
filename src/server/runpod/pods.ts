@@ -212,7 +212,7 @@ export const toStaff = (r: PodRow, now = Date.now()): StaffPod => ({
   costUsd: round2(podCostUsd(r, now)),
 });
 
-/** 상태가 바뀐 행 → 자리 대시보드(staff) runpod:update, 본인 runpod:mine */
+/** 상태가 바뀐 행 → 강의실 화면(staff) runpod:update, 본인 runpod:mine */
 export function emitPod(rowId: string): void {
   const r = podRow(rowId);
   if (!r) return;
@@ -221,7 +221,7 @@ export function emitPod(rowId: string): void {
   emitToUser(r.userId, 'runpod:mine', { courseId: r.courseId, pod: live ? toMine(r) : null });
 }
 
-/** 강사 알림(자리 대시보드 runpod:alert) — kind: budget(예산 초과) · orphan(DB 에 없는 파드를 지움) · stop_failed(삭제가 안 됨, 다시 시도 중) · schedule(예약 시작·종료) ·
+/** 강사 알림(강의실 화면 runpod:alert) — kind: budget(예산 초과) · orphan(DB 에 없는 파드를 지움) · stop_failed(삭제가 안 됨, 다시 시도 중) · schedule(예약 시작·종료) ·
  *  not_ready(준비 감시) · key_problem(켜진 파드가 있는데 키를 쓸 수 없음) · volume_orphan(과정에서 빠진 교육생·기록에 없는 볼륨) */
 export function alertStaff(courseId: string, alert: { kind: 'budget' | 'orphan' | 'stop_failed' | 'schedule' | 'not_ready' | 'key_problem' | 'volume_orphan'; [k: string]: unknown }): void {
   emitToRoom(seatsRoom(courseId), 'runpod:alert', { courseId, ...alert });

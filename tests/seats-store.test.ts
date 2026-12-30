@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createCourseStore, selectLabPane, selectTabEff } from '@/lib/course/store';
 import { isLabDeniedMessage, joinCommand, type SeatDto } from '@/lib/seats';
 
-// 과정 화면 스토어 · 실습: 학습 화면 실습 칸(착석 없음 → 안내, 착석 → 티켓 iframe), 강사가 보고 있음 띠, 자리 대시보드 seats:update 반영.
+// 과정 화면 스토어 · 실습: 학습 화면 실습 칸(착석 없음 → 안내, 착석 → 티켓 iframe), 강사가 보고 있음 띠, 강의실 화면 seats:update 반영.
 
 type Call = { method: string; url: string };
 let calls: Call[];
@@ -214,7 +214,7 @@ test('강사가 보고 있음: lab:observed 로 이름을 더하고 lab:observed
   expect(s().labObservers).toEqual(['보조1']);
 });
 
-test('자리 대시보드: seats:update 델타 반영(추가·갱신·빠짐, 다른 과정 무시), 강사에게만 자리 탭', () => {
+test('강의실 화면: seats:update 델타 반영(추가·갱신·빠짐, 다른 과정 무시), 강사에게만 강의실 탭', () => {
   const store = make({ role: 'staff', seats: [seatDto('lab-bbbbbbbb', '2번')] });
   const s = () => store.getState();
   s().applySeatUpdate({ courseId: 'c1', seat: seatDto('lab-aaaaaaaa', '1번') });

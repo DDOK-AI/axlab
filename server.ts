@@ -119,7 +119,7 @@ async function main() {
   setTunnelHub(tunnel);
   const labs: LabProxy = new LabProxy({ hub: tunnel, mode: labMode.mode, mainPort: port, bindHost: host, advertiseHost: advertiseHost(lan) });
   setLabProxy(labs);
-  // 자리 변화(착석·연결·자원 보고) → 강사 자리 대시보드 seats:update · 앉은 사람 lab:mine (src/server/seats.ts)
+  // 자리 변화(착석·연결·자원 보고) → 강사 강의실 화면 seats:update · 앉은 사람 lab:mine (src/server/seats.ts)
   const seatFeed = startSeatFeed({ hub: tunnel, labs });
   const stopAuditPruning = startAuditPruning();
   // RunPod 정리기(유휴·최대 수명·예산·예약·고아 — src/server/runpod/reaper.ts): 시작할 때 RunPod 와 DB 를 맞추고 주기로 돈다

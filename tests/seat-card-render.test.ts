@@ -4,9 +4,9 @@ import { renderToString } from 'react-dom/server';
 import SeatCard from '@/components/course/seats/SeatCard';
 import { CourseStoreProvider } from '@/lib/course/CourseStoreContext';
 import { createCourseStore, type CourseStoreApi } from '@/lib/course/store';
-import type { SeatDto, SeatStats } from '@/lib/seats';
+import { classroomRows, classroomSummary, type SeatDto, type SeatStats } from '@/lib/seats';
 
-// 자리 카드(강사 자리 대시보드 SeatsView 의 한 칸)를 실제로 그린다 — 실습 패키지 상태·자료 결과 줄.
+// 자리 카드(강사 강의실 화면 SeatsView 의 한 칸)를 실제로 그린다 — 실습 패키지 상태·자료 결과 줄.
 function make(): CourseStoreApi {
   return createCourseStore({
     viewerRole: 'staff', initialTab: 'seats', courseId: 'c1',
@@ -39,4 +39,27 @@ test('준비됐지만 IDE 에 잇지 못하면 경고 한 줄(오류 색)', () =
   const html = render(seat({ practice: { state: 'ready', warning: 'VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요' } }));
   expect(html).toContain('<span style="color:#A12D17">VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요</span>');
   expect(html).not.toContain('실습 패키지 준비됨');
+});
+
+test('강의실 배치: 자리 이름을 숫자 크기 순서로 고정하고 둘씩 붙인다 — 연결이 끊겨도 위치 그대로', () => {
+  const s = (name: string, online = true): SeatDto => ({ ...seat(null), labId: 'lab-' + name, name, online });
+  const names = (x: SeatDto[]) => classroomRows(x).map((p) => p.map((y) => y.name));
+  const want = [['PC-1', 'PC-2'], ['PC-10']];
+  expect(names([s('PC-10'), s('PC-2'), s('PC-1')])).toEqual(want);
+  expect(names([s('PC-1'), s('PC-2', false), s('PC-10')])).toEqual(want);
+  expect(classroomRows([])).toEqual([]);
+});
+
+test('강의실 머리 한 줄: 접속은 늘, 끊김·패키지 문제는 있을 때만', () => {
+  const ok = seat({ practice: { state: 'ready' } });
+  expect(classroomSummary([])).toBe('0명 접속');
+  expect(classroomSummary([ok])).toBe('1명 접속');
+  expect(classroomSummary([ok, { ...ok, online: false }, seat({ practice: { state: 'failed' } })])).toBe('2명 접속 · 1명 끊김 · 패키지 문제 1명');
+});
+
+test('끊긴 책상은 보기·새 탭 버튼이 꺼지고 자리 폐기는 남는다', () => {
+  const html = render({ ...seat(null), online: false });
+  expect(html).toContain('연결 끊김');
+  expect(html.match(/disabled=""/g)).toHaveLength(2);
+  expect(html).toContain('자리 폐기');
 });

@@ -53,7 +53,7 @@ export interface CourseAppProps {
   labBackend?: LabBackend;
   /** 내 착석(이 과정) */
   myLab?: MyLab | null;
-  /** 자리 대시보드 첫 값(강사·보조강사에게만) */
+  /** 강의실 화면 첫 값(강사·보조강사에게만) */
   seats?: SeatDto[];
   /** 과정 환경 변수 이름·값 있음(강사에게만) */
   env?: EnvItemDto[];

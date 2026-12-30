@@ -42,7 +42,7 @@ UNAVAILABLE = (
 
 def set_interpreter(workdir: Path, python: Path) -> Optional[bool]:
     """`.vscode/settings.json` 에 과정 venv 를 기본 인터프리터로 병합. 바꿨으면 True, 이미 같으면 False,
-    읽을 수 없어(주석·깨진 JSON·읽기 실패) 그대로 뒀으면 None — 부르는 쪽이 자리 대시보드에 알린다."""
+    읽을 수 없어(주석·깨진 JSON·읽기 실패) 그대로 뒀으면 None — 부르는 쪽이 강의실 화면에 알린다."""
     path = workdir / ".vscode" / "settings.json"
     settings: dict = {}
     try:

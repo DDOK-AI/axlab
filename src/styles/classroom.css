@@ -1,0 +1,20 @@
+/* 강의실 화면(교탁·책상) — 원본에 없음(docs/design-notes.md). screens/main.css 는 자동 생성이라 따로 둔다 */
+.s-main .room{display:flex;flex-direction:column;gap:28px;padding:20px 24px 28px;border:1px solid #E6E8EC;border-radius:14px;background:#ECEEF1}
+.s-main .room-front{align-self:center;width:min(320px,70%);padding:9px 0;border-radius:8px;background:#fff;border:1px solid #DCDFE5;color:#5A606C;font-size:13px;font-weight:600;text-align:center}
+.s-main .room-desks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:24px 32px;align-items:start}
+.s-main .desk-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#fff;border:1px solid #DCDFE5;border-radius:12px}
+.s-main .desk{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px}
+.s-main .desk + .desk{border-left:1px solid #E6E8EC}
+.s-main .desk-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:72px;margin-bottom:6px;border:0;border-radius:8px;background:#16181D;color:#fff;font-size:13px}
+.s-main .desk-screen .mono{font-size:12px;color:#B9BEC8}
+.s-main .desk-screen strong{font-weight:600}
+.s-main .desk-screen:hover{background:#2C2F36}
+.s-main .desk-screen:disabled{background:#F1F2F5;color:#5A606C;cursor:default}
+.s-main .desk-screen:disabled .mono{color:#5A606C}
+.s-main .desk-who{margin:0;font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.s-main .is-off .desk-who{color:#5A606C}
+.s-main .desk-lines{display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.5;color:#5A606C;overflow-wrap:anywhere}
+.s-main .desk-more{font-size:12px}
+.s-main .desk-more summary{display:inline-flex;align-items:center;min-height:28px;color:#454B57;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}
+.s-main .desk-more summary::-webkit-details-marker{display:none}
+.s-main .desk-more .btn{width:100%;margin-top:6px}

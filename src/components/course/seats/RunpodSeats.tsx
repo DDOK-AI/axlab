@@ -1,10 +1,10 @@
 'use client';
 
-// 자리 대시보드 · RunPod 과정(docs/design-notes.md "RunPod 실습"): 위에 실습 시작/모두 시작/모두 종료 · 누적 추정 비용/예산 · 모두 시작 진행(교육생별),
+// 강의실 화면 · RunPod 과정(docs/design-notes.md "RunPod 실습"): 위에 실습 시작/모두 시작/모두 종료 · 누적 추정 비용/예산 · 모두 시작 진행(교육생별),
 // 아래 켜진 실습 환경 표(교육생 · 상태 · 실제로 쓴 GPU·클라우드 · 가동 시간 · 추정 비용 · 열기(새 탭, 감사 lab.staff_open)·정지).
 // 소켓 runpod:update·runpod:start_all·runpod:alert 로 바로 바뀌고, 비용·가동 시간은 30초마다 다시 받는다. 강사만 시작·종료(보조강사는 보기·열기·정지).
 // 그 아래 실습 볼륨(RunpodVolumes — 볼륨이 있으면 늘). 키를 쓸 수 없으면(없음·풀 수 없음) 맨 위에 띠.
-// 교육생 PC 방식 과정에서도 남은 파드·볼륨이 있으면 RunpodLeftovers 띠(요약 · 모두 정지 · 실습 볼륨)가 자리 탭 위에 보인다.
+// 교육생 PC 방식 과정에서도 남은 파드·볼륨이 있으면 RunpodLeftovers 띠(요약 · 모두 정지 · 실습 볼륨)가 강의실 탭 위에 보인다.
 import { useEffect, useState } from 'react';
 import { useCourse } from '@/lib/course/CourseStoreContext';
 import { runpodImageInfo } from '@/lib/runpod';
@@ -18,7 +18,7 @@ function KeyBanner({ problem }: { problem: 'missing' | 'unreadable' | null | und
   return <div className="sc" role="alert" style={{ padding: '10px 16px', borderColor: '#F3C1B9', background: '#FDF2F0' }}><span className="serr" style={{ fontSize: 13 }}>{rpKeyProblemText(problem)}</span></div>;
 }
 
-/** 다시 받기(처음 + 30초마다) — 자리 탭이 열려 있는 동안 */
+/** 다시 받기(처음 + 30초마다) — 강의실 탭이 열려 있는 동안 */
 function usePodsRefresh(): number {
   const load = useCourse((s) => s.rpLoadPods);
   const [now, setNow] = useState(() => Date.now());
@@ -33,7 +33,7 @@ function usePodsRefresh(): number {
   return now;
 }
 
-/** 교육생 PC 방식 과정의 자리 탭 위 — 남은 RunPod 파드·볼륨이 있을 때만(요약 · 모두 정지 · 실습 볼륨) */
+/** 교육생 PC 방식 과정의 강의실 탭 위 — 남은 RunPod 파드·볼륨이 있을 때만(요약 · 모두 정지 · 실습 볼륨) */
 export function RunpodLeftovers() {
   const d = useCourse((s) => s.rpPods.data);
   const canEdit = useCourse((s) => s.canEditCourse);

@@ -11,7 +11,7 @@ import {
 } from '@/lib/course/runpod-view';
 import { ENV_RESERVED_NOTE } from '@/lib/course/env';
 
-// RunPod 화면(Task 5): 스토어 동작·상태 전이(설정 저장 왕복·학습 화면 열기·자리 대시보드 소켓), 보존 방식별 필수 칸 안내,
+// RunPod 화면(Task 5): 스토어 동작·상태 전이(설정 저장 왕복·학습 화면 열기·강의실 화면 소켓), 보존 방식별 필수 칸 안내,
 // 학습자 화면에 비밀·비용 없음, 환경 변수 예약 이름 행(안내 + 그대로 두기로 돌려보냄).
 
 type Call = { method: string; url: string; body: unknown };
@@ -213,7 +213,7 @@ describe('학습 화면 실습 칸', () => {
   });
 });
 
-describe('자리 대시보드', () => {
+describe('강의실 화면', () => {
   const sp = (id: string, p: Partial<RpStaffPodDto> = {}): RpStaffPodDto => ({ id, userId: 'u' + id, userName: '학생' + id, status: 'running', image: CPU, gpuType: null, cloudType: 'SECURE', startedAt: 1, lastActivityAt: 1, costPerHr: 0.06, costUsd: 0.01, ...p });
 
   test('목록 → 소켓 갱신·빠짐·모두 시작 진행 → 모두 종료(확인 뒤 POST) → 알림 토스트', async () => {

@@ -7,7 +7,7 @@
 // - 알림(volumeNotices — 맞추기 끝에, 서버 시작 때는 요약 로그도): 과정에서 빠진 교육생의 볼륨·그 과정으로 짐작한 기록 없는 볼륨이 있으면
 //   강사 알림 volume_orphan + 감사 runpod.volume_orphan_notice(과정마다 하루 한 번 — 감사 기록으로 재시작 뒤에도),
 //   과정을 모르는 볼륨은 서버 감사(과정 없음)·로그 — 서버 관리자 화면(/admin)에서 본다.
-// - 목록(courseVolumes — 자리 대시보드 "실습 볼륨"): 교육생마다(과정에서 빠진 사람 표시) + 그 과정으로 짐작한 기록 없는 볼륨.
+// - 목록(courseVolumes — 강의실 화면 "실습 볼륨"): 교육생마다(과정에서 빠진 사람 표시) + 그 과정으로 짐작한 기록 없는 볼륨.
 // - 기록 없는 볼륨 지우기(deleteOrphanVolume): 그 과정 강사(과정을 짐작한 것) · 서버 관리자(모두). 본 키의 과정 키로 지운다.
 import { and, desc, eq, gte, inArray, isNull } from 'drizzle-orm';
 import { isServerOwner, recordAudit } from '../audit';
@@ -121,7 +121,7 @@ export function volumeNotices(now = Date.now(), opts: { startup?: boolean } = {}
   if (opts.startup && (byCourse.size || unknown)) {
     const removed = [...byCourse.values()].reduce((s, e) => s + e.removed, 0);
     const untracked = [...byCourse.values()].reduce((s, e) => s + e.untracked, 0);
-    console.warn(`[경고] RunPod 네트워크 볼륨이 남아 저장 비용이 나오고 있어요 — 과정에서 빠진 교육생 ${removed}개 · 기록에 없는 볼륨 ${untracked + unknown}개(과정을 모름 ${unknown}개). 자리 탭 "실습 볼륨"·/admin 에서 확인하세요`);
+    console.warn(`[경고] RunPod 네트워크 볼륨이 남아 저장 비용이 나오고 있어요 — 과정에서 빠진 교육생 ${removed}개 · 기록에 없는 볼륨 ${untracked + unknown}개(과정을 모름 ${unknown}개). 강의실 탭 "실습 볼륨"·/admin 에서 확인하세요`);
   }
   const sent: string[] = [];
   for (const [courseId, e] of byCourse) {
@@ -180,7 +180,7 @@ const toOrphan = (o: typeof runpodOrphanVolumes.$inferSelect): OrphanVolume => (
   firstSeenAt: o.firstSeenAt, lastSeenAt: o.lastSeenAt,
 });
 
-/** 과정 볼륨(권한 확인 없음 — 자리 대시보드 목록이 부른다) */
+/** 과정 볼륨(권한 확인 없음 — 강의실 화면 목록이 부른다) */
 export function courseVolumes(courseId: string): { volumes: CourseVolume[]; orphanVolumes: OrphanVolume[] } {
   const members = memberIds(courseId);
   const busy = new Set(db().select({ u: runpodPods.userId }).from(runpodPods).where(and(eq(runpodPods.courseId, courseId), isNull(runpodPods.stoppedAt))).all().map((r) => r.u));

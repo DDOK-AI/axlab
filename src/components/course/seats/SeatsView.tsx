@@ -1,10 +1,10 @@
 'use client';
 
-// 자리(원본에 없음 — docs/design-notes.md): 이 과정에 앉은 교육생 PC 자리 대시보드(강사·보조강사).
-// 틀은 평가 목록(제목 줄 + .qgrid 카드 + .empty), '보기' 는 과정 설정 모달(.scrim/.modal) 틀에 실습 iframe.
+// 강의실(원본에 없음 — docs/design-notes.md): 이 과정에 앉은 교육생 PC 를 교탁 앞 책상으로 보여 준다(강사·보조강사).
+// 책상은 두 개씩 붙이고(.desk-pair) 자리 이름 순서로 고정한다 — 연결이 바뀌어도 위치가 움직이지 않는다, '보기' 는 과정 설정 모달(.scrim/.modal) 틀에 실습 iframe.
 import { useEffect, useRef, useState } from 'react';
 import { useCourse } from '@/lib/course/CourseStoreContext';
-import { LAB_SANDBOX } from '@/lib/seats';
+import { LAB_SANDBOX, classroomRows, classroomSummary } from '@/lib/seats';
 import { CloseIcon } from '../settings/icons';
 import SeatCard from './SeatCard';
 import RunpodSeats, { RunpodLeftovers } from './RunpodSeats';
@@ -59,14 +59,13 @@ export default function SeatsView() {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
   }, []);
-  const online = seats.filter((x) => x.online).length;
 
   if (labBackend === 'runpod') {
     return (
       <div style={{ padding: '32px 20px 56px', display: 'flex', justifyContent: 'center' }}>
         <div style={{ width: '100%', maxWidth: 1200, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-            <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>자리</h2>
+            <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>강의실</h2>
             <span style={{ fontSize: 13 }} className="muted">RunPod 실습 환경</span>
           </div>
           <RunpodSeats />
@@ -79,22 +78,31 @@ export default function SeatsView() {
     <div style={{ padding: '32px 20px 56px', display: 'flex', justifyContent: 'center' }}>
       <div style={{ width: '100%', maxWidth: 1200, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>자리</h2>
-          <span style={{ fontSize: 13 }} className="muted">{'자리 ' + seats.length + '개 · 온라인 ' + online + '개'}</span>
+          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>강의실</h2>
+          <span style={{ fontSize: 13 }} className="muted">{classroomSummary(seats)}</span>
         </div>
         {/* 교육생 PC 로 바꾼 뒤에도 남은 RunPod 파드·볼륨(있을 때만) — 보고 끄고 지울 수 있게 */}
         <RunpodLeftovers />
         {seats.length === 0 && (
           <div className="empty">
-            <strong style={{ fontSize: 15, fontWeight: 600 }}>아직 앉은 자리가 없어요</strong>
+            <strong style={{ fontSize: 15, fontWeight: 600 }}>아직 강의실에 앉은 교육생이 없어요</strong>
             <span className="muted" style={{ fontSize: 13 }}>
               {labBackend === 'url' ? '이 서버는 실습 주소(LAB_IFRAME_URL)로 실습 환경을 띄우고 있어요.' : '교육생이 자기 PC 에서 axlp client 를 실행하고 자리에 앉으면 여기에 보여요.'}
             </span>
           </div>
         )}
-        <div className="qgrid">
-          {seats.map((s) => <SeatCard key={s.labId} seat={s} now={now} />)}
-        </div>
+        {seats.length > 0 && (
+          <div className="room">
+            <div className="room-front" aria-hidden="true">교탁</div>
+            <div className="room-desks">
+              {classroomRows(seats).map((pair) => (
+                <div key={pair[0].labId} className="desk-pair">
+                  {pair.map((s) => <SeatCard key={s.labId} seat={s} now={now} />)}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
       <SeatViewModal />
     </div>

@@ -101,7 +101,7 @@ timestamp: 2026-11-02
 실습 iframe(학습 화면 실습 칸·자리 '보기')은 티켓으로 받은 **실습 출처** 주소만 띄우고(LMS 출처 아님) `sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"` — `allow-top-navigation` 없음(실습 스크립트가 LMS 창을 옮기지 못함). '열기'(새 탭)는 빈 탭을 먼저 열고 `opener` 를 끊은 뒤 티켓 주소로 옮긴다.
 실습 출처의 403 화면은 `parent.postMessage({type:'axlp:lab-denied'}, <LMS 출처>)` 만 보낸다(대상은 frame-ancestors 의 LMS 출처, 내용은 종류뿐). 학습 화면 실습 칸은 지금 띄운 iframe 창·출처에서 온 것만 받아 새 티켓을 한 번(5분에 한 번까지) 받는다 — 교육생 노트북도 같은 알림을 보낼 수 있지만 자기 실습 칸에만 닿는다: 5분 안에 두 번 보내면 자기 실습 칸이 '다시 열기' 화면으로 내려간다(자기 화면을 스스로 닫는 것뿐 — 다른 자리·강사 화면에는 영향 없음, 강사 보기 모달은 이 알림을 듣지 않음).
 
-자리 대시보드: `GET /api/courses/<id>/seats` 와 소켓 `seats:watch`(→ `seats:<courseId>` 방)·SSR 이 같은 함수(`seats.canViewSeats` — 과정 instructor·assistant)로 정한다. 학습자·다른 과정 강사 403, `seats:update` 는 그 방으로만(학습자도 들어 있는 `course:` 방이 아님), 과정에서 빠지면 `evictFromCourse` 가 방에서 뺀다. client 자원 보고는 알려진 숫자 필드만 범위 검사해 내보낸다(그 밖 필드·문자열 버림). client 로 넘기는 `Origin` 은 검사를 통과한 뒤 cfg 의 표준 실습 출처로 바꿔 넘긴다(IDE `allow_origin` 과 맞게).
+강의실 화면: `GET /api/courses/<id>/seats` 와 소켓 `seats:watch`(→ `seats:<courseId>` 방)·SSR 이 같은 함수(`seats.canViewSeats` — 과정 instructor·assistant)로 정한다. 학습자·다른 과정 강사 403, `seats:update` 는 그 방으로만(학습자도 들어 있는 `course:` 방이 아님), 과정에서 빠지면 `evictFromCourse` 가 방에서 뺀다. client 자원 보고는 알려진 숫자 필드만 범위 검사해 내보낸다(그 밖 필드·문자열 버림). client 로 넘기는 `Origin` 은 검사를 통과한 뒤 cfg 의 표준 실습 출처로 바꿔 넘긴다(IDE `allow_origin` 과 맞게).
 
 # 쿠키 던지기 방어 (`src/server/cookie-guard.ts`)
 

@@ -118,7 +118,7 @@ server.ts ─ src/server/runpod/pods.ts ── REST v2 POST /v2/pods(GPU: gpu.mi
 | `src/server/lab-ticket.ts` | 실습 티켓(60초·한 번)·실습 세션 쿠키(12시간) 서명·검증(HMAC, 서버 비밀에서 뽑은 키, labId·userId 결합) |
 | `src/server/cookie-guard.ts` | LMS 쿠키 던지기 방어(겹친 인증 쿠키·쿠키 폭탄) — server.ts(Next 앞)·socket.ts(핸드셰이크) |
 | `src/server/version.ts` | `GET /api/version` 의 `{version, protocol, minClient}` |
-| `src/server/seats.ts` | 자리 대시보드·실습 칸 서버 쪽: 권한 `canViewSeats`(과정 instructor·assistant — HTTP·소켓·SSR 공용), `listCourseSeats`·`myLab`(자리 IDE 포함 — 실습 칸 이름은 과정 설정이 아니라 자리 client 가 쓰는 IDE), 자원 보고 거르기(CPU·메모리·디스크·GPU)·마지막 값(globalThis — 착석이 끝나면 지움), `startSeatFeed`(허브 착석·연결·자원 → `seats:<courseId>` 방에 `seats:update` 델타 자리마다 1초 묶기, 앉은 사람에게 `lab:mine` 바뀔 때만). server.ts 가 시작 |
+| `src/server/seats.ts` | 강의실 화면·실습 칸 서버 쪽: 권한 `canViewSeats`(과정 instructor·assistant — HTTP·소켓·SSR 공용), `listCourseSeats`·`myLab`(자리 IDE 포함 — 실습 칸 이름은 과정 설정이 아니라 자리 client 가 쓰는 IDE), 자원 보고 거르기(CPU·메모리·디스크·GPU)·마지막 값(globalThis — 착석이 끝나면 지움), `startSeatFeed`(허브 착석·연결·자원 → `seats:<courseId>` 방에 `seats:update` 델타 자리마다 1초 묶기, 앉은 사람에게 `lab:mine` 바뀔 때만). server.ts 가 시작 |
 | `src/lib/seats.ts` · `src/lib/course/actions/lab.ts` | 화면 공용 모양(SeatDto·MyLab)·`joinCommand`(착석 없는 사람 안내 문구 한 곳)·`LAB_SANDBOX`·`isLabDeniedMessage` / 스토어 실습 동작(티켓 → 실습 칸, 실습 화면 403 알림 → 새 티켓 한 번(5분에 한 번, 이어지면 다시 열기), 강사가 보고 있음, seats:update 반영, 열기·보기, 자리 폐기 `revokeSeat`(askThen 확인) |
 | `src/server/devices.ts` | 자리(device) 등록·토큰·페어 코드·착석(device_seats) 바꾸기. 착석 변경은 허브 `sendSeat` 로 client 에 알림(아래 두 파일의 공개 이름도 다시 내보냄). 강사 자리 폐기 `revokeSeatAsStaff`(`DELETE /api/courses/<id>/seats/<labId>` — 과정 스태프 `isCourseStaff`, 그 과정 자리만, `revokeDevice` 로 토큰 무효·터널 4001) |
 | `src/server/seat-access.ts` | 착석 조회 `currentSeat`·실습 열기 권한 `canOpenLab`·`labObservation`·작업 폴더 slug·labId 형식 |
@@ -138,10 +138,10 @@ server.ts ─ src/server/runpod/pods.ts ── REST v2 POST /v2/pods(GPU: gpu.mi
 | `src/server/runpod/settings.ts`·`keys.ts` | 과정 RunPod 설정 검증·저장(강사)·실습 방식 바꾸기, RunPod 관리 키(`GET /v2/account` 확인 뒤 암호화 저장) |
 | `src/server/runpod/pods.ts` | 파드 수명: 열기(시작·예산·동시 수 확인 → 볼륨 확보 → env 조립 → GPU 순서·클라우드 순회 배포)·정지(한 번만)·비용 추정·소켓 알림·서버 id |
 | `src/server/runpod/reaper.ts`·`activity.ts` | 정리기(유휴·최대 수명·준비 감시와 한 번 다시 열기·reconcile·고아)·활동 폴링과 준비 판정(10초 넘게 떨어진 두 정상 응답) |
-| `src/server/runpod/volumes.ts` | 볼륨 맞추기(기록 없는 볼륨을 이름으로 주인 짐작해 붙이거나 `runpod_orphan_volumes` 에 — 저절로 지우지 않음)·남은 볼륨 알림(하루 한 번)·자리 탭 실습 볼륨 목록·기록 없는 볼륨 지우기(강사·서버 관리자) |
-| `src/server/runpod/bulk.ts`·`schedule.ts` | 실습 시작·모두 시작·모두 정지·자리 대시보드 목록·볼륨 지우기 / KST 예약(한 번·매주·미리 열기, 놓친 시작·끝) |
+| `src/server/runpod/volumes.ts` | 볼륨 맞추기(기록 없는 볼륨을 이름으로 주인 짐작해 붙이거나 `runpod_orphan_volumes` 에 — 저절로 지우지 않음)·남은 볼륨 알림(하루 한 번)·강의실 탭 실습 볼륨 목록·기록 없는 볼륨 지우기(강사·서버 관리자) |
+| `src/server/runpod/bulk.ts`·`schedule.ts` | 실습 시작·모두 시작·모두 정지·강의실 화면 목록·볼륨 지우기 / KST 예약(한 번·매주·미리 열기, 놓친 시작·끝) |
 | `src/server/runpod/s3.ts`·`delivery.ts`·`pyproject.ts` | SigV4 presign·S3 SSRF 검사·연결 시험 / 파드 전달 주소(S3·공개 주소 서명 `GET /api/runpod/fetch/<token>`·없음) / 실습 환경 pyproject·uv.lock(올린 것 검사·프리셋으로 만든 최소 pyproject) |
-| `src/lib/runpod.ts` · `src/lib/course/runpod-view.ts` · `src/lib/course/actions/runpod.ts` | 이미지 2종·기본값·범위(서버·화면 공용) / 화면 설정 초안 ↔ 저장 본문·문구 / 스토어 RunPod 동작(설정·실습 칸·자리 대시보드) |
+| `src/lib/runpod.ts` · `src/lib/course/runpod-view.ts` · `src/lib/course/actions/runpod.ts` | 이미지 2종·기본값·범위(서버·화면 공용) / 화면 설정 초안 ↔ 저장 본문·문구 / 스토어 RunPod 동작(설정·실습 칸·강의실 화면) |
 | `src/lib/time.ts` | KST 파싱·표시(서버·브라우저 시간대와 무관) |
 | `src/app/api/**` | 얇은 HTTP 계층 |
 | `src/components/**` | 원본 디자인 이식 화면 |

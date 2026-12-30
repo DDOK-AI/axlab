@@ -36,7 +36,7 @@ uvx --python ">=3.11.5,<3.15" "axlp[client]==<서버버전>" join http://<강사
   새 버전을 올리면 다시 받습니다(같은 버전은 다시 풀지 않습니다 — `.axlp/materials.json`).
 - 실습 패키지 — 강사가 고른 묶음(+ 직접 추가)을 **과정별 가상 환경** `~/axlp/<과정>/.venv` 에 uv 로 설치합니다(같은 PC·같은 과정이면
   함께 씀, Python 은 client 와 같은 판). 설치는 뒤에서 돌고 IDE 는 바로 열립니다. 같은 목록이면 다시 설치하지 않습니다(`.venv/.axlp-req`),
-  설치 기록은 `~/axlp/<과정>/.venv-install.log`. 상태(설치 중·준비됨·실패 + 한 줄)는 강사의 자리 대시보드에 보입니다.
+  설치 기록은 `~/axlp/<과정>/.venv-install.log`. 상태(설치 중·준비됨·실패 + 한 줄)는 강사의 강의실 화면에 보입니다.
   - Jupyter: 커널 '과정 환경'(`axlp-course`)이 기본 커널입니다. 처음 설치가 끝나기 전·실패했을 때는 같은 이름의 커널이 기본 Python 으로 뜨고,
     설치가 끝난 뒤 커널을 다시 시작하면 과정 환경이 됩니다. 목록이 바뀌어 다시 설치하는 동안·실패한 뒤에도 이미 있던 과정 환경을 그대로 씁니다.
   - VS Code·code-server: 설치가 끝나면 사람 폴더 `.vscode/settings.json` 의 `python.defaultInterpreterPath` 를 그 venv 로 맞춥니다(다른 설정은 그대로,

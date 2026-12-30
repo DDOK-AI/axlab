@@ -143,7 +143,7 @@ export function attachSocket(httpServer: HttpServer, opts: AttachOptions = {}): 
       return { courseId, labBackend: labBackendOf(courseId) };
     });
 
-    // 자리 대시보드: 권한은 HTTP(GET /api/courses/<id>/seats)와 같은 함수(requireSeatsViewer)
+    // 강의실 화면: 권한은 HTTP(GET /api/courses/<id>/seats)와 같은 함수(requireSeatsViewer)
     on('seats:watch', async (b) => {
       const courseId = requireSeatsViewer(b.courseId, userId);
       await socket.join(seatsRoom(courseId));

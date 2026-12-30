@@ -9,7 +9,7 @@ import { getTunnelHub, type TunnelHub } from './tunnel/hub';
 import { isCourseStaff } from './seat-access';
 import { log } from './log';
 
-// 강사 자리 대시보드·학습 화면 실습 칸의 서버 쪽.
+// 강사 강의실 화면·학습 화면 실습 칸의 서버 쪽.
 // - 누가 자리 목록을 보는가: 그 과정의 instructor·assistant(canOpenLab 의 'staff' 와 같은 규칙). HTTP(GET /api/courses/<id>/seats)·
 //   소켓(seats:watch → seats:<courseId> 방)·SSR 이 모두 canViewSeats 하나로 정한다. 학습자는 403, 방에 들어가지 못해 seats:update 를 받지 않는다.
 // - 자원 보고(stats)는 터널 허브가 메모리로만 넘긴다 — 여기서 알려진 숫자 필드만 걸러 자리마다 마지막 값 하나를 둔다(globalThis: Next 번들과 server.ts 가 같은 값).

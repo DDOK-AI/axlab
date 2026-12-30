@@ -19,7 +19,7 @@ import { CLOSE, type Seat } from './tunnel/protocol';
 //   페어링 안 된 자리 총수가 한도에 닿으면 거부하지 않고 가장 오래된 것을 지운다(등록을 쏟아부어 교육장 등록을 막지 못하게).
 // - 토큰(32B 랜덤)·페어 코드는 SHA-256 해시만 저장한다(엔트로피가 높아 느린 해시가 필요 없다). 해시로 찾은 뒤 상수 시간 비교.
 // - 페어 코드: 헷갈리는 글자 없는 8자, 한 번 쓰면 끝, 10분. 틀린 코드는 사용자마다(주) + IP 마다(넉넉히 — NAT 교육장) 센다.
-// - 강사·보조강사는 자기 과정에 앉은 자리를 폐기할 수 있다(revokeSeatAsStaff — 자리 대시보드 '자리 폐기'). 교육생은 다시 join·페어링해야 한다.
+// - 강사·보조강사는 자기 과정에 앉은 자리를 폐기할 수 있다(revokeSeatAsStaff — 강의실 화면 '자리 폐기'). 교육생은 다시 join·페어링해야 한다.
 // - 착석이 바뀌면(페어링·로그아웃·과정 제외·자리 폐기) 허브로 client 에 알린다(seat 프레임) — client 가 IDE 를 바꾼다(Task 6).
 
 export const DEVICE_IDES: readonly DeviceIde[] = ['jupyter', 'code-server', 'vscode'];
@@ -385,7 +385,7 @@ export function revokeDevice(deviceId: string, now = Date.now()): void {
 }
 
 /**
- * 강사의 자리 폐기(자리 대시보드): 그 과정의 instructor·assistant 가 그 과정으로 앉은 자리를 폐기한다 — revokeDevice 와 같다
+ * 강사의 자리 폐기(강의실 화면): 그 과정의 instructor·assistant 가 그 과정으로 앉은 자리를 폐기한다 — revokeDevice 와 같다
  * (토큰 무효 → client 터널은 4001 revoked 로 닫히고 다시 붙지 않음, 착석 끝 → seat feed 가 seats:update removed·lab:mine 을 보낸다).
  * 스태프가 아니면 403, 그 과정에 지금 앉은 자리가 아니면(형식 밖·끝난 착석·다른 과정·이미 폐기) 404.
  */

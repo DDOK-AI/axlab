@@ -5,7 +5,7 @@ import { io as ioc, type Socket as ClientSocket } from 'socket.io-client';
 import { withTempDb } from './helpers/db';
 import { fmtSeatEnv, fmtSeatMaterials, fmtSeatPractice, fmtSeatStats } from '@/lib/seats';
 
-// 강사 자리 대시보드·학습 화면 실습 칸의 서버 쪽: seats API(HTTP)·소켓 seats:watch/seats:update·lab:mine, seat feed(델타·묶기).
+// 강사 강의실 화면·학습 화면 실습 칸의 서버 쪽: seats API(HTTP)·소켓 seats:watch/seats:update·lab:mine, seat feed(델타·묶기).
 // 실제 HTTP 서버 + attachSocket + Better Auth 쿠키, 터널 허브는 리스너만 있는 대역.
 let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));

@@ -17,7 +17,7 @@ export function evictFromCourse(courseId: string, userId: string): void {
   if (!io) return;
   const rooms = [
     'course:' + courseId,
-    // 자리 대시보드 방(src/server/seats.ts seatsRoom) — 강사·보조강사였다면 seats:update 를 더 받지 않게
+    // 강의실 화면 방(src/server/seats.ts seatsRoom) — 강사·보조강사였다면 seats:update 를 더 받지 않게
     'seats:' + courseId,
     // 판서 방(src/server/socket.ts slidesRoom) — 공유 판서·진행 중 획·쪽 알림을 더 받지 않게
     'slides:' + courseId,
@@ -76,7 +76,7 @@ export function emitToUser(userId: string, event: string, payload: unknown): voi
   g.__axlpIo?.to('user:' + userId).emit(event, payload);
 }
 
-// 방 하나에 이벤트 하나(예: 자리 대시보드 seats:<courseId> 에 seats:update). 소켓 서버가 없으면 아무것도 안 한다.
+// 방 하나에 이벤트 하나(예: 강의실 화면 seats:<courseId> 에 seats:update). 소켓 서버가 없으면 아무것도 안 한다.
 export function emitToRoom(room: string, event: string, payload: unknown): void {
   g.__axlpIo?.to(room).emit(event, payload);
 }

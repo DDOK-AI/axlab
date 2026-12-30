@@ -151,7 +151,7 @@ export class LabProxy {
     return `http://${host}:${port}`;
   }
 
-  /** 실습 출처가 바뀌었다(LAN: 포트가 열려 받을 수 있게 됨·닫힘·옮김) — 자리 대시보드·실습 칸이 새 출처로 다시 열게(seats feed) */
+  /** 실습 출처가 바뀌었다(LAN: 포트가 열려 받을 수 있게 됨·닫힘·옮김) — 강의실 화면·실습 칸이 새 출처로 다시 열게(seats feed) */
   onOriginChange(cb: (labId: string) => void): () => void {
     this.originListeners.add(cb);
     return () => this.originListeners.delete(cb);

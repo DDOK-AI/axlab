@@ -156,7 +156,7 @@ export default function LabSection() {
                 RunPod 으로 바꾸려면 먼저 {!runpodKey ? <button type="button" className="link-btn" style={{ fontSize: 13 }} onClick={() => patch({ csTab: 'keys' })}>관리 키 탭에서 RunPod 키</button> : null}{!runpodKey && !saved.saved ? '와 ' : ''}{!saved.saved ? '아래 RunPod 실습 설정' : ''}{!saved.saved ? '을' : '를'} 저장해 주세요
               </span>
             )}
-            {runpodOn && <span className="shint" style={{ margin: 0 }}>교육생 PC 로 바꿀 때 켜진 실습 환경이 있으면 함께 끌지 물어요. 남은 실습 환경·볼륨은 자리 탭에서 계속 보고 끌 수 있어요</span>}
+            {runpodOn && <span className="shint" style={{ margin: 0 }}>교육생 PC 로 바꿀 때 켜진 실습 환경이 있으면 함께 끌지 물어요. 남은 실습 환경·볼륨은 강의실 탭에서 계속 보고 끌 수 있어요</span>}
           </div>
         </div>
       </section>
@@ -189,7 +189,7 @@ export default function LabSection() {
           <span className="k">교육생이 직접 열기</span>
           <span className="v" style={{ gap: 8 }}>
             <input type="checkbox" role="switch" className="switch" checked={d.selfStart} disabled={ro} onChange={(e) => setDraft({ selfStart: e.target.checked })} aria-label="교육생이 직접 열기" />
-            <span className="muted" style={{ fontSize: 13 }}>{d.selfStart ? '강사가 실습을 시작하지 않아도 교육생이 언제든 열 수 있어요' : '강사가 자리 탭에서 "실습 시작"을 눌러야 교육생이 열 수 있어요'}</span>
+            <span className="muted" style={{ fontSize: 13 }}>{d.selfStart ? '강사가 실습을 시작하지 않아도 교육생이 언제든 열 수 있어요' : '강사가 강의실 탭에서 "실습 시작"을 눌러야 교육생이 열 수 있어요'}</span>
           </span>
         </label>
         <div className="srow"><span className="k">추정 비용</span><span className="v"><span className="shint" style={{ margin: 0 }}>비용은 파드 시간당 가격 × 켜진 시간으로 추정해요. 실제 청구액은 RunPod 대시보드가 정본이에요</span></span></div>

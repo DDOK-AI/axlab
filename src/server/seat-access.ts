@@ -60,7 +60,7 @@ export function canOpenLab(viewerUserId: string, labId: string): LabAccess | nul
 }
 
 /**
- * 강사의 자리 폐기 권한: viewer 가 그 과정의 instructor·assistant 인가(canOpenLab 'staff'·자리 대시보드 canViewSeats 와 같은 규칙).
+ * 강사의 자리 폐기 권한: viewer 가 그 과정의 instructor·assistant 인가(canOpenLab 'staff'·강의실 화면 canViewSeats 와 같은 규칙).
  * 자리(labId)가 지금 그 과정으로 앉은 자리인지는 seatCourse 로 따로 본다(없으면 404 — 다른 과정 자리를 고를 수 없게).
  */
 export function isCourseStaff(courseId: unknown, viewerUserId: string): boolean {

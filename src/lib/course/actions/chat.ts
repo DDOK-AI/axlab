@@ -87,7 +87,7 @@ export function chatActions(ctx: StoreCtx): ChatActions {
             const cur = get().channel;
             if (cur) void get().loadChannel(cur);
           });
-          // 실습: 끊긴 동안 놓친 착석 변화를 맞추고, 강사·보조강사는 자리 대시보드 방에 들어가 전체 목록을 다시 받는다
+          // 실습: 끊긴 동안 놓친 착석 변화를 맞추고, 강사·보조강사는 강의실 화면 방에 들어가 전체 목록을 다시 받는다
           void sock.client?.send('lab:mine', { courseId: courseId }).then((r) => {
             if (r.ok) get().setMyLab((r.lab as MyLab | null) ?? null);
           });
@@ -95,7 +95,7 @@ export function chatActions(ctx: StoreCtx): ChatActions {
           if (get().props.viewerRole === 'staff') {
             void sock.client?.send('seats:watch', { courseId: courseId }).then((r) => {
               if (r.ok && Array.isArray(r.seats)) get().setSeats(r.seats as SeatDto[]);
-              // RunPod 과정: 끊긴 동안 놓친 파드 변화를 맞춘다(자리 대시보드를 본 적 있을 때)
+              // RunPod 과정: 끊긴 동안 놓친 파드 변화를 맞춘다(강의실 화면을 본 적 있을 때)
               if (get().labBackend === 'runpod' && get().rpPods.status !== 'idle') void get().rpLoadPods();
             });
           }

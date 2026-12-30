@@ -2,7 +2,7 @@
 // - 과정 설정 "실습 환경"(강사 저장 · 보조강사 읽기): GET·PUT …/runpod/settings, 방식 PATCH, GPU·데이터센터 목록, S3 연결 시험,
 //   pyproject 올리기·지우기, 예약 실습 시간 PUT …/runpod/schedule, 교육생 볼륨 지우기, 자료 전달 방식 GET …/runpod/delivery.
 // - 학습 화면 실습 칸(본인): GET …/runpod/me(주소·준비됨 — 비용 없음) → "실습 열기" POST …/open → 켜는 중 → iframe. 소켓 runpod:mine·runpod:started.
-// - 자리 대시보드(강사·보조강사): GET …/runpod/pods(교육생별 상태·GPU·추정 비용·누적/예산) + 소켓 runpod:update·runpod:start_all·runpod:alert,
+// - 강의실 화면(강사·보조강사): GET …/runpod/pods(교육생별 상태·GPU·추정 비용·누적/예산) + 소켓 runpod:update·runpod:start_all·runpod:alert,
 //   실습 시작 · 모두 시작(진행) · 모두 종료 · 한 사람 정지 · 새 탭에서 열기(GET …/runpod/seat/<userId>, 감사 lab.staff_open).
 import { api } from '@/lib/api';
 import { labBackendFor } from '@/lib/lab';
@@ -151,7 +151,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
         if (!r) return;
         get().applyLabBackend({ courseId: opts.courseId || '', labBackend: r });
         if (!stopAll) return void get().showToast('실습 방식을 ' + (r === 'runpod' ? 'RunPod 으로' : '교육생 PC 로') + ' 바꿨어요');
-        const s = await call('남은 RunPod 실습 환경을 끄지 못했어요. 자리 탭에서 "모두 정지"를 눌러 주세요')<{ stopped?: number; pending?: number }, { stopped: number; pending: number }>('POST', rpUrl + '/stop-all', undefined, (d) => (typeof d.stopped === 'number' ? { stopped: d.stopped, pending: d.pending ?? 0 } : null));
+        const s = await call('남은 RunPod 실습 환경을 끄지 못했어요. 강의실 탭에서 "모두 정지"를 눌러 주세요')<{ stopped?: number; pending?: number }, { stopped: number; pending: number }>('POST', rpUrl + '/stop-all', undefined, (d) => (typeof d.stopped === 'number' ? { stopped: d.stopped, pending: d.pending ?? 0 } : null));
         if (s) get().showToast('실습 방식을 교육생 PC 로 바꾸고 RunPod 실습 환경 ' + s.stopped + '개를 껐어요' + (s.pending ? ' · ' + s.pending + '개는 RunPod 확인을 기다리며 다시 시도해요' : ''));
         void get().rpLoadPods();
       };
@@ -161,7 +161,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
         if (n) {
           get().askThen({
             title: '교육생 PC 로 바꿀까요?',
-            text: '켜진 RunPod 실습 환경 ' + n + '개가 있어요. 바꾸면서 모두 꺼요 — 작업 보존이 없는 과정은 만든 파일이 사라져요. 볼륨은 그대로 남아 자리 탭 "실습 볼륨"에서 지울 수 있어요.',
+            text: '켜진 RunPod 실습 환경 ' + n + '개가 있어요. 바꾸면서 모두 꺼요 — 작업 보존이 없는 과정은 만든 파일이 사라져요. 볼륨은 그대로 남아 강의실 탭 "실습 볼륨"에서 지울 수 있어요.',
             okLabel: '바꾸고 모두 정지',
             danger: true,
             run: () => void apply(true),
@@ -308,7 +308,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
       });
     },
 
-    // ── 자리 대시보드 ──
+    // ── 강의실 화면 ──
     rpLoadPods: async () => {
       if (get().rpPods.status === 'idle') set({ rpPods: { ...get().rpPods, status: 'loading' } });
       const r = await api<RpCoursePodsDto>('GET', rpUrl + '/pods');

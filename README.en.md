@@ -13,9 +13,28 @@ AXLP (AX Learning Platform) is a real-time lecture and hands-on lab platform for
 
 ![Instructor lecture screen: annotating a slide while sharing the page with students](docs/images/lecture.png)
 
-Student screen, with the slides following the instructor on the left and Jupyter on the student's own PC on the right:
+The classroom view places student desks in front of the instructor's, so you can see who is connected and who dropped off:
 
-![Student learning screen](docs/images/learn.png)
+![Classroom view with twelve student desks, one of them disconnected](docs/images/seats.png)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/learn.png" alt="Slides with the instructor ink on the left, Jupyter on the student PC on the right"></td>
+<td width="50%"><img src="docs/images/seat-view.png" alt="A student Jupyter opened from the classroom view"></td>
+</tr>
+<tr>
+<td align="center"><b>Student screen</b><br>Slides that follow the instructor, next to Jupyter on the student's own PC</td>
+<td align="center"><b>Helping a student</b><br>Click a monitor in the classroom to open that student's lab</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/quiz.png" alt="Quiz submission table"></td>
+<td width="50%"><img src="docs/images/prep.png" alt="Course settings with slides, packages and materials"></td>
+</tr>
+<tr>
+<td align="center"><b>Quizzes</b><br>Who submitted, and how they scored</td>
+<td align="center"><b>Course setup</b><br>Slides, packages and practice materials in one place</td>
+</tr>
+</table>
 
 ## Quick start — instructor PC
 
@@ -60,7 +79,7 @@ v1 focuses on three things — **slides + live annotation**, **hands-on labs** a
 
 **Hands-on labs**
 - **Lab pane** — the student's own IDE (Jupyter by default, VS Code or code-server optional) embedded in the lecture page. The student PC makes one outbound connection and opens no inbound ports.
-- **Seats view** — connection status, resource usage and package-install status per student PC; the instructor can open a student's lab environment or revoke a seat.
+- **Classroom view** — student desks laid out in front of the instructor's, in a fixed order, with connection status, resource usage and package-install status; the instructor can open a student's lab environment or revoke a seat.
 - **RunPod labs (optional)** — instead of student PCs, open a cloud Jupyter or VS Code (GPU optional) per student on the instructor's RunPod account and show it in the lab pane. Work persistence (S3, network volume or none), cost safeguards and scheduled starts are set per course. See [RunPod labs](#runpod-labs).
 - **Lab setup** — practice materials the instructor uploads (files/zip) are extracted into each seated student's work folder (**missing files only**, never overwriting the student's edits); course environment variables go to the work folder's `.env`; practice packages (presets + extra requirement lines) are installed into a per-course venv and wired to the Jupyter kernel and VS Code. With an OpenRouter management key the course issues each student a spending-limited key into `.env`.
 

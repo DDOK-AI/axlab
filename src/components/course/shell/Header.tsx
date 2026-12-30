@@ -5,7 +5,7 @@ import type { Tab } from '@/lib/tabs';
 import { selectModeEff, selectTabEff, type LearnMode } from '@/lib/course/store';
 import { useCourse, useCourseStore } from '@/lib/course/CourseStoreContext';
 
-const TITLES: Record<Tab, string> = { learn: '학습', quiz: '평가', files: '자료', chat: '소통', seats: '자리', settings: '과정 설정' };
+const TITLES: Record<Tab, string> = { learn: '학습', quiz: '평가', files: '자료', chat: '소통', seats: '강의실', settings: '과정 설정' };
 
 export default function Header() {
   const store = useCourseStore();

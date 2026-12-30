@@ -5,6 +5,7 @@ import "@/styles/login-extra.css";
 import "@/styles/screens/courses.css";
 import "@/styles/screens/main.css";
 import "@/styles/ink.css";
+import "@/styles/classroom.css";
 import { PLATFORM_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {

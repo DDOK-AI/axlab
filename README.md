@@ -7,7 +7,7 @@
 
 [English](README.en.md) · [가이드](docs/wiki/Home.md) · [릴리스](https://github.com/DDOK-AI/axlp/releases) · [변경 기록](CHANGELOG.md) · [기여](CONTRIBUTING.md) · [보안](SECURITY.md)
 
-교안에 판서하면 수강생 화면에 바로 보이고, 수강생의 Jupyter·VS Code가 강의 화면 안에 실습 칸으로 들어옵니다. 강사는 자리 화면에서 모두의 실습 상태를 보고, 막힌 사람의 실습 환경을 바로 열어 도와줍니다. 클라우드 계정 없이 시작할 수 있고, 데이터는 강사 PC의 폴더 하나에 남습니다.
+교안에 판서하면 수강생 화면에 바로 보이고, 수강생의 Jupyter·VS Code가 강의 화면 안에 실습 칸으로 들어옵니다. 강사는 강의실 화면에서 모두의 실습 상태를 보고, 막힌 사람의 실습 환경을 바로 열어 도와줍니다. 클라우드 계정 없이 시작할 수 있고, 데이터는 강사 PC의 폴더 하나에 남습니다.
 
 ![강사 강의 화면 — 교안 위에 판서하고 수강생에게 쪽을 공유하는 중](docs/images/lecture.png)
 
@@ -61,21 +61,35 @@ irm http://<강사 PC 주소>:3000/join.ps1 | iex           # Windows PowerShell
 |---|---|
 | **교안과 판서** | PDF·HTML 교안 위에 펜, 형광펜, 도형, 텍스트로 판서합니다. 그리는 도중의 획까지 실시간으로 보입니다. 수강생은 자기만 보는 필기를 남기고, 판서를 순서대로 다시 볼 수 있습니다 |
 | **실습 칸** | 수강생 PC의 Jupyter나 VS Code를 강의 화면 안에 엽니다. 수강생 PC에 포트를 열지 않습니다 |
-| **자리 화면** | 연결 상태, 자원 사용량, 패키지 설치 상태를 한눈에 보고 수강생의 실습 환경을 열어 도와줍니다. 누가 열었는지 수강생도 볼 수 있습니다 |
+| **강의실 화면** | 교탁 앞 책상 배치로 연결 상태, 자원 사용량, 패키지 설치 상태를 보고 수강생의 실습 환경을 열어 도와줍니다. 누가 열었는지 수강생도 볼 수 있습니다 |
 | **실습 준비물** | 실습 자료, 패키지, 환경 변수를 모든 수강생 PC에 한 번에 나눠 줍니다. 사람마다 한도가 있는 OpenRouter 키도 발급합니다 |
 | **RunPod 실습(선택)** | 수강생 PC 대신 클라우드 GPU에서 실습합니다. 유휴 자동 정지와 과정 예산으로 비용을 지킵니다 |
 | **퀴즈** | 객관식·단답형, 서버 채점, 임시 저장, 마감 때 자동 제출, 응시 현황 |
 | **자료와 소통** | 자료실과 과제 제출, 채널, 1:1 메시지, 스레드 |
 | **입장과 기록** | PIN·명단(CSV)·외부 로그인(OIDC), 보조강사 권한, 감사 기록 |
 
+## 화면 둘러보기
+
+강의실 화면에는 교탁 앞에 수강생 책상이 놓입니다. 누가 접속했고 누가 끊겼는지, 누구의 패키지 설치가 실패했는지 책상에서 바로 보입니다.
+
+![강의실 화면: 교탁 앞에 수강생 12명의 책상이 놓이고 한 명은 연결이 끊긴 모습](docs/images/seats.png)
+
 <table>
 <tr>
-<td width="50%"><img src="docs/images/learn.png" alt="수강생 학습 화면 — 왼쪽은 교안, 오른쪽은 내 PC의 Jupyter"></td>
-<td width="50%"><img src="docs/images/seats.png" alt="강사의 자리 화면"></td>
+<td width="50%"><img src="docs/images/learn.png" alt="왼쪽은 강사 판서가 보이는 교안, 오른쪽은 수강생 PC의 Jupyter"></td>
+<td width="50%"><img src="docs/images/seat-view.png" alt="강의실 화면에서 수강생의 Jupyter를 연 모습"></td>
 </tr>
 <tr>
-<td align="center">수강생 화면: 강사를 따라가는 교안과 내 PC의 Jupyter</td>
-<td align="center">강사의 자리 화면</td>
+<td align="center"><b>수강생 화면</b><br>강사를 따라가는 교안과 내 PC의 Jupyter</td>
+<td align="center"><b>실습 도와주기</b><br>강의실에서 모니터를 누르면 그 수강생의 실습 환경이 열립니다</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/quiz.png" alt="퀴즈 응시 현황 표"></td>
+<td width="50%"><img src="docs/images/prep.png" alt="과정 설정의 교안, 패키지, 실습 자료"></td>
+</tr>
+<tr>
+<td align="center"><b>퀴즈</b><br>누가 냈고 몇 점인지 바로 확인</td>
+<td align="center"><b>수업 준비</b><br>교안, 패키지, 실습 자료를 한 곳에서 등록</td>
 </tr>
 </table>
 

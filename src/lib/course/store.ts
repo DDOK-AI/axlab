@@ -102,7 +102,7 @@ export interface CreateCourseStoreOpts extends CourseProps {
   labBackend?: LabBackend;
   /** 내 착석(이 과정) — 없으면 실습 칸에 client 실행 안내 */
   myLab?: MyLab | null;
-  /** 강사 자리 대시보드 첫 값(강사·보조강사에게만) */
+  /** 강사 강의실 화면 첫 값(강사·보조강사에게만) */
   seats?: SeatDto[];
   /** 과정 환경 변수 이름·값 있음(강사에게만 — 값은 "값 보기"로 따로 받는다) */
   env?: EnvItemDto[];
@@ -260,7 +260,7 @@ export interface CourseState {
   xl: XlState;
   toast: string;
 
-  // ---- 실습(실습 칸·자리 대시보드) ----
+  // ---- 실습(실습 칸·강의실 화면) ----
   /** 과정 설정에서 방식을 바꾸거나 RunPod 실습 시작 알림이 오면 바뀐다 */
   labBackend: LabBackend;
   labMine: MyLab | null;
@@ -271,7 +271,7 @@ export interface CourseState {
   labFrame: number;
   /** 지금 내 실습을 보고 있는 강사·보조강사 이름 */
   labObservers: string[];
-  /** 자리 대시보드(강사·보조강사) */
+  /** 강의실 화면(강사·보조강사) */
   seats: SeatDto[];
   /** '보기' 모달 */
   /** url null = 자리가 끊겨 오프라인 표시(다시 붙으면 새 티켓) */
@@ -290,7 +290,7 @@ export interface CourseState {
   rpSchedule: { rows: RpScheduleRow[]; err: string; saving: boolean; dirty: boolean };
   /** 학습 화면 실습 칸 — 내 파드 */
   rpMine: RpMineState;
-  /** 자리 대시보드(강사·보조강사) */
+  /** 강의실 화면(강사·보조강사) */
   rpPods: { status: LoadStatus; data: RpCoursePodsDto | null; busy: boolean };
 
   // ---- 감사 기록 ----
@@ -506,7 +506,7 @@ export interface CourseActions {
   rpOpen(): Promise<void>;
   /** 내 실습 환경 끄기(확인 뒤) */
   rpStopMine(): void;
-  /** 자리 대시보드 */
+  /** 강의실 화면 */
   rpLoadPods(): Promise<void>;
   rpStartLab(): Promise<void>;
   rpStartAll(): void;

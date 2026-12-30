@@ -36,7 +36,7 @@ export const SEAT_PRACTICE_STATES: readonly SeatPracticeState[] = ['installing',
 /** 실패 한 줄의 최대 길이(client practice_env.ERROR_MAX 와 같음) */
 export const SEAT_PRACTICE_ERROR_MAX = 200;
 
-/** 강사 자리 대시보드의 자리 하나(그 과정에 지금 앉은 자리) */
+/** 강사 강의실 화면의 자리 하나(그 과정에 지금 앉은 자리) */
 export interface SeatDto {
   labId: string;
   name: string;
@@ -109,6 +109,32 @@ export function fmtSeatStats(s: SeatStats | null): string {
   else if (free) parts.push(`디스크 ${free}`);
   if (s.gpu?.length) parts.push('GPU ' + s.gpu.map((g) => g.util + '%').join(' / '));
   return parts.length ? parts.join(' · ') : '자원 보고 없음';
+}
+
+// 책상의 부하 한 줄: 'CPU 12% · 메모리 48%'(디스크·남은 용량은 '자세히' 의 fmtSeatStats)
+export function fmtSeatLoad(s: SeatStats | null): string {
+  const parts: string[] = [];
+  if (s?.cpu !== undefined) parts.push(`CPU ${s.cpu}%`);
+  if (s?.memPct !== undefined) parts.push(`메모리 ${s.memPct}%`);
+  return parts.length ? parts.join(' · ') : '자원 보고 없음';
+}
+
+/** 강의실 책상 배치: 자리 이름 순서(숫자는 크기로 — 2번 다음이 10번)로 고정하고 둘씩 붙인다 */
+export function classroomRows(seats: readonly SeatDto[]): SeatDto[][] {
+  const sorted = [...seats].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }) || (a.labId < b.labId ? -1 : 1));
+  const out: SeatDto[][] = [];
+  for (let i = 0; i < sorted.length; i += 2) out.push(sorted.slice(i, i + 2));
+  return out;
+}
+
+/** 강의실 머리 한 줄: '10명 접속 · 1명 끊김 · 패키지 문제 1명'(0 인 것은 뺀다, 접속은 늘) */
+export function classroomSummary(seats: readonly SeatDto[]): string {
+  const online = seats.filter((x) => x.online).length;
+  const bad = seats.filter((x) => fmtSeatPractice(x.stats)?.failed).length;
+  const parts = [`${online}명 접속`];
+  if (seats.length > online) parts.push(`${seats.length - online}명 끊김`);
+  if (bad) parts.push(`패키지 문제 ${bad}명`);
+  return parts.join(' · ');
 }
 
 // 자리 카드의 실습 패키지 한 줄 — 실패면 client 가 보낸 한 줄(없으면 기본 문구). 보고가 없으면 null(줄을 그리지 않음)
