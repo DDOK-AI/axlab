@@ -27,7 +27,7 @@
 - README 를 다시 쓰고 실제 화면 그림을 넣었다. 강사·수강생·운영자·개발자 가이드를 `docs/wiki/` 에 두고 GitHub 위키로 게시한다(`scripts/build-wiki.mjs`).
 
 #### Security
-- 알려진 취약점이 있는 의존성을 올렸다: next 16.4.2→16.4.6, better-auth 1.7.14→1.7.30, ws 8.22.0→8.23.2, engine.io 6.6.11→6.6.13, semver 7.8.6·6.3.2, vite 8.3.8, tornado 6.6.2, soupsieve 4.1.5. 모두 올라온 지 14일이 지난 버전이고, better-auth 의 14일 예외는 없앴다.
+- 알려진 취약점이 있는 의존성을 올렸다: next 16.4.2→16.4.6, better-auth 1.7.14→1.7.30, ws 8.22.0→8.23.2, engine.io 6.6.11→6.6.13, semver 7.8.6·6.3.2, vite 8.3.8, tornado 6.6.2, soupsieve 4.1.5, 개발 도구가 쓰는 cross-spawn 7.0.6→7.1.2. 모두 올라온 지 14일이 지난 버전이고, better-auth 의 14일 예외는 없앴다.
   - better-auth 1.7.30 에 맞춰 외부 로그인 공급자 재시도(시작 때 discovery 가 늦은 경우)를 고치고 시험을 더했다.
 
 #### Removed
