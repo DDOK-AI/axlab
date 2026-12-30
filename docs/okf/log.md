@@ -1,5 +1,8 @@
 # Log
 
+## 2026-12-31
+- **Update**: operations·known-limits·README·README.en·위키·CHANGELOG — `axlp-server` 1.0.0 에 macOS arm64·x64, Linux x64·arm64 wheel 추가 게시, 시험 스크립트 `scripts/ci/platform.sh`
+
 ## 2026-12-30
 - **Update**: operations(시험·릴리스 게시)·engineering-practices·known-limits·overview·decisions — GitHub Actions 제거, 사내 장비에서 시험·게시, Python 최소 3.11.5
 - **Update**: 제품 이름 AXLAB → AXLP(AX Learning Platform) — 코드·패키지·환경 변수·설정 파일·문서 전부. 이 로그와 decisions·설계 기록의 옛 이름은 당시 기록이라 그대로 둠

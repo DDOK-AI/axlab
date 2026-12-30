@@ -24,12 +24,17 @@ Student screen, with the slides following the instructor on the left and Jupyter
 uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 ```
 
+```bash
+# macOS / Linux without uv
+curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
+```
+
 ```powershell
 # Windows (PowerShell) without uv — the installer does not update this window's PATH, so uvx is called by full path
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
 ```
 
-> The one-line server install currently works on **Windows x64** only. On macOS and Linux, run the server with [Docker](#docker) or [from source](CONTRIBUTING.md) until those packages are added. Student PCs can run Windows, macOS or Linux.
+> The one-line server install works on **Windows x64**, **macOS 13+ (Apple Silicon and Intel)** and **Linux (glibc, x64 and arm64)**. Elsewhere, such as Alpine, run the server with [Docker](#docker) or [from source](CONTRIBUTING.md).
 
 The banner shows the LAN address, a first-setup code and the one-line command for students. Use `server --port <n>` / `--data-dir <dir>` to change the port or data folder. Stop with Ctrl+C.
 
@@ -75,7 +80,7 @@ Out of scope for v1: AI tutor, assessment leaderboard.
 
 | | |
 |---|---|
-| Instructor PC (server) | Windows 10+ (x64). macOS 13+ and Linux (glibc) packages are coming |
+| Instructor PC (server) | Windows 10+ (x64), macOS 13+ (Apple Silicon and Intel), Linux (glibc, x64 and arm64) |
 | Student PC (lab client) | Any Windows/macOS/Linux machine that runs Python 3.11.5–3.14 — the one-line command installs [uv](https://docs.astral.sh/uv/) and Python as needed |
 | Browser | Recent Chrome, Edge or Safari (Chrome 125+, Safari 18+) |
 | Network | Instructor and students on the same LAN/Wi-Fi. Server port 3000, lab ports 3100–3999 (one per seat) |

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 강사 PC용 설치 패키지(`axlp-server` 1.0.0)에 macOS arm64·x64, Linux glibc x64·arm64 를 더했다(2026-12-31). 태그 `v1.0.0` 그대로 빌드했고 코드는 바뀌지 않았다.
+- Mac 전용 시험 스크립트 `scripts/ci/mac-arm64.sh` 를 `scripts/ci/platform.sh` 로 바꾸고 Intel Mac(Rosetta)·Linux x64·arm64 에서도 돌게 했다.
+
 ## [1.0.0] - 2026-12-30
 
 > 첫 공개 릴리스. 게시한 적 없는 0.2.0 개발분을 포함한다. 강사 PC용 설치 패키지는 Windows x64 부터 올리고 macOS·Linux 는 같은 번호로 뒤에 더한다. 서버·Python client·서버 번들·npm 안내 패키지는 같은 번호.
