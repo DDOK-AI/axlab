@@ -12,7 +12,7 @@ import {
 import { ENV_RESERVED_NOTE } from '@/lib/course/env';
 
 // RunPod 화면(Task 5): 스토어 동작·상태 전이(설정 저장 왕복·학습 화면 열기·강의실 화면 소켓), 보존 방식별 필수 칸 안내,
-// 학습자 화면에 비밀·비용 없음, 환경 변수 예약 이름 행(안내 + 그대로 두기로 돌려보냄).
+// 수강생 화면에 비밀·비용 없음, 환경 변수 예약 이름 행(안내 + 그대로 두기로 돌려보냄).
 
 type Call = { method: string; url: string; body: unknown };
 let calls: Call[];
@@ -51,7 +51,7 @@ const toasts = (store: CourseStoreApi) => {
 const flush = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); };
 
 describe('설정 초안·필수 칸 안내', () => {
-  test('보존 방식별 필수 칸: S3 는 주소·버킷·접근 키·비밀 키(저장된 비밀 키가 있으면 비워도 됨), 볼륨은 데이터센터, 보존 없음은 없음', () => {
+  test('보존 방식별 필수 칸: S3는 주소·버킷·접근 키·비밀 키(저장된 비밀 키가 있으면 비워도 됨), 볼륨은 데이터센터, 보존 없음은 없음', () => {
     const d = rpDraftOf(SETTINGS);
     expect(rpDraftProblems(d, SETTINGS)).toEqual({});
     const s3 = { ...d, persistence: 's3' as const };
@@ -67,7 +67,7 @@ describe('설정 초안·필수 칸 안내', () => {
     expect(rpDraftProblems({ ...vol, volume: { dataCenterId: 'EU-RO-1', sizeGb: '0' } }, SETTINGS)).toEqual({ volumeSize: '볼륨 크기는 10~500GB 사이로 적어 주세요' });
   });
 
-  test('GPU 이미지는 GPU 하나 이상·디스크 기본 40, CPU 로 돌아가면 20·커뮤니티 꺼짐 / 커뮤니티 끄는 까닭 / 우선순위 옮기기', () => {
+  test('GPU 이미지는 GPU 하나 이상·디스크 기본 40, CPU로 돌아가면 20·커뮤니티 꺼짐 / 커뮤니티 끄는 까닭 / 우선순위 옮기기', () => {
     const g = rpWithImage(rpDraftOf(SETTINGS), GPU);
     expect(g.diskGb).toBe('40');
     expect(rpDraftProblems(g, SETTINGS).gpuTypes).toBe('GPU 이미지는 GPU 종류를 하나 이상 골라 주세요');
@@ -127,9 +127,9 @@ describe('과정 설정 스토어', () => {
     expect(store.getState().rp.saved?.persistence).toBe('none');
   });
 
-  test('실습 방식 바꾸기 → labBackend 가 바뀐다 · 준비 안 됐으면 서버 문구 토스트', async () => {
+  test('실습 방식 바꾸기 → labBackend가 바뀐다 · 준비 안 됐으면 서버 문구 토스트', async () => {
     reply = (_m, _u, body) => ((body as { labBackend: string }).labBackend === 'runpod'
-      ? Response.json({ error: 'RunPod 으로 바꾸려면 먼저 RunPod 관리 키와 RunPod 실습 설정을 저장해 주세요' }, { status: 400 })
+      ? Response.json({ error: 'RunPod으로 바꾸려면 먼저 RunPod 관리 키와 RunPod 실습 설정을 저장해 주세요' }, { status: 400 })
       : Response.json({ labBackend: 'client' }));
     const store = make('staff', { labBackend: 'runpod' });
     const t = toasts(store);
@@ -137,7 +137,7 @@ describe('과정 설정 스토어', () => {
     expect(store.getState().labBackend).toBe('client');
     await store.getState().rpSetBackend('runpod');
     expect(store.getState().labBackend).toBe('client');
-    expect(t.at(-1)).toBe('RunPod 으로 바꾸려면 먼저 RunPod 관리 키와 RunPod 실습 설정을 저장해 주세요');
+    expect(t.at(-1)).toBe('RunPod으로 바꾸려면 먼저 RunPod 관리 키와 RunPod 실습 설정을 저장해 주세요');
   });
 
   test('예약 저장: 서버 검증 문구를 예약 칸에 그대로', async () => {
@@ -174,7 +174,7 @@ describe('학습 화면 실습 칸', () => {
     expect(calls.some((c) => c.method === 'POST' && c.url === '/api/courses/c1/runpod/open')).toBe(true);
     expect(store.getState().rpMine.materialsUploading).toBe(true);
     expect(pane()).toContain('실습 환경을 만드는 중이에요');
-    expect(pane()).toContain('자료를 올리는 중이에요 — 잠시 뒤 다시 열면 받아요');
+    expect(pane()).toContain('자료를 올리는 중이에요. 잠시 후 다시 열면 받아요');
     mine = { ...mine, pod: pod({ ready: false }) };
     await store.getState().rpLoadMine();
     expect(pane()).toContain('실습 환경을 켜는 중이에요');
@@ -184,7 +184,7 @@ describe('학습 화면 실습 칸', () => {
     const html = pane();
     expect(/<iframe[^>]*src="https:\/\/p1-8888.proxy.runpod.net"/.test(html)).toBe(true);
     expect(html).toContain('sandbox="allow-scripts allow-same-origin');
-    // 학습자 화면에 비용·비밀 없음
+    // 수강생 화면에 비용·비밀 없음
     expect(html).not.toMatch(/\$\d|costPerHr|비용|token=|PASSWORD/);
     store.getState().applyRunpodMine({ courseId: 'c1', pod: null });
     expect(pane()).toContain('실습이 꺼졌어요');
@@ -202,7 +202,7 @@ describe('학습 화면 실습 칸', () => {
     expect(html).not.toContain(RP_NO_PERSISTENCE_WARN);
   });
 
-  test('소켓 runpod:mine 은 같은 파드면 준비됨을 지키고, 다른 과정 알림은 버린다', async () => {
+  test('소켓 runpod:mine은 같은 파드면 준비됨을 지키고, 다른 과정 알림은 버린다', async () => {
     reply = () => Response.json({ pod: pod(), canOpen: true, persistence: 's3' });
     const store = make('student');
     await store.getState().rpLoadMine();
@@ -268,7 +268,7 @@ describe('환경 변수 예약 이름 행', () => {
 describe('리뷰 Task 5 1차', () => {
   const pod = (p: Record<string, unknown> = {}) => ({ id: 'r1', status: 'running' as const, url: 'https://p1-8888.proxy.runpod.net', image: CPU, gpuType: null, cloudType: 'SECURE' as const, startedAt: 1, ready: true, attempt: 0, ...p });
 
-  test('실습 방식 알림(course:lab_backend): client → runpod 는 RunPod 칸으로 바꾸고 내 상태를 받는다, 다른 과정 알림은 버린다', async () => {
+  test('실습 방식 알림(course:lab_backend): client → runpod는 RunPod 칸으로 바꾸고 내 상태를 받는다, 다른 과정 알림은 버린다', async () => {
     reply = (_m, url) => (url.endsWith('/me') ? Response.json({ pod: null, canOpen: true, persistence: 's3', now: Date.now() }) : Response.json({}, { status: 404 }));
     const store = make('student', { labBackend: 'client' });
     store.getState().applyLabBackend({ courseId: 'other', labBackend: 'runpod' });
@@ -324,7 +324,7 @@ describe('리뷰 Task 5 1차', () => {
     mine = { pod: null, canOpen: true, persistence: 'none', notice: 'not_ready', now: t };
     await store.getState().rpLoadMine();
     const h2 = render(store, createElement(IdePane, { style: {} }));
-    expect(h2).toContain('실습 환경이 준비되지 않았어요 — 다시 열어 주세요');
+    expect(h2).toContain('실습 환경이 준비되지 않았어요. 다시 열어 주세요');
     expect(h2).toContain('다시 열기');
     // 서버 시계가 브라우저보다 10분 앞이면 그만큼 더한다
     mine = { pod: pod({ ready: false }), canOpen: true, persistence: 'none', now: t + 600_000 };
@@ -339,7 +339,7 @@ describe('최종 리뷰 — 남은 RunPod 자원이 늘 보이고 끌 수 있게
   const vol = (userId: string, member: boolean, inUse = false) => ({ userId, userName: '학생' + userId, member, dataCenterId: 'EU-RO-1', sizeGb: 10, createdAt: 1_790_000_000_000, inUse });
   const podsDto = (extra: Record<string, unknown> = {}) => ({ labBackend: 'client', pods: [], volumes: [], orphanVolumes: [], keyProblem: null, spentUsd: 0, budgetUsd: 50, maxPods: 50, started: false, selfStart: false, startAll: null, ...extra });
 
-  test('교육생 PC 방식: 남은 파드·볼륨이 있을 때만 띠(요약 · 모두 정지 · 실습 볼륨 — 과정에서 빠진 교육생 표시), 키 문제 띠', () => {
+  test('수강생 PC 방식: 남은 파드·볼륨이 있을 때만 띠(요약 · 모두 정지 · 실습 볼륨 — 과정에서 빠진 수강생 표시), 키 문제 띠', () => {
     const store = make('staff', { labBackend: 'client', initialTab: 'seats' });
     store.setState({ rpPods: { status: 'ready', busy: false, data: podsDto() as never } });
     expect(render(store, createElement(SeatsView))).not.toContain('남은 RunPod 자원');
@@ -348,7 +348,7 @@ describe('최종 리뷰 — 남은 RunPod 자원이 늘 보이고 끌 수 있게
     expect(html).toContain('켜진 실습 환경 <!-- -->1<!-- -->개 · 볼륨 <!-- -->2<!-- -->개');
     expect(html).toContain('>모두 정지</button>');
     expect(html).toContain('실습 볼륨');
-    expect(html).toContain('과정에서 빠진 교육생');
+    expect(html).toContain('과정에서 빠진 수강생');
     expect(html).toContain('저장된 RunPod 관리 키를 읽을 수 없어');
     // 볼륨만 남아도 띠(모두 정지 버튼은 없음)
     store.setState({ rpPods: { status: 'ready', busy: false, data: podsDto({ orphanVolumes: [{ volumeId: 'v9', name: 'axlp-x-vol-1', dataCenterId: 'EU-RO-1', sizeGb: 5, courseId: 'c1', courseName: '과정', userId: null, userName: null, firstSeenAt: 1, lastSeenAt: 1 }] }) as never } });
@@ -366,7 +366,7 @@ describe('최종 리뷰 — 남은 RunPod 자원이 늘 보이고 끌 수 있게
     const store = make('staff', { initialTab: 'seats' });
     const t = toasts(store);
     await store.getState().rpLoadPods();
-    expect(render(store, createElement(SeatsView))).toContain('과정에서 빠진 교육생');
+    expect(render(store, createElement(SeatsView))).toContain('과정에서 빠진 수강생');
     store.getState().rpDeleteVolume('a');
     expect(store.getState().ask?.title).toBe('학생a 님의 네트워크 볼륨을 지울까요?');
     store.getState().askOk();
@@ -379,7 +379,7 @@ describe('최종 리뷰 — 남은 RunPod 자원이 늘 보이고 끌 수 있게
     expect(calls.filter((c) => c.method === 'DELETE').at(-1)?.body).toEqual({ volumeId: 'v9' });
   });
 
-  test('교육생 PC 로 바꿀 때 켜진 파드가 있으면 묻는다 — 취소면 바꾸지 않고, 확인이면 바꾸고 모두 정지', async () => {
+  test('수강생 PC로 바꿀 때 켜진 파드가 있으면 묻는다. 취소면 바꾸지 않고, 확인이면 바꾸고 모두 정지', async () => {
     reply = (m, url) => {
       if (url.endsWith('/pods')) return Response.json(podsDto({ labBackend: 'runpod', pods: [sp('1'), sp('2')] }));
       if (m === 'PATCH') return Response.json({ labBackend: 'client' });
@@ -389,7 +389,7 @@ describe('최종 리뷰 — 남은 RunPod 자원이 늘 보이고 끌 수 있게
     const store = make('staff', { labBackend: 'runpod' });
     const t = toasts(store);
     await store.getState().rpSetBackend('client');
-    expect(store.getState().ask?.title).toBe('교육생 PC 로 바꿀까요?');
+    expect(store.getState().ask?.title).toBe('수강생 PC로 바꿀까요?');
     expect(store.getState().ask?.text).toContain('켜진 RunPod 실습 환경 2개');
     store.getState().askCancel();
     await flush();
@@ -400,13 +400,13 @@ describe('최종 리뷰 — 남은 RunPod 자원이 늘 보이고 끌 수 있게
     await flush();
     expect(calls.filter((c) => c.method !== 'GET').map((c) => c.method + ' ' + c.url.replace('/api/courses/c1/runpod', ''))).toEqual(['PATCH /settings', 'POST /stop-all']);
     expect(store.getState().labBackend).toBe('client');
-    expect(t).toContain('실습 방식을 교육생 PC 로 바꾸고 RunPod 실습 환경 2개를 껐어요');
+    expect(t).toContain('실습 방식을 수강생 PC로 바꾸고 RunPod 실습 환경 2개를 껐어요');
   });
 
   test('알림 문구: 키 문제·정지 실패(키 까닭)·남은 볼륨', async () => {
     const { rpAlertText } = await import('@/lib/course/runpod-view');
     expect(rpAlertText({ courseId: 'c1', kind: 'key_problem', problem: 'missing' }, () => '')).toContain('RunPod 관리 키가 없어 켜진 실습 환경을 끌 수 없어요');
-    expect(rpAlertText({ courseId: 'c1', kind: 'stop_failed', userId: 'u1', keyProblem: 'unreadable' }, () => '김')).toBe('김 님의 실습 환경을 끄지 못해 다시 시도하고 있어요 — RunPod 관리 키를 다시 저장해 주세요');
+    expect(rpAlertText({ courseId: 'c1', kind: 'stop_failed', userId: 'u1', keyProblem: 'unreadable' }, () => '김')).toBe('김 님의 실습 환경을 끄지 못해 다시 시도하고 있어요. RunPod 관리 키를 다시 저장해 주세요');
     expect(rpAlertText({ courseId: 'c1', kind: 'volume_orphan', count: 3 }, () => '')).toContain('(3개)');
   });
 });

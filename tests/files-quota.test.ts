@@ -4,7 +4,7 @@ import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import { withTempDb } from './helpers/db';
 import { multipartRequest } from './helpers/upload';
 
-// 저장 공간 한도(src/server/files-quota.ts): 학습자는 과정마다 사람당 합계(AXLP_UPLOAD_QUOTA_MB), 과정은 전체 합계(AXLP_COURSE_QUOTA_MB).
+// 저장 공간 한도(src/server/files-quota.ts): 수강생은 과정마다 사람당 합계(AXLP_UPLOAD_QUOTA_MB), 과정은 전체 합계(AXLP_COURSE_QUOTA_MB).
 // 스태프 업로드는 과정 한도에만 센다. 넘으면 413 'Storage quota exceeded' — 디스크·DB 에 남는 것 없음.
 
 let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
@@ -54,7 +54,7 @@ const diskCount = (cid: string) => {
   return existsSync(d) ? readdirSync(d).length : 0;
 };
 
-test('기본값: 학습자 500MB · 과정 5GB, 환경 변수로 바꾼다(잘못된 값은 기본값)', () => {
+test('기본값: 수강생 500MB · 과정 5GB, 환경 변수로 바꾼다(잘못된 값은 기본값)', () => {
   expect(Q.uploadQuotaMb()).toBe(500);
   expect(Q.courseQuotaMb()).toBe(5120);
   process.env.AXLP_UPLOAD_QUOTA_MB = '50';
@@ -65,7 +65,7 @@ test('기본값: 학습자 500MB · 과정 5GB, 환경 변수로 바꾼다(잘�
   expect([Q.uploadQuotaMb(), Q.courseQuotaMb()]).toEqual([500, 5120]);
 });
 
-test('학습자 사람당 합계를 넘으면 413 Storage quota exceeded — 다른 학습자는 따로 센다', async () => {
+test('수강생 사람당 합계를 넘으면 413 Storage quota exceeded — 다른 수강생은 따로 센다', async () => {
   const cid = setup();
   process.env.AXLP_UPLOAD_QUOTA_MB = String(2 * KB);
   expect((await upload(cid, 's1', 1024)).status).toBe(201);
@@ -74,7 +74,7 @@ test('학습자 사람당 합계를 넘으면 413 Storage quota exceeded — 다
   expect(over).toEqual({ status: 413, body: { error: Q.QUOTA_EXCEEDED } });
   expect(rows(cid)).toHaveLength(2);
   expect(diskCount(cid)).toBe(2);
-  // 다른 학습자는 자기 한도
+  // 다른 수강생은 자기 한도
   expect((await upload(cid, 's2', 1024)).status).toBe(201);
 });
 
@@ -94,13 +94,13 @@ test('파일 하나 상한이 남은 공간보다 작으면 기존 413 File too 
   expect((await upload(cid, 's1', 2048, true)).body).toEqual({ error: 'File too large' });
 });
 
-test('스태프 업로드는 학습자 한도와 무관하게 과정 한도에만 센다', async () => {
+test('스태프 업로드는 수강생 한도와 무관하게 과정 한도에만 센다', async () => {
   const cid = setup();
   process.env.AXLP_UPLOAD_QUOTA_MB = String(KB);
   process.env.AXLP_COURSE_QUOTA_MB = String(4 * KB);
   expect((await upload(cid, 't1', 2048)).status).toBe(201);
   expect((await upload(cid, 'af', 1024)).status).toBe(201);
-  // 과정 남은 공간 1KB: 학습자는 사람 한도(1KB)와 과정 남은 공간 중 작은 쪽
+  // 과정 남은 공간 1KB: 수강생은 사람 한도(1KB)와 과정 남은 공간 중 작은 쪽
   expect((await upload(cid, 's1', 1024)).status).toBe(201);
   // 과정이 꽉 찼다 — 스태프도 413
   expect(await upload(cid, 't1', 1)).toEqual({ status: 413, body: { error: Q.QUOTA_EXCEEDED } });

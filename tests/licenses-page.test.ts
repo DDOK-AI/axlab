@@ -38,7 +38,7 @@ describe('parseNoticesMarkdown', () => {
   });
 });
 
-test('페이지: AXLP 라이선스와 서드파티 고지를 그린다(HTML 은 글자로)', async () => {
+test('페이지: AXLP 라이선스와 서드파티 고지를 그린다(HTML은 글자로)', async () => {
   const Page = (await import('@/app/licenses/page')).default;
   const html = renderToStaticMarkup(await Page());
   expect(html).toContain('오픈소스 라이선스');

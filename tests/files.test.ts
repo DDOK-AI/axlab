@@ -268,7 +268,7 @@ async function preview(cid: string, user: string, fileId: string) {
 }
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(16)]);
 
-test('preview: 이미지·텍스트는 inline + sandbox CSP + nosniff, 저장된 MIME 이 아니라 바이트로 정한다', async () => {
+test('preview: 이미지·텍스트는 inline + sandbox CSP + nosniff, 저장된 MIME이 아니라 바이트로 정한다', async () => {
   const cid = setup();
   const png = (await (await upload(cid, 't1', 'a.png', PNG)).json()).file;
   const txt = (await (await upload(cid, 't1', '메모.txt', '안녕하세요')).json()).file;

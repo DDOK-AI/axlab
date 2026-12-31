@@ -49,7 +49,7 @@ describe('재생 제어', () => {
     expect(c.playing).toBe(true);
   });
 
-  test('끝까지 가면 저절로 멈추고 프레임 예약이 남지 않는다. 끝에서 재생하면 처음부터', () => {
+  test('끝까지 가면 자동으로 멈추고 프레임 예약이 남지 않는다. 끝에서 재생하면 처음부터', () => {
     const f = fake();
     const c = createReplayController(STARTS, f.sched);
     c.play();
@@ -104,7 +104,7 @@ describe('재생 제어', () => {
     expect(f.pending()).toBe(1);
   });
 
-  test('stop(닫기·언마운트·쪽 바뀜): 예약한 프레임을 취소하고 멈춘다 — 이후 프레임은 일어나지 않는다', () => {
+  test('stop(닫기·언마운트·쪽 바뀜): 예약한 프레임을 취소하고 멈춘다. 이후 프레임은 일어나지 않는다', () => {
     const f = fake();
     const c = createReplayController(STARTS, f.sched);
     let frames = 0;

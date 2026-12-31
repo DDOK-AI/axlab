@@ -38,38 +38,38 @@ function fail(index: number, id: unknown, problem: string): never {
 const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 
 function validateEntry(raw: unknown, index: number): ProviderConfig {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail(index, undefined, '항목은 JSON 객체여야 합니다');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail(index, undefined, '항목은 JSON 객체여야 해요');
   const o = raw as Record<string, unknown>;
-  if (!nonEmpty(o.id)) fail(index, undefined, 'id 가 필요합니다');
+  if (!nonEmpty(o.id)) fail(index, undefined, 'id가 필요해요');
   const id = o.id.trim();
-  if (!ID_RE.test(id)) fail(index, id, 'id 는 영문 소문자·숫자·-·_ 로 1~32자여야 합니다');
-  if (RESERVED_IDS.has(id)) fail(index, id, '이미 쓰이는 이름이라 id 로 쓸 수 없습니다');
-  if (!nonEmpty(o.name)) fail(index, id, 'name(버튼에 보일 이름)이 필요합니다');
-  if (o.type !== 'oidc' && o.type !== 'oauth2') fail(index, id, 'type 은 "oidc" 또는 "oauth2" 여야 합니다');
-  if (!nonEmpty(o.clientId)) fail(index, id, 'clientId 가 필요합니다');
-  if (!nonEmpty(o.clientSecret)) fail(index, id, 'clientSecret 이 필요합니다');
+  if (!ID_RE.test(id)) fail(index, id, 'id는 영문 소문자·숫자·-·_ 로 1~32자여야 해요');
+  if (RESERVED_IDS.has(id)) fail(index, id, '이미 쓰이는 이름이라 id로 쓸 수 없어요');
+  if (!nonEmpty(o.name)) fail(index, id, 'name(버튼에 보일 이름)이 필요해요');
+  if (o.type !== 'oidc' && o.type !== 'oauth2') fail(index, id, 'type은 "oidc" 또는 "oauth2"여야 해요');
+  if (!nonEmpty(o.clientId)) fail(index, id, 'clientId가 필요해요');
+  if (!nonEmpty(o.clientSecret)) fail(index, id, 'clientSecret이 필요해요');
   const out: ProviderConfig = { id, name: o.name.trim(), type: o.type, clientId: o.clientId.trim(), clientSecret: o.clientSecret.trim() };
   for (const f of URL_FIELDS) {
     const v = o[f];
     if (v === undefined || v === null || v === '') continue;
-    if (typeof v !== 'string') fail(index, id, `${f} 는 문자열이어야 합니다`);
+    if (typeof v !== 'string') fail(index, id, `${f} 는 문자열이어야 해요`);
     let u: URL;
     try {
       u = new URL(v);
     } catch {
-      fail(index, id, `${f} 가 올바른 URL 이 아닙니다`);
+      fail(index, id, `${f} 가 올바른 URL이 아니에요`);
     }
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') fail(index, id, `${f} 는 http(s) URL 이어야 합니다`);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') fail(index, id, `${f} 는 http(s) URL이어야 해요`);
     out[f] = v.trim();
   }
   if (o.scopes !== undefined) {
-    if (!Array.isArray(o.scopes) || !o.scopes.every(nonEmpty)) fail(index, id, 'scopes 는 문자열 배열이어야 합니다');
+    if (!Array.isArray(o.scopes) || !o.scopes.every(nonEmpty)) fail(index, id, 'scopes는 문자열 배열이어야 해요');
     out.scopes = (o.scopes as string[]).map((s) => s.trim());
   }
   if (!isBuiltinSocial(out)) {
     const hasEndpoints = !!(out.authorizationUrl && out.tokenUrl);
-    if (!out.discoveryUrl && !hasEndpoints) fail(index, id, 'discoveryUrl 또는 authorizationUrl+tokenUrl 이 필요합니다');
-    if (out.type === 'oauth2' && !out.discoveryUrl && !out.userInfoUrl) fail(index, id, 'oauth2 는 userInfoUrl 이 필요합니다');
+    if (!out.discoveryUrl && !hasEndpoints) fail(index, id, 'discoveryUrl 또는 authorizationUrl+tokenUrl이 필요해요');
+    if (out.type === 'oauth2' && !out.discoveryUrl && !out.userInfoUrl) fail(index, id, 'oauth2는 userInfoUrl이 필요해요');
   }
   return out;
 }
@@ -84,13 +84,13 @@ export function loadProviders(env: Record<string, string | undefined>): Provider
   } catch (e) {
     // JSON 오류 메시지에 원문 조각이 섞일 수 있어 위치 정보만 남긴다
     const pos = /position (\d+)/.exec(e instanceof Error ? e.message : '')?.[1];
-    throw new Error(`AXLP_OIDC_PROVIDERS 가 올바른 JSON 이 아닙니다${pos ? ` (위치 ${pos})` : ''}`);
+    throw new Error(`AXLP_OIDC_PROVIDERS가 올바른 JSON이 아니에요${pos ? ` (위치 ${pos})` : ''}`);
   }
-  if (!Array.isArray(parsed)) throw new Error('AXLP_OIDC_PROVIDERS 는 JSON 배열이어야 합니다');
+  if (!Array.isArray(parsed)) throw new Error('AXLP_OIDC_PROVIDERS는 JSON 배열이어야 해요');
   const list = parsed.map(validateEntry);
   const seen = new Set<string>();
   list.forEach((p, i) => {
-    if (seen.has(p.id)) fail(i, p.id, 'id 가 겹칩니다');
+    if (seen.has(p.id)) fail(i, p.id, 'id가 겹쳐요');
     seen.add(p.id);
   });
   return list;

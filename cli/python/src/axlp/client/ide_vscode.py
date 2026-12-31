@@ -35,8 +35,8 @@ TOKEN_COOKIE = "vscode-tkn"
 VSCODE_START_TIMEOUT = 300.0  # 처음에는 serve-web 이 VS Code 서버를 내려받는다
 
 UNAVAILABLE = (
-    "VS Code 의 `code` 명령을 찾지 못했어요. VS Code 를 설치하거나, 명령 팔레트에서 "
-    "'Shell Command: Install code command in PATH'(Windows 는 설치 시 'PATH 에 추가')를 켠 뒤 다시 실행하세요."
+    "VS Code의 `code` 명령을 찾지 못했어요. VS Code를 설치하거나, 명령 팔레트에서 "
+    "'Shell Command: Install code command in PATH'(Windows는 설치 시 'PATH에 추가')를 켠 뒤 다시 실행하세요."
 )
 
 
@@ -50,7 +50,7 @@ def set_interpreter(workdir: Path, python: Path) -> Optional[bool]:
     except FileNotFoundError:
         text = None
     except OSError as e:
-        log.warning(".vscode/settings.json 을 읽지 못해 과정 인터프리터를 넣지 않았어요(%s)", type(e).__name__)
+        log.warning(".vscode/settings.json을 읽지 못해 과정 인터프리터를 넣지 않았어요(%s)", type(e).__name__)
         return None
     if text is not None and text.strip():
         try:
@@ -58,7 +58,7 @@ def set_interpreter(workdir: Path, python: Path) -> Optional[bool]:
         except ValueError:
             loaded = None
         if not isinstance(loaded, dict):
-            log.warning(".vscode/settings.json 을 읽을 수 없어(주석·깨진 JSON) 그대로 뒀어요 — 인터프리터는 직접 고르세요: %s", python)
+            log.warning(".vscode/settings.json을 읽을 수 없어(주석·깨진 JSON) 그대로 뒀어요 — 인터프리터는 직접 고르세요: %s", python)
             return None
         settings = loaded
     if settings.get(INTERPRETER_KEY) == str(python):

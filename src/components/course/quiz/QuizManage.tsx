@@ -34,10 +34,10 @@ export default function QuizManage() {
     { k: '순서 섞기', v: shuffleText || '사용 안 함' },
     { k: '결과 공개', v: REVEAL_TEXT[ez.reveal] + (ez.reveal !== 'never' ? (ez.showAnswers ? ' · 정답·해설 포함' : ' · 점수만') : '') },
     { k: '통과 기준', v: ez.pass ? ez.pass + '% 이상' : '없음' },
-    { k: '학습자 공개', v: ez.visible ? '공개' : '비공개' }
+    { k: '수강생 공개', v: ez.visible ? '공개' : '비공개' }
   ];
   const count = ez.questions.length + '개';
-  const visLabel = ez.visible ? '비공개로 전환' : '학습자에게 공개';
+  const visLabel = ez.visible ? '비공개로 전환' : '수강생에게 공개';
   const visCls = ez.visible ? 'btn' : 'btn btn-primary';
   const visTitle = ez.questions.length ? '' : '문제를 1개 이상 추가해야 공개할 수 있어요';
   const cannotPublish = !ez.visible && ez.questions.length === 0;

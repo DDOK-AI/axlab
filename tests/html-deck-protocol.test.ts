@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { DECK_SANDBOX, parseDeckState } from '@/components/course/learn/HtmlDeck';
 
 // 교안 → 앱 메시지 검사(docs/html-decks.md). 모양이 틀리면 무시한다.
-test('axlp:state 만 받는다 — 정수 쪽 1..total, total ≤ 10000', () => {
+test('axlp:state만 받는다. 정수 쪽 1..total, total ≤ 10000', () => {
   expect(parseDeckState({ type: 'axlp:state', page: 2, total: 10 })).toEqual({ page: 2, total: 10 });
   for (const bad of [
     null, 'axlp:state', 42, [], {},
@@ -16,7 +16,7 @@ test('axlp:state 만 받는다 — 정수 쪽 1..total, total ≤ 10000', () => 
   ]) expect(parseDeckState(bad)).toBeNull();
 });
 
-test('iframe sandbox 에 allow-same-origin 이 없다', () => {
+test('iframe sandbox에 allow-same-origin이 없다', () => {
   expect(DECK_SANDBOX.split(' ').sort()).toEqual(['allow-forms', 'allow-popups', 'allow-scripts']);
 });
 
@@ -29,7 +29,7 @@ test('←/→ 를 넘기지 않는 곳: 입력·라디오·선택 상자·탭·�
   expect(owners).not.toContain('button');
 });
 
-test('state 를 아직 못 받았으면 지금 쪽으로 goto 를 보내 다시 알려 달라고 한다 — 첫 state 를 놓친 새로 고침(QA 2026-11-02)', async () => {
+test('state를 아직 못 받았으면 지금 쪽으로 goto를 보내 다시 알려 달라고 한다. 첫 state를 놓친 새로 고침(QA 2026-11-02)', async () => {
   const { deckStateProbe } = await import('@/components/course/learn/HtmlDeck');
   expect(deckStateProbe(0, 2)).toEqual({ type: 'axlp:goto', page: 2 });
   expect(deckStateProbe(0, 0)).toEqual({ type: 'axlp:goto', page: 1 });

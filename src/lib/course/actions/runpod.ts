@@ -1,8 +1,8 @@
 // 과정 화면 스토어 · RunPod 실습(spec "화면").
 // - 과정 설정 "실습 환경"(강사 저장 · 보조강사 읽기): GET·PUT …/runpod/settings, 방식 PATCH, GPU·데이터센터 목록, S3 연결 시험,
-//   pyproject 올리기·지우기, 예약 실습 시간 PUT …/runpod/schedule, 교육생 볼륨 지우기, 자료 전달 방식 GET …/runpod/delivery.
+//   pyproject 올리기·지우기, 예약 실습 시간 PUT …/runpod/schedule, 수강생 볼륨 지우기, 자료 전달 방식 GET …/runpod/delivery.
 // - 학습 화면 실습 칸(본인): GET …/runpod/me(주소·준비됨 — 비용 없음) → "실습 열기" POST …/open → 켜는 중 → iframe. 소켓 runpod:mine·runpod:started.
-// - 강의실 화면(강사·보조강사): GET …/runpod/pods(교육생별 상태·GPU·추정 비용·누적/예산) + 소켓 runpod:update·runpod:start_all·runpod:alert,
+// - 강의실 화면(강사·보조강사): GET …/runpod/pods(수강생별 상태·GPU·추정 비용·누적/예산) + 소켓 runpod:update·runpod:start_all·runpod:alert,
 //   실습 시작 · 모두 시작(진행) · 모두 종료 · 한 사람 정지 · 새 탭에서 열기(GET …/runpod/seat/<userId>, 감사 lab.staff_open).
 import { api } from '@/lib/api';
 import { labBackendFor } from '@/lib/lab';
@@ -144,15 +144,15 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
       get().showToast('RunPod 실습 설정을 저장했어요');
       void loadDelivery();
     }),
-    // 실습 방식(교육생 PC / RunPod) — 고르는 즉시 적용. 교육생 PC 로 바꿀 때 켜진 RunPod 파드가 있으면 묻고 함께 모두 정지(취소하면 바꾸지 않는다).
+    // 실습 방식(수강생 PC / RunPod) — 고르는 즉시 적용. 수강생 PC 로 바꿀 때 켜진 RunPod 파드가 있으면 묻고 함께 모두 정지(취소하면 바꾸지 않는다).
     rpSetBackend: async (b) => {
       const apply = async (stopAll: boolean) => {
         const r = await call('실습 방식을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요')<{ labBackend?: 'client' | 'runpod' }, 'client' | 'runpod'>('PATCH', rpUrl + '/settings', { labBackend: b }, (d) => d.labBackend);
         if (!r) return;
         get().applyLabBackend({ courseId: opts.courseId || '', labBackend: r });
-        if (!stopAll) return void get().showToast('실습 방식을 ' + (r === 'runpod' ? 'RunPod 으로' : '교육생 PC 로') + ' 바꿨어요');
-        const s = await call('남은 RunPod 실습 환경을 끄지 못했어요. 강의실 탭에서 "모두 정지"를 눌러 주세요')<{ stopped?: number; pending?: number }, { stopped: number; pending: number }>('POST', rpUrl + '/stop-all', undefined, (d) => (typeof d.stopped === 'number' ? { stopped: d.stopped, pending: d.pending ?? 0 } : null));
-        if (s) get().showToast('실습 방식을 교육생 PC 로 바꾸고 RunPod 실습 환경 ' + s.stopped + '개를 껐어요' + (s.pending ? ' · ' + s.pending + '개는 RunPod 확인을 기다리며 다시 시도해요' : ''));
+        if (!stopAll) return void get().showToast('실습 방식을 ' + (r === 'runpod' ? 'RunPod 으로' : '수강생 PC 로') + ' 바꿨어요');
+        const s = await call('남은 RunPod 실습 환경을 끄지 못했어요. 강의실 화면에서 "모두 정지"를 눌러 주세요')<{ stopped?: number; pending?: number }, { stopped: number; pending: number }>('POST', rpUrl + '/stop-all', undefined, (d) => (typeof d.stopped === 'number' ? { stopped: d.stopped, pending: d.pending ?? 0 } : null));
+        if (s) get().showToast('실습 방식을 수강생 PC로 바꾸고 RunPod 실습 환경 ' + s.stopped + '개를 껐어요' + (s.pending ? ' · ' + s.pending + '개는 RunPod 확인을 기다리며 다시 시도해요' : ''));
         void get().rpLoadPods();
       };
       if (b === 'client') {
@@ -160,8 +160,8 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
         const n = p.ok ? (p.data?.pods?.length ?? 0) : 0;
         if (n) {
           get().askThen({
-            title: '교육생 PC 로 바꿀까요?',
-            text: '켜진 RunPod 실습 환경 ' + n + '개가 있어요. 바꾸면서 모두 꺼요 — 작업 보존이 없는 과정은 만든 파일이 사라져요. 볼륨은 그대로 남아 강의실 탭 "실습 볼륨"에서 지울 수 있어요.',
+            title: '수강생 PC로 바꿀까요?',
+            text: '켜진 RunPod 실습 환경 ' + n + '개가 있어요. 바꾸면서 모두 꺼요. 작업 보존이 없는 과정은 만든 파일이 사라져요. 볼륨은 그대로 남아 강의실 화면 "실습 볼륨"에서 지울 수 있어요.',
             okLabel: '바꾸고 모두 정지',
             danger: true,
             run: () => void apply(true),
@@ -186,7 +186,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
       const s3 = d ? (rpSaveBody({ ...d, persistence: 's3' }).s3 as Record<string, string>) : undefined;
       const r = await api<{ result?: { ok: boolean; step?: string; code?: string; message?: string }; error?: string }>('POST', rpUrl + '/s3-test', s3 ? { s3 } : {});
       const res = r.data?.result;
-      if (r.ok && res?.ok) return void set({ rpS3Test: { status: 'ok', message: 'S3 에 올리고 받고 지우기까지 됐어요' } });
+      if (r.ok && res?.ok) return void set({ rpS3Test: { status: 'ok', message: 'S3에 올리고 받고 지우기까지 됐어요' } });
       const step = res?.step === 'put' ? '올리기' : res?.step === 'get' ? '받기' : res?.step === 'delete' ? '지우기' : '';
       const message = res ? (res.code === 'unreachable' ? (res.message || 'S3 저장소에 연결하지 못했어요') : (step ? step + ' 단계에서 ' : '') + '저장소가 거절했어요 (' + (res.code ?? '오류') + ')')
         : errText('S3 연결 시험을 하지 못했어요. 잠시 후 다시 시도해 주세요')(r);
@@ -197,23 +197,23 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
       const files = toArr(list);
       const py = files.find((f) => f.name.endsWith('.toml'));
       const lock = files.find((f) => f.name.endsWith('.lock'));
-      if (!py) return void get().showToast(lock ? 'uv.lock 은 pyproject.toml 과 함께 골라 주세요' : 'pyproject.toml 파일을 골라 주세요');
+      if (!py) return void get().showToast(lock ? 'uv.lock은 pyproject.toml과 함께 골라 주세요' : 'pyproject.toml 파일을 골라 주세요');
       const body: Record<string, string> = { pyproject: await py.text() };
       if (lock) body.uvLock = await lock.text();
-      const info = await call('pyproject.toml 을 올리지 못했어요. 잠시 후 다시 시도해 주세요')<{ pyproject?: RpPyprojectDto }, RpPyprojectDto>('PUT', rpUrl + '/pyproject', body, (d) => d.pyproject);
+      const info = await call('pyproject.toml을 올리지 못했어요. 잠시 후 다시 시도해 주세요')<{ pyproject?: RpPyprojectDto }, RpPyprojectDto>('PUT', rpUrl + '/pyproject', body, (d) => d.pyproject);
       if (!info) return;
       set({ rpPyproject: info });
-      get().showToast(lock ? 'pyproject.toml 과 uv.lock 을 올렸어요' : 'pyproject.toml 을 올렸어요');
+      get().showToast(lock ? 'pyproject.toml과 uv.lock을 올렸어요' : 'pyproject.toml을 올렸어요');
       void loadDelivery();
     },
     rpClearPyproject: () => get().askThen({
-      title: '올린 pyproject.toml 을 지울까요?',
-      text: '지우면 실습 패키지 묶음으로 만든 pyproject 를 보내요. 이미 켜진 실습 환경은 그대로예요.',
+      title: '올린 pyproject.toml을 지울까요?',
+      text: '지우면 실습 패키지 묶음으로 만든 pyproject를 보내요. 이미 켜진 실습 환경은 그대로예요.',
       run: async () => {
-        const info = await call('pyproject.toml 을 지우지 못했어요. 잠시 후 다시 시도해 주세요')<{ pyproject?: RpPyprojectDto }, RpPyprojectDto>('DELETE', rpUrl + '/pyproject', undefined, (d) => d.pyproject);
+        const info = await call('pyproject.toml을 지우지 못했어요. 잠시 후 다시 시도해 주세요')<{ pyproject?: RpPyprojectDto }, RpPyprojectDto>('DELETE', rpUrl + '/pyproject', undefined, (d) => d.pyproject);
         if (!info) return;
         set({ rpPyproject: info });
-        get().showToast('올린 pyproject.toml 을 지웠어요');
+        get().showToast('올린 pyproject.toml을 지웠어요');
         void loadDelivery();
       },
     }),
@@ -232,8 +232,8 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
       get().showToast(r.data.schedule.length ? '예약 실습 시간을 저장했어요' : '예약 실습 시간을 모두 지웠어요');
     }),
     rpDeleteVolumes: () => get().askThen({
-      title: '교육생 네트워크 볼륨을 모두 지울까요?',
-      text: '볼륨에 보관된 교육생 작업이 모두 사라져요. 켜진 실습 환경이 있는 교육생의 볼륨은 건너뛰어요.',
+      title: '수강생 네트워크 볼륨을 모두 지울까요?',
+      text: '볼륨에 보관된 수강생 작업이 모두 사라져요. 켜진 실습 환경이 있는 수강생의 볼륨은 건너뛰어요.',
       okLabel: '지우기',
       danger: true,
       run: async () => {
@@ -246,7 +246,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
     }),
     rpDeleteVolume: (userId) => {
       const v = get().rpPods.data?.volumes?.find((x) => x.userId === userId);
-      const name = v?.userName || '교육생';
+      const name = v?.userName || '수강생';
       get().askThen({
         title: name + ' 님의 네트워크 볼륨을 지울까요?',
         text: '볼륨에 보관된 작업이 사라져요. 되돌릴 수 없어요.',
@@ -263,7 +263,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
     },
     rpDeleteOrphanVolume: (volumeId) => get().askThen({
       title: '기록에 없는 볼륨을 지울까요?',
-      text: 'AXLP 기록에는 없지만 RunPod 에 남아 저장 비용이 나오는 볼륨이에요. 안의 데이터가 사라지고 되돌릴 수 없어요.',
+      text: 'AXLP 기록에는 없지만 RunPod에 남아 저장 비용이 나오는 볼륨이에요. 안의 데이터가 사라지고 되돌릴 수 없어요.',
       okLabel: '지우기',
       danger: true,
       run: async () => {
@@ -319,13 +319,13 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
       const ok = await call('실습을 시작하지 못했어요. 잠시 후 다시 시도해 주세요')<{ started?: boolean }, boolean>('POST', rpUrl + '/start', undefined, (d) => d.started);
       if (!ok) return;
       setPodsData((d) => ({ ...d, started: true }));
-      get().showToast('실습을 시작했어요. 교육생이 각자 실습 환경을 열 수 있어요');
+      get().showToast('실습을 시작했어요. 수강생이 각자 실습 환경을 열 수 있어요');
     }),
     rpStartAll: () => {
       const learners = get().csStudents.length;
       get().askThen({
-        title: '교육생 실습 환경을 모두 열까요?',
-        text: '교육생' + (learners ? ' ' + learners + '명' : '') + ' 모두의 실습 환경을 지금 만들어요(4개씩). 켜져 있는 동안 비용이 나와요.',
+        title: '수강생 실습 환경을 모두 열까요?',
+        text: '수강생' + (learners ? ' ' + learners + '명' : '') + ' 모두의 실습 환경을 지금 만들어요(4개씩). 켜져 있는 동안 비용이 나와요.',
         okLabel: '모두 시작',
         run: () => podsGuard(async () => {
           const p = await call('모두 시작하지 못했어요. 잠시 후 다시 시도해 주세요')<{ startAll?: RpStartAllDto }, RpStartAllDto>('POST', rpUrl + '/start-all', undefined, (d) => d.startAll);
@@ -338,7 +338,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
       const n = get().rpPods.data?.pods.length ?? 0;
       get().askThen({
         title: '실습을 모두 종료할까요?',
-        text: (n ? '켜진 실습 환경 ' + n + '개를 모두 꺼요. ' : '') + '교육생은 강사가 다시 시작할 때까지 실습 환경을 열 수 없어요. 작업 보존이 없는 과정은 만든 파일이 사라져요.',
+        text: (n ? '켜진 실습 환경 ' + n + '개를 모두 꺼요. ' : '') + '수강생은 강사가 다시 시작할 때까지 실습 환경을 열 수 없어요. 작업 보존이 없는 과정은 만든 파일이 사라져요.',
         okLabel: '모두 종료',
         danger: true,
         run: () => podsGuard(async () => {
@@ -351,10 +351,10 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
       });
     },
     rpStopPod: (userId) => {
-      const name = get().rpPods.data?.pods.find((p) => p.userId === userId)?.userName || '교육생';
+      const name = get().rpPods.data?.pods.find((p) => p.userId === userId)?.userName || '수강생';
       get().askThen({
         title: name + ' 님의 실습 환경을 끌까요?',
-        text: '작업 보존이 없는 과정은 만든 파일이 사라져요. 교육생은 다시 열 수 있어요(실습이 시작돼 있으면).',
+        text: '작업 보존이 없는 과정은 만든 파일이 사라져요. 수강생은 다시 열 수 있어요(실습이 시작돼 있으면).',
         okLabel: '끄기',
         danger: true,
         run: async () => {
@@ -365,7 +365,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
         },
       });
     },
-    // 교육생 실습 환경을 새 탭에서(감사 lab.staff_open — 교육생 "내 실습 칸을 연 기록"에 남는다)
+    // 수강생 실습 환경을 새 탭에서(감사 lab.staff_open — 수강생 "내 실습 칸을 연 기록"에 남는다)
     rpOpenPod: (userId) => podOpenGuard(async () => {
       const w = (typeof window !== 'undefined' ? window.open('about:blank', '_blank') : null) as WinLike | null;
       if (w) w.opener = null;
@@ -375,7 +375,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
         ? await call('실습 환경을 열지 못했어요. 잠시 후 다시 시도해 주세요')<RpMineDto, RpPodDto>('GET', rpUrl + '/me', undefined, (d) => d.pod)
         : await call('실습 환경을 열지 못했어요. 잠시 후 다시 시도해 주세요')<{ pod?: RpPodDto }, RpPodDto>('GET', rpUrl + '/seat/' + encodeURIComponent(userId), undefined, (d) => d.pod);
       if (!pod?.url) return void w?.close();
-      if (!pod.ready) get().showToast('아직 켜지는 중일 수 있어요. 빈 화면이면 잠시 뒤 새로 고쳐 주세요');
+      if (!pod.ready) get().showToast('아직 켜지는 중일 수 있어요. 빈 화면이면 잠시 후 새로 고쳐 주세요');
       if (w) w.location.href = pod.url;
       else window.open(pod.url, '_blank', 'noopener');
     }),
@@ -405,7 +405,7 @@ export function runpodActions(ctx: StoreCtx): RunpodActions {
     },
     applyRunpodStarted: (e) => {
       if (e.courseId !== opts.courseId) return;
-      // 시작 알림이 오면 이 과정은 RunPod 과정이다(방식을 바꾼 뒤 화면을 새로 고치지 않은 교육생도)
+      // 시작 알림이 오면 이 과정은 RunPod 과정이다(방식을 바꾼 뒤 화면을 새로 고치지 않은 수강생도)
       if (e.started && get().labBackend !== 'runpod') set({ labBackend: 'runpod' });
       setPodsData((d) => ({ ...d, started: e.started }));
       if (!isStaff || get().rpMine.status !== 'idle') void get().rpLoadMine();

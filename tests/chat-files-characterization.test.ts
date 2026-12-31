@@ -33,7 +33,7 @@ for (const s of ['s1', 's2', 's3']) member(cid, s, 'learner');
 member(cid, 'a1', 'assistant', ['files']);
 member(other, 's1', 'learner');
 
-test('openDm: 같은 두 사람의 DM 은 다시 쓰고(created false), 다른 상대·다른 과정은 새로 만든다', () => {
+test('openDm: 같은 두 사람의 DM은 다시 쓰고(created false), 다른 상대·다른 과정은 새로 만든다', () => {
   const a = chat.openDm('t1', { courseId: cid, userId: 's1' });
   expect(a).toMatchObject({ peerId: 's1', created: true, channel: { kind: 'dm', peerId: 's1', courseId: cid } });
   const b = chat.openDm('t1', { courseId: cid, userId: 's2' });
@@ -46,7 +46,7 @@ test('openDm: 같은 두 사람의 DM 은 다시 쓰고(created false), 다른 �
   const c = chat.openDm('t1', { courseId: other, userId: 's1' });
   expect(c.created).toBe(true);
   expect(c.channel.id).not.toBe(a.channel.id);
-  // 보조강사 ↔ 학습자도 따로
+  // 보조강사 ↔ 수강생도 따로
   expect(chat.openDm('a1', { courseId: cid, userId: 's1' }).created).toBe(true);
   // 오류 순서·문구
   expect(() => chat.openDm('t1', { courseId: cid, userId: 't1' })).toThrowError(expect.objectContaining({ status: 400, message: 'Cannot message yourself' }));
@@ -55,7 +55,7 @@ test('openDm: 같은 두 사람의 DM 은 다시 쓰고(created false), 다른 �
   expect(() => chat.openDm('t2', { courseId: cid, userId: 's2' })).toThrowError(expect.objectContaining({ status: 403, message: 'Forbidden' }));
 });
 
-test('openDm 이 다시 쓸 DM 을 찾는 문장 수는 내 DM 수와 무관하다', async () => {
+test('openDm이 다시 쓸 DM을 찾는 문장 수는 내 DM 수와 무관하다', async () => {
   // t1 은 cid 에서 DM 이 여럿(s1·s2) — 가장 나중에 만든 상대를 다시 찾는다(모두 훑어야 찾는 경우)
   const { result, queries } = await countQueries(() => chat.openDm('t1', { courseId: cid, userId: 's2' }));
   expect(result.created).toBe(false);
@@ -69,7 +69,7 @@ test('openDm 이 다시 쓸 DM 을 찾는 문장 수는 내 DM 수와 무관하�
   expect(again.queries).toBe(queries);
 });
 
-test('accessChannel·requireChatMember: 소속 아님 403, 없는 채널 404, 남의 DM 403, 소통 꺼짐은 학습자만 403', async () => {
+test('accessChannel·requireChatMember: 소속 아님 403, 없는 채널 404, 남의 DM 403, 소통 꺼짐은 수강생만 403', async () => {
   const pub = chat.listChannels(cid, 's1').find((c) => c.kind === 'channel')!;
   const dm = chat.openDm('t1', { courseId: cid, userId: 's1' }).channel;
   expect(chat.accessChannel(pub.id, 's1').m.role).toBe('learner');
@@ -107,7 +107,7 @@ function addFile(courseId: string, ownerId: string, folder: string | null, name:
     .get().id;
 }
 
-test('listFiles: 최신 순(같은 시각은 넣은 순서), 학습자는 남의 submit 만 못 본다(폴더 없음·자기 submit 은 본다)', async () => {
+test('listFiles: 최신 순(같은 시각은 넣은 순서), 수강생은 남의 submit만 못 본다(폴더 없음·자기 submit은 본다)', async () => {
   const fc = C.createCourse('t1', { name: '자료', startDate: '2026-11-02', endDate: '2026-11-20' }).id;
   member(fc, 's1', 'learner');
   member(fc, 's2', 'learner');
@@ -144,7 +144,7 @@ test('listFiles: 최신 순(같은 시각은 넣은 순서), 학습자는 남의
   expect(q2.queries).toBe(q.queries);
 });
 
-test('첨부 공개 범위: 공개 채널 첨부는 소속 전원, DM 첨부는 두 참여자만, 첨부가 아니면 남의 submit 은 404', async () => {
+test('첨부 공개 범위: 공개 채널 첨부는 소속 전원, DM 첨부는 두 참여자만, 첨부가 아니면 남의 submit은 404', async () => {
   const fc = C.createCourse('t1', { name: '첨부', startDate: '2026-11-02', endDate: '2026-11-20' }).id;
   for (const s of ['s1', 's2', 's3']) member(fc, s, 'learner');
   const pub = chat.listChannels(fc, 's1').find((c) => c.name === '질문-답변')!;
@@ -180,7 +180,7 @@ test('첨부 공개 범위: 공개 채널 첨부는 소속 전원, DM 첨부는 
   for (let i = 0; i < 5; i++) msg(dm.id, inDm);
   const after = await countQueries(probe);
   expect(after.queries).toBe(before.queries);
-  // 자료 기능 꺼짐: 학습자 첨부도 403
+  // 자료 기능 꺼짐: 수강생 첨부도 403
   await C.updateCourse(fc, { features: { files: false } });
   expect(sees(inPub, 's2')).toBe(403);
   expect(eq).toBeTruthy();

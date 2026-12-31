@@ -7,7 +7,7 @@
   다음에 다시 설치한다. 목록이 바뀌면 같은 venv 에 다시 설치(Python 판이 다르면 venv 를 지우고 새로).
 - 설치는 백그라운드 스레드(IDE 시작을 붙들지 않는다). 로그는 `~/axlp/<과정>/.venv-install.log`(설치마다 새로).
   설치 중에 다른 목록이 오면 지금 것을 끝낸 뒤 새 목록으로 한 번 더. 끝나면 on_change 로 알린다(부른 스레드가 아니라 설치 스레드에서).
-- uv 의 환경 변수는 허용 목록만(PATH·HOME·로캘·프록시·UV_CACHE_DIR, Windows 시스템 변수) — 과정 env(학습자 키 등)는 넣지 않는다.
+- uv 의 환경 변수는 허용 목록만(PATH·HOME·로캘·프록시·UV_CACHE_DIR, Windows 시스템 변수) — 과정 env(수강생 키 등)는 넣지 않는다.
 - 상태: installing | ready | failed | none + 실패 한 줄(인터넷 문제면 OFFLINE_ERROR). 강의실 화면에 그대로 보인다 — 알려 둔 비밀값·
   주소 속 계정 정보는 가린다. 인터넷·시간 초과 실패만 transient(부르는 쪽 SeatIde 가 잠시 뒤 다시).
 - 다른 client 프로세스와 같은 venv 를 동시에 고치지 않게 `<과정>/.venv.lock`(O_EXCL, 30분 넘은 잠금은 치움)을 쥐고 설치한다.
@@ -48,7 +48,7 @@ LOCK_POLL = 1.0
 
 OFFLINE_ERROR = "패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요"
 INSTALL_ERROR = "패키지를 설치하지 못했어요"
-NO_UV_ERROR = "패키지를 설치하지 못했어요 — uv 를 찾지 못했어요(axlp 를 /join 한 줄로 다시 실행해 주세요)"
+NO_UV_ERROR = "패키지를 설치하지 못했어요 — uv를 찾지 못했어요(axlp를 /join 한 줄로 다시 실행해 주세요)"
 TIMEOUT_ERROR = "패키지를 설치하지 못했어요 — 시간이 너무 오래 걸려 멈췄어요"
 STOPPED_ERROR = "패키지 설치를 멈췄어요"
 
@@ -440,7 +440,7 @@ def _run(job: _Job, uv: Path, args: list[str], lf) -> None:
             **kw,
         )
     except OSError as e:
-        raise _Failed(f"{NO_UV_ERROR if isinstance(e, FileNotFoundError) else INSTALL_ERROR + ' — uv 를 실행하지 못했어요'}") from e
+        raise _Failed(f"{NO_UV_ERROR if isinstance(e, FileNotFoundError) else INSTALL_ERROR + ' — uv를 실행하지 못했어요'}") from e
     with _lock:
         job.proc = proc
         if job.stopped:

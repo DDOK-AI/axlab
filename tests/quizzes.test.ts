@@ -51,7 +51,7 @@ function at(minFromNow: number): string {
 }
 
 const QUESTIONS = [
-  { type: 'mc', prompt: '1 + 1 은?', options: ['1', '2', '3', '4'], answer: 1, explain: '더하기' },
+  { type: 'mc', prompt: '1 + 1은?', options: ['1', '2', '3', '4'], answer: 1, explain: '더하기' },
   { type: 'sa', prompt: '판다스 별칭은?', answer: 'pd', explain: 'import pandas as pd' },
   { type: 'mc', prompt: '참은?', options: ['True', 'False'], answer: 0 },
 ];
@@ -89,7 +89,7 @@ async function submit(cid: string, qid: string, user: string, attemptId: string,
 }
 const hasSecrets = (quiz: { questions: object[] }) => quiz.questions.some((q) => 'answer' in q || 'explain' in q);
 
-test('강사가 API 로 만들고 고친 퀴즈가 저장된다(문제 id 유지)', async () => {
+test('강사가 API로 만들고 고친 퀴즈가 저장된다(문제 id 유지)', async () => {
   const cid = setup();
   as('t1');
   const res = await quizzesRoute.POST(req(`/api/courses/${cid}/quizzes`, 'POST', {
@@ -116,7 +116,7 @@ test('강사가 API 로 만들고 고친 퀴즈가 저장된다(문제 id 유지
   expect(q3.questions[2].id).not.toBe('other');
 });
 
-test('퀴즈 관리는 강사와 quiz 권한 보조강사만 — 학습자·다른 권한 보조강사는 403', async () => {
+test('퀴즈 관리는 강사와 quiz 권한 보조강사만 — 수강생·다른 권한 보조강사는 403', async () => {
   const cid = setup();
   const z = mkQuiz(cid);
   for (const u of ['s1', 'an']) {
@@ -140,7 +140,7 @@ test('퀴즈 관리는 강사와 quiz 권한 보조강사만 — 학습자·다�
   expect((await quizzesRoute.GET(req(`/api/courses/${cid}/quizzes`), ctx(cid))).status).toBe(401);
 });
 
-test('학습자 목록에는 제출 전 정답·해설이 없고, instant 는 제출 후에 생긴다', async () => {
+test('수강생 목록에는 제출 전 정답·해설이 없고, instant는 제출 후에 생긴다', async () => {
   const cid = setup();
   const z = mkQuiz(cid);
   const before = await listAs(cid, 's1');
@@ -163,12 +163,12 @@ test('학습자 목록에는 제출 전 정답·해설이 없고, instant 는 �
   const after = await listAs(cid, 's1');
   expect(after.quizzes[0].questions[1]).toMatchObject({ answer: 'pd' });
   expect(after.mine[z.id]).toMatchObject({ used: 1, score: 2 });
-  // 다른 학습자에게는 여전히 없다
+  // 다른 수강생에게는 여전히 없다
   const other = await listAs(cid, 's2');
   expect(hasSecrets(other.quizzes[0])).toBe(false);
 });
 
-test("reveal:'after' 는 마감 전 제출 후에도 정답·점수가 없고, 마감 후에 생긴다", async () => {
+test("reveal:'after'는 마감 전 제출 후에도 정답·점수가 없고, 마감 후에 생긴다", async () => {
   const cid = setup();
   const z = mkQuiz(cid, { reveal: 'after' });
   const { attempt } = await (await start(cid, z.id, 's1')).json();
@@ -189,7 +189,7 @@ test("reveal:'after' 는 마감 전 제출 후에도 정답·점수가 없고, �
   expect(view.mine[z.id]).toMatchObject({ score: 1 });
 });
 
-test("reveal:'never' 와 showAnswers:false 는 정답·해설을 보내지 않는다", async () => {
+test("reveal:'never'와 showAnswers:false는 정답·해설을 보내지 않는다", async () => {
   const cid = setup();
   const never = mkQuiz(cid, { reveal: 'never', attempts: 0 });
   const scoreOnly = mkQuiz(cid, { reveal: 'instant', showAnswers: false, attempts: 0 });
@@ -229,7 +229,7 @@ test('응시 횟수 1 → 제출 뒤 두 번째 시작은 409, 제출 전 다시
   }
 });
 
-test('비공개 퀴즈는 학습자 목록에 없고 시작도 409, 응시 기간 밖도 409', async () => {
+test('비공개 퀴즈는 수강생 목록에 없고 시작도 409, 응시 기간 밖도 409', async () => {
   const cid = setup();
   const hidden = mkQuiz(cid, { visible: false });
   const future = mkQuiz(cid, { start: at(60), end: at(120) });
@@ -244,7 +244,7 @@ test('비공개 퀴즈는 학습자 목록에 없고 시작도 409, 응시 기�
   expect(mgr.role).toBe('staff');
   expect(mgr.canManage).toBe(true);
   expect(mgr.quizzes.find((q: { id: string }) => q.id === hidden.id).questions[0].answer).toBe(1);
-  // quiz 권한 없는 보조강사: 학습자 모양 — 비공개 퀴즈·정답·해설·명단·응시 현황 없음
+  // quiz 권한 없는 보조강사: 수강생 모양 — 비공개 퀴즈·정답·해설·명단·응시 현황 없음
   const open = mkQuiz(cid, { attempts: 0 });
   const { attempt } = await (await start(cid, open.id, 's1')).json();
   await submit(cid, open.id, 's1', attempt.id, { [open.questions[0].id]: 1 });
@@ -371,7 +371,7 @@ test('마감이 지난 열린 응시는 다음 시작 때 먼저 강제 제출�
   expect(attemptRow(a.id).forced).toBe(true);
 });
 
-test('스태프 목록의 응시 현황: 학습자 명단 + 학습자마다 마지막 제출', async () => {
+test('스태프 목록의 응시 현황: 수강생 명단 + 수강생마다 마지막 제출', async () => {
   const cid = setup();
   const z = mkQuiz(cid, { attempts: 0 });
   for (const [user, ans] of [['s1', 0], ['s1', 1]] as const) {
@@ -435,7 +435,7 @@ test('응시 현황: 사람마다 마지막 제출(같은 시각이면 나중에
   expect(v.subs[z2.id].map((s) => s.userId)).toEqual(['s1']);
   expect(Object.keys(v.subs)).toEqual([z1.id, z2.id]);
 
-  // 학습자: 내 응시만, 마지막 제출의 답·제출 횟수
+  // 수강생: 내 응시만, 마지막 제출의 답·제출 횟수
   const mine = Q.listQuizzes(cid, { userId: 's1' }, Date.now());
   if (mine.role !== 'learner') throw new Error('learner view expected');
   expect(mine.mine[z1.id]).toMatchObject({ used: 3, answers: { [q0]: 1, [q1]: 'pd', __time: 6 } });
@@ -445,7 +445,7 @@ test('응시 현황: 사람마다 마지막 제출(같은 시각이면 나중에
   expect(s2.mine[z1.id]).toMatchObject({ used: 1, answers: { [q0]: 0, __time: 3 } });
 });
 
-test('sweep: 마감 + 유예가 지난 열린 응시만 마감 시각으로 강제 제출, quizIds 로 좁힐 수 있다', () => {
+test('sweep: 마감 + 유예가 지난 열린 응시만 마감 시각으로 강제 제출, quizIds로 좁힐 수 있다', () => {
   const cid = setup();
   const base = parseKst(at(0));
   const za = mkQuiz(cid, { start: toKstInput(base - 3600_000), end: toKstInput(base + 3600_000), limit: 10 });

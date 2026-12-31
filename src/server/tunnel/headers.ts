@@ -1,8 +1,8 @@
 // 터널을 지나는 헤더 거르기 — 허브가 유일한 관문이다.
-// 브라우저 → 교육생 PC: 홉 단위·서버 인증 정보(Authorization·프록시·x-axlp-*·전달 IP 헤더)를 빼고,
+// 브라우저 → 수강생 PC: 홉 단위·서버 인증 정보(Authorization·프록시·x-axlp-*·전달 IP 헤더)를 빼고,
 //   Cookie 에서는 서버 소유 쿠키(LMS 세션·실습 티켓 쿠키·__Host-/__Secure- 접두)를 뺀다. IDE 쿠키(_xsrf, username-* …)는 둔다.
-//   쿠키는 포트를 가리지 않으므로(LAN 모드: LMS 와 실습 출처가 같은 호스트) 이 거르기가 없으면 강사 세션 쿠키가 교육생 PC 로 간다.
-// 교육생 PC → 브라우저: 홉 단위 헤더를 빼고, Set-Cookie 는 이름 없는 것·서버 소유 이름은 버리고, 나머지는 Domain 을 지워 host-only 로,
+//   쿠키는 포트를 가리지 않으므로(LAN 모드: LMS 와 실습 출처가 같은 호스트) 이 거르기가 없으면 강사 세션 쿠키가 수강생 PC 로 간다.
+// 수강생 PC → 브라우저: 홉 단위 헤더를 빼고, Set-Cookie 는 이름 없는 것·서버 소유 이름은 버리고, 나머지는 Domain 을 지워 host-only 로,
 //   Path 를 그 실습의 기준 경로(/lab/<labId>/) 아래로 묶는다 — IDE 쿠키가 LMS(쿠키 폭탄 → 431)나 다른 자리로 가지 않게.
 //   응답당 SET_COOKIE_MAX 줄, 줄마다 SET_COOKIE_MAX_BYTES 까지(넘는 것은 버림).
 //   출처·사이트 전체에 미치는 머리글(RESPONSE_DROP)은 버린다 — Clear-Site-Data: "cookies" 는 등록 도메인(LAN 은 IP) 전체의 쿠키를 지워
@@ -20,7 +20,7 @@ export const LAB_COOKIE_PREFIX = 'axlp_lab';
 const HOP_BY_HOP = new Set(['connection', 'keep-alive', 'proxy-connection', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'http2-settings']);
 // WebSocket 핸드셰이크 헤더 — 각 구간이 자기 것을 새로 만든다(sec-websocket-protocol 은 넘긴다)
 export const WS_HANDSHAKE: ReadonlySet<string> = new Set(['sec-websocket-key', 'sec-websocket-version', 'sec-websocket-extensions', 'sec-websocket-accept']);
-// 교육생 PC 로 넘기지 않는 요청 헤더(서버 인증·접속 정보)
+// 수강생 PC 로 넘기지 않는 요청 헤더(서버 인증·접속 정보)
 const REQUEST_DROP = new Set(['authorization', 'forwarded', 'x-real-ip', 'true-client-ip', 'x-client-ip', 'x-cluster-client-ip', 'x-original-forwarded-for']);
 const REQUEST_DROP_PREFIX = ['proxy-', 'x-axlp-', 'x-forwarded-', 'cf-'];
 // 서버 소유 쿠키 이름 접두(소문자 비교)

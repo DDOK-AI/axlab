@@ -178,7 +178,7 @@ def non_utf8(tmp_path):
     out = _run_child(tmp_path, uv.path, "control")
     assert out.returncode == 0, out.stderr.decode("utf-8", "replace")
     if b"CONTROL-BROKE" not in out.stdout:
-        pytest.skip(f"이 환경에서는 기본 인코딩을 utf-8 이 아닌 것으로 만들지 못해요: {out.stdout!r}")
+        pytest.skip(f"이 환경에서는 기본 인코딩을 utf-8이 아닌 것으로 만들지 못해요: {out.stdout!r}")
     return tmp_path, uv
 
 

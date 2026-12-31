@@ -1,5 +1,5 @@
 // 교육장에서 이 서버에 닿을 IPv4 주소 고르기 — 시작 배너(접속 주소·설정 주소·수강생 한 줄)와 실습 출처 호스트(LAN)가 쓴다.
-// 첫 사설 주소를 그냥 쓰면 VM 브리지(macOS bridge100 192.168.64.1)·VPN(utun)·Docker 브리지가 실제 Wi-Fi 보다 먼저 잡혀 교육생이 붙지 못한다.
+// 첫 사설 주소를 그냥 쓰면 VM 브리지(macOS bridge100 192.168.64.1)·VPN(utun)·Docker 브리지가 실제 Wi-Fi 보다 먼저 잡혀 수강생이 붙지 못한다.
 // 순서: 기본 경로(인터넷으로 나가는) 주소(가상·터널이 아니면) → 가상·터널이 아닌 사설 → 그 밖 실제 → 가상·터널(없는 것보다 나음).
 import { createSocket } from 'node:dgram';
 import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os';
@@ -7,7 +7,7 @@ import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os';
 export interface LanCandidate {
   address: string;
   iface: string;
-  /** 가상·터널 인터페이스(VM 브리지·VPN·컨테이너 브리지 등) — 교육생이 닿지 않을 가능성이 크다 */
+  /** 가상·터널 인터페이스(VM 브리지·VPN·컨테이너 브리지 등) — 수강생이 닿지 않을 가능성이 크다 */
   virtual: boolean;
 }
 

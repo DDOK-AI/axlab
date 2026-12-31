@@ -38,7 +38,7 @@ export function disconnectUser(userId: string): void {
   g.__axlpIo?.in('user:' + userId).disconnectSockets(true);
 }
 
-// 과정 학습자의 열린 연결을 방들에서 뺀다(강사·보조강사는 그대로).
+// 과정 수강생의 열린 연결을 방들에서 뺀다(강사·보조강사는 그대로).
 function leaveRoomsForLearners(courseId: string, rooms: string[]): void {
   const io = g.__axlpIo;
   if (!io) return;
@@ -50,7 +50,7 @@ function leaveRoomsForLearners(courseId: string, rooms: string[]): void {
   for (const l of learners) io.in('user:' + l.id).socketsLeave(rooms);
 }
 
-// 소통 기능을 끈 과정: 학습자의 열린 연결을 과정 방·채널 방(DM 포함)에서 뺀다 — 이미 들어와 있던 학습자도 새 글을 더 받지 않게.
+// 소통 기능을 끈 과정: 수강생의 열린 연결을 과정 방·채널 방(DM 포함)에서 뺀다 — 이미 들어와 있던 수강생도 새 글을 더 받지 않게.
 // (다시 켜면 화면을 새로 열 때 course:join 으로 다시 들어온다.) 강사·보조강사는 그대로.
 export function leaveChatRoomsForLearners(courseId: string): void {
   if (!g.__axlpIo) return;
@@ -58,12 +58,12 @@ export function leaveChatRoomsForLearners(courseId: string): void {
   leaveRoomsForLearners(courseId, ['course:' + courseId, ...chs.map((c) => 'ch:' + c.id)]);
 }
 
-// 교안 기능을 끈 과정: 학습자의 열린 연결을 판서 방(slides:<id>)에서 뺀다 — 공유 판서·진행 중 획·쪽 알림을 더 받지 않게(다시 켜면 ink:join 으로 다시 들어온다).
+// 교안 기능을 끈 과정: 수강생의 열린 연결을 판서 방(slides:<id>)에서 뺀다 — 공유 판서·진행 중 획·쪽 알림을 더 받지 않게(다시 켜면 ink:join 으로 다시 들어온다).
 export function leaveSlidesRoomForLearners(courseId: string): void {
   leaveRoomsForLearners(courseId, ['slides:' + courseId]);
 }
 
-// 교안 기능을 다시 켠 과정: 소속 전원의 연결에 ink:rejoin — 판서 방에서 빠졌던 학습자 화면이 ink:join 을 다시 부른다(이미 방에 있으면 놓친 획만 맞춘다).
+// 교안 기능을 다시 켠 과정: 소속 전원의 연결에 ink:rejoin — 판서 방에서 빠졌던 수강생 화면이 ink:join 을 다시 부른다(이미 방에 있으면 놓친 획만 맞춘다).
 export function promptInkRejoin(courseId: string): void {
   const io = g.__axlpIo;
   if (!io) return;
@@ -71,7 +71,7 @@ export function promptInkRejoin(courseId: string): void {
   for (const m of members) io.to('user:' + m.id).emit('ink:rejoin', { courseId });
 }
 
-// 그 사람의 모든 연결에 이벤트 하나(예: 실습 프록시 → 교육생에게 lab:observed {labId, by}). 소켓 서버가 없으면 아무것도 안 한다.
+// 그 사람의 모든 연결에 이벤트 하나(예: 실습 프록시 → 수강생에게 lab:observed {labId, by}). 소켓 서버가 없으면 아무것도 안 한다.
 export function emitToUser(userId: string, event: string, payload: unknown): void {
   g.__axlpIo?.to('user:' + userId).emit(event, payload);
 }

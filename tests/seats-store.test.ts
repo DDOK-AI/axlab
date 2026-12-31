@@ -35,7 +35,7 @@ const seatDto = (labId: string, name: string, extra: Partial<SeatDto> = {}): Sea
   labId, name, hostname: 'PC', os: 'linux', ide: 'jupyter', userId: 'u-' + labId, userName: '학생', online: true, origin: 'http://10.0.0.5:3150', stats: null, lastSignalAt: null, ...extra,
 });
 
-test('착석 없는 학습자: 실습 칸은 client 실행 안내(서버 주소는 지금 연 주소) — 티켓을 받지 않는다', async () => {
+test('착석 없는 수강생: 실습 칸은 client 실행 안내(서버 주소는 지금 연 주소) — 티켓을 받지 않는다', async () => {
   const store = make();
   expect(selectLabPane(store.getState())).toBe('join');
   await store.getState().loadMyLab();
@@ -51,7 +51,7 @@ test('LAB_IFRAME_URL 과정(labBackend url): 실습 칸은 그 주소 — 티켓
   expect(calls).toEqual([]);
 });
 
-test('착석 → 티켓으로 실습 출처 iframe, 자리 PC 연결 안 됨(503) → 안내, 다시 붙으면 다시 받는다', async () => {
+test('착석 → 티켓으로 실습 출처 iframe, 실습 PC 연결 안 됨(503) → 안내, 다시 붙으면 다시 받는다', async () => {
   const store = make({ myLab: { labId: 'lab-aaaaaaaa', online: true, origin: 'http://10.0.0.5:3150' } });
   expect(selectLabPane(store.getState())).toBe('loading');
   await store.getState().loadMyLab();
@@ -75,7 +75,7 @@ test('착석 → 티켓으로 실습 출처 iframe, 자리 PC 연결 안 됨(503
   expect(store.getState().labUrl).toBe('http://10.0.0.5:3151/lab/lab-aaaaaaaa/?t=t2');
 });
 
-test('실습 칸이 다시 뜰 때(탭 전환·교안 모드) 쓴 티켓 주소를 다시 그리지 않는다 — 들어간 실습은 티켓 없이, 아니면 새 티켓', async () => {
+test('실습 칸이 다시 뜰 때(탭 전환·교안 모드) 쓴 티켓 주소를 다시 그리지 않는다. 들어간 실습은 티켓 없이, 아니면 새 티켓', async () => {
   const store = make({ myLab: { labId: 'lab-aaaaaaaa', online: true, origin: 'http://10.0.0.5:3150' } });
   await store.getState().loadMyLab();
   expect(store.getState().labUrl).toContain('?t=tk');
@@ -111,7 +111,7 @@ test('실습 칸이 다시 뜰 때(탭 전환·교안 모드) 쓴 티켓 주소�
   expect(store.getState().labUrl).toContain('?t=t3');
 });
 
-test('보기 모달: Esc 로 닫힌다 · 같은 출처로 잠깐 끊겼다 붙으면 그대로 · 출처가 없어지면 오프라인, 새 출처면 새 티켓 한 번', async () => {
+test('보기 모달: Esc로 닫힌다 · 같은 출처로 잠깐 끊겼다 붙으면 그대로 · 출처가 없어지면 오프라인, 새 출처면 새 티켓 한 번', async () => {
   const O1 = 'http://10.0.0.5:3150';
   const store = make({ role: 'staff', seats: [seatDto('lab-aaaaaaaa', '1번', { origin: O1 })] });
   const s = () => store.getState();
@@ -202,7 +202,7 @@ test('lab:mine: 다른 과정은 무시, 다른 자리의 착석 끝은 무시(�
   expect(selectLabPane(store.getState())).toBe('join');
 });
 
-test('강사가 보고 있음: lab:observed 로 이름을 더하고 lab:observed-end 로 뺀다(내 자리 것만)', () => {
+test('강사가 보고 있음: lab:observed로 이름을 더하고 lab:observed-end로 뺀다(내 자리 것만)', () => {
   const store = make({ myLab: { labId: 'lab-aaaaaaaa', online: true, origin: 'o' } });
   const s = () => store.getState();
   s().labObserved({ labId: 'lab-aaaaaaaa', by: '김강사' });
@@ -214,7 +214,7 @@ test('강사가 보고 있음: lab:observed 로 이름을 더하고 lab:observed
   expect(s().labObservers).toEqual(['보조1']);
 });
 
-test('강의실 화면: seats:update 델타 반영(추가·갱신·빠짐, 다른 과정 무시), 강사에게만 강의실 탭', () => {
+test('강의실 화면: seats:update 델타 반영(추가·갱신·빠짐, 다른 과정 무시), 강사에게만 강의실 화면', () => {
   const store = make({ role: 'staff', seats: [seatDto('lab-bbbbbbbb', '2번')] });
   const s = () => store.getState();
   s().applySeatUpdate({ courseId: 'c1', seat: seatDto('lab-aaaaaaaa', '1번') });
@@ -248,7 +248,7 @@ test('열기: 새 탭(opener 끊음)을 티켓 주소로 · 보기: 모달 ifram
   reply = () => Response.json({ error: 'Lab is offline' }, { status: 503 });
   await store.getState().openSeat('lab-aaaaaaaa');
   expect(tab.close).toHaveBeenCalled();
-  expect(store.getState().toast).toBe('자리 PC 가 아직 연결되지 않았어요');
+  expect(store.getState().toast).toBe('실습 PC가 아직 연결되지 않았어요');
   store.getState().dispose();
 });
 
@@ -274,7 +274,7 @@ test('실습 화면이 403(티켓 쓰기 실패·실습 쿠키 지워짐)이라�
   expect(s().labUrl).toContain('?t=');
 });
 
-test('실습 칸이 다시 떠도 이미 같은 주소로 열려 있으면 iframe 을 다시 그리지 않는다(labFrame 그대로)', async () => {
+test('실습 칸이 다시 떠도 이미 같은 주소로 열려 있으면 iframe을 다시 그리지 않는다(labFrame 그대로)', async () => {
   const store = make({ myLab: { labId: 'lab-aaaaaaaa', online: true, origin: 'http://10.0.0.5:3150' } });
   await store.getState().loadMyLab();
   store.getState().labFrameLoaded();
@@ -302,7 +302,7 @@ test('보기 모달: 티켓을 기다리는 동안 출처가 없어지면(LAN �
   expect(s().seatView).toMatchObject({ labId: 'lab-aaaaaaaa', url: null, origin: null });
 });
 
-test('실습 거절 알림은 지금 띄운 실습 iframe 의 출처·창에서 온 것만', () => {
+test('실습 거절 알림은 지금 띄운 실습 iframe의 출처·창에서 온 것만', () => {
   const frame = {};
   const src = 'http://10.0.0.5:3150/lab/lab-aaaaaaaa/?t=x';
   const msg = (o: Partial<{ origin: string; source: unknown; data: unknown }>) => ({ origin: 'http://10.0.0.5:3150', source: frame, data: { type: 'axlp:lab-denied' }, ...o });
@@ -314,7 +314,7 @@ test('실습 거절 알림은 지금 띄운 실습 iframe 의 출처·창에서 
   expect(isLabDeniedMessage(msg({}), frame, null)).toBe(false);
 });
 
-test('자리 폐기: 확인 창 뒤 DELETE, 성공·이미 없는 자리(404)면 목록에서 빼고 토스트, 403 은 권한 문구 · 확인을 취소하면 요청 없음', async () => {
+test('자리 폐기: 확인 창 뒤 DELETE, 성공·이미 없는 자리(404)면 목록에서 빼고 토스트, 403은 권한 문구 · 확인을 취소하면 요청 없음', async () => {
   const list = [seatDto('lab-aaaaaaaa', '1번'), seatDto('lab-bbbbbbbb', '2번')];
   let status = 200;
   reply = () => Response.json(status === 200 ? { ok: true } : { error: 'x' }, { status });

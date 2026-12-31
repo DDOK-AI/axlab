@@ -1,7 +1,7 @@
 // 터널 course 프레임(spec "server ↔ client 프로토콜") — 앉은 자리의 client 가 실습 폴더 .env·실습 자료·과정 venv 를 맞추는 데 쓴다.
 // 조립(buildCourseFrame)은 여기, 보내기(앉은 자리에만·앉은 사람 몫으로·크기 상한)는 tunnel/hub.ts(course 옵션 — server.ts 가 연결).
-// 설정 저장 경로(환경 변수·실습 패키지·관리 키·학습자 키·실습 자료·OpenAI 호환 이름·IDE)가 저장 뒤 notifyCourseChanged 를 부른다.
-// env 에 비밀값(과정 env 값·학습자 키)이 들어 있다 — 로그에는 이름 수·크기만 남긴다.
+// 설정 저장 경로(환경 변수·실습 패키지·관리 키·수강생 키·실습 자료·OpenAI 호환 이름·IDE)가 저장 뒤 notifyCourseChanged 를 부른다.
+// env 에 비밀값(과정 env 값·수강생 키)이 들어 있다 — 로그에는 이름 수·크기만 남긴다.
 import { courseEnvValues } from './course-env';
 import { courseFeatures } from './features';
 import { learnerEnv } from './learner-keys';
@@ -22,7 +22,7 @@ function envBytes(env: Record<string, string>): number {
 }
 
 /** 그 사람(userId)이 그 과정 자리에 앉았을 때 받을 프레임. 권한 확인 없음 — 허브가 지금 앉은 사람으로만 부른다.
- *  env = 과정 env + 그 사람의 학습자 키. 합계가 ENV_TOTAL_MAX_BYTES 를 넘으면 자르지 않고 env: null("지금 줄 수 없음" —
+ *  env = 과정 env + 그 사람의 수강생 키. 합계가 ENV_TOTAL_MAX_BYTES 를 넘으면 자르지 않고 env: null("지금 줄 수 없음" —
  *  client 는 있는 .env 를 그대로 둔다, 오류 로그). 변수가 하나도 없으면 env: {}(빈 .env).
  *  과정의 실습 기능이 꺼져 있으면 practice·materials 는 null(자료 내려받기 라우트도 그때 404). */
 export function buildCourseFrame(courseId: string, userId: string): CourseFrame {

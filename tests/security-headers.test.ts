@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import nextConfig from '../next.config';
 
-test('모든 경로에 X-Content-Type-Options: nosniff 와 Referrer-Policy 가 붙고, 클릭재킹 방어 규칙도 남아 있다', async () => {
+test('모든 경로에 X-Content-Type-Options: nosniff와 Referrer-Policy가 붙고, 클릭재킹 방어 규칙도 남아 있다', async () => {
   const rules = await nextConfig.headers!();
   const all = rules.filter((r) => r.source === '/:path*');
   const flat = all.flatMap((r) => r.headers);

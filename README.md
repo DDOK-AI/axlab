@@ -7,36 +7,38 @@
 
 [English](README.en.md) · [가이드](docs/wiki/Home.md) · [릴리스](https://github.com/DDOK-AI/axlp/releases) · [변경 기록](CHANGELOG.md) · [기여](CONTRIBUTING.md) · [보안](SECURITY.md)
 
-교안에 판서하면 수강생 화면에 바로 보이고, 수강생의 Jupyter·VS Code가 강의 화면 안에 실습 칸으로 들어옵니다. 강사는 강의실 화면에서 모두의 실습 상태를 보고, 막힌 사람의 실습 환경을 바로 열어 도와줍니다. 클라우드 계정 없이 시작할 수 있고, 데이터는 강사 PC의 폴더 하나에 남습니다.
+교안에 판서하면 수강생 화면에 바로 보입니다. 수강생 PC의 Jupyter와 VS Code는 강의 화면 안에 열립니다. 강사는 강의실 화면에서 모두의 상태를 보다가, 막힌 사람이 있으면 그 사람의 실습을 바로 열어 도와줄 수 있습니다.
+
+클라우드 계정은 없어도 됩니다. 강의 데이터는 강사 PC의 폴더 하나에 모입니다.
 
 ![강사 강의 화면 — 교안 위에 판서하고 수강생에게 쪽을 공유하는 중](docs/images/lecture.png)
 
 ## 빠른 시작
 
-강사 PC에서 명령 한 줄로 설치하고 실행합니다. 관리자 권한은 필요 없습니다.
+강사 PC에서 아래 명령 한 줄을 실행하세요. 설치부터 실행까지 한 번에 됩니다. 관리자 권한은 필요 없습니다.
 
 ```powershell
 # Windows(PowerShell)
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.1"
 ```
 
 ```bash
 # macOS·Linux
-curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
+curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.1"
 ```
 
 ```bash
 # uv가 이미 있으면
-uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
+uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.1"
 ```
 
-> 강사 PC용 설치 패키지는 **Windows(x64)**, **macOS 13 이상(Apple Silicon·Intel)**, **Linux(glibc, x64·arm64)** 용이 있습니다. Alpine 같은 그 밖의 환경에서는 Docker나 소스로 실행하세요.
+> 강사 PC는 **Windows(x64)**, **macOS 13 이상(Apple Silicon·Intel)**, **Linux(glibc, x64·arm64)** 에서 됩니다. Alpine처럼 다른 환경이라면 [Docker](#docker로-실행)로 실행하세요.
 
-그다음은 세 단계입니다.
+서버가 뜨면 세 단계만 거치면 됩니다.
 
 1. 터미널에 나온 **첫 설정 링크**를 열어 강사 계정을 만듭니다. 운영체제가 방화벽 허용을 물으면 **허용**합니다.
 2. 과정을 만들고 입장 비밀번호를 정한 뒤, 수강생에게 **접속 주소·PIN·입장 비밀번호**를 알려 줍니다.
-3. 실습까지 하려면 수강생이 자기 PC에서 강사 화면에 나온 한 줄을 실행합니다.
+3. 실습도 하려면 수강생에게 강사 화면에 나온 한 줄을 자기 PC에서 실행하게 합니다.
 
 ```bash
 curl -fsSL http://<강사 PC 주소>:3000/join | sh        # macOS·Linux
@@ -46,7 +48,7 @@ curl -fsSL http://<강사 PC 주소>:3000/join | sh        # macOS·Linux
 irm http://<강사 PC 주소>:3000/join.ps1 | iex           # Windows PowerShell
 ```
 
-자세한 순서는 [강사 빠른 시작](docs/wiki/강사-빠른-시작.md)에, 수강생에게 보낼 안내는 [수강생 가이드](docs/wiki/수강생-가이드.md)에 있습니다.
+처음이라면 [강사 빠른 시작](docs/wiki/강사-빠른-시작.md)을 따라 해 보세요. 수강생에게는 [수강생 가이드](docs/wiki/수강생-가이드.md)를 보내면 됩니다.
 
 ### 끄기, 다시 켜기, 올리기
 
@@ -59,18 +61,18 @@ irm http://<강사 PC 주소>:3000/join.ps1 | iex           # Windows PowerShell
 
 | | |
 |---|---|
-| **교안과 판서** | PDF·HTML 교안 위에 펜, 형광펜, 도형, 텍스트로 판서합니다. 그리는 도중의 획까지 실시간으로 보입니다. 수강생은 자기만 보는 필기를 남기고, 판서를 순서대로 다시 볼 수 있습니다 |
+| **교안과 판서** | PDF·HTML 교안에 펜, 형광펜, 도형, 텍스트로 판서합니다. 긋고 있는 획까지 수강생에게 실시간으로 보입니다. 수강생은 나만 보는 필기를 남기고, 지난 판서를 순서대로 다시 볼 수 있습니다 |
 | **실습 칸** | 수강생 PC의 Jupyter나 VS Code를 강의 화면 안에 엽니다. 수강생 PC에 포트를 열지 않습니다 |
-| **강의실 화면** | 교탁 앞 책상 배치로 연결 상태, 자원 사용량, 패키지 설치 상태를 보고 수강생의 실습 환경을 열어 도와줍니다. 누가 열었는지 수강생도 볼 수 있습니다 |
-| **실습 준비물** | 실습 자료, 패키지, 환경 변수를 모든 수강생 PC에 한 번에 나눠 줍니다. 사람마다 한도가 있는 OpenRouter 키도 발급합니다 |
-| **RunPod 실습(선택)** | 수강생 PC 대신 클라우드 GPU에서 실습합니다. 유휴 자동 정지와 과정 예산으로 비용을 지킵니다 |
+| **강의실 화면** | 연결, CPU와 메모리, 패키지 설치 상태를 보고 필요하면 수강생의 실습을 열어 도와줍니다. 누가 언제 열었는지는 수강생도 볼 수 있습니다 |
+| **실습 준비물** | 실습 자료, 패키지, 환경 변수를 모든 수강생 PC에 한 번에 나눠 줍니다. AI 실습용 OpenRouter 키를 사람마다 한도를 정해 발급할 수도 있습니다 |
+| **RunPod 실습(선택)** | 수강생 PC 대신 클라우드 GPU에서 실습합니다. 쓰지 않으면 자동으로 꺼지고, 과정마다 예산을 정해 둘 수 있습니다 |
 | **퀴즈** | 객관식·단답형, 서버 채점, 임시 저장, 마감 때 자동 제출, 응시 현황 |
 | **자료와 소통** | 자료실과 과제 제출, 채널, 1:1 메시지, 스레드 |
 | **입장과 기록** | PIN·명단(CSV)·외부 로그인(OIDC), 보조강사 권한, 감사 기록 |
 
 ## 화면 둘러보기
 
-강의실 화면에는 교탁 앞에 수강생 책상이 놓입니다. 누가 접속했고 누가 끊겼는지, 누구의 패키지 설치가 실패했는지 책상에서 바로 보입니다.
+**강의실** 화면에는 교탁 앞에 수강생 책상이 놓입니다. 누가 접속했는지, 누가 끊겼는지, 누구의 PC에서 설치가 막혔는지 한눈에 보입니다.
 
 ![강의실 화면: 교탁 앞에 수강생 12명의 책상이 놓이고 한 명은 연결이 끊긴 모습](docs/images/seats.png)
 
@@ -81,7 +83,7 @@ irm http://<강사 PC 주소>:3000/join.ps1 | iex           # Windows PowerShell
 </tr>
 <tr>
 <td align="center"><b>수강생 화면</b><br>강사를 따라가는 교안과 내 PC의 Jupyter</td>
-<td align="center"><b>실습 도와주기</b><br>강의실에서 모니터를 누르면 그 수강생의 실습 환경이 열립니다</td>
+<td align="center"><b>실습 도와주기</b><br>강의실에서 책상의 모니터를 누르면 그 수강생의 실습이 열립니다</td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/images/quiz.png" alt="퀴즈 응시 현황 표"></td>
@@ -107,7 +109,7 @@ flowchart LR
 
 실습 방식은 과정마다 고릅니다.
 
-| | 교육생 PC(기본) | RunPod |
+| | 수강생 PC(기본) | RunPod |
 |---|---|---|
 | 실습이 도는 곳 | 수강생 각자의 PC | 강사의 RunPod 계정 |
 | 수강생이 할 일 | 한 줄 명령 실행 | 브라우저에서 **실습 열기** |
@@ -123,7 +125,7 @@ flowchart LR
 | 브라우저 | Chrome·Edge 125 이상, Safari 18 이상 |
 | 네트워크 | 강사와 수강생이 같은 Wi-Fi나 유선망. 서버 포트 3000, 실습 포트 3100~3999 |
 
-그 밖의 강사 PC에서는 Docker나 소스로 실행하세요. Alpine Linux, Windows arm64, 32비트용 패키지는 계획이 없습니다.
+Alpine Linux, Windows arm64, 32비트 PC용 패키지는 없습니다. 이런 환경에서는 Docker나 소스로 실행하세요.
 
 ## Docker로 실행
 
@@ -139,7 +141,7 @@ docker compose -f deploy/compose.yml logs axlp      # 첫 설정 코드
 
 과정 설정에서 RunPod API 키를 넣고 실습 방식을 바꾸면, 수강생마다 Jupyter와 VS Code가 든 클라우드 컴퓨터가 하나씩 열립니다. 요금은 강사의 RunPod 계정에서 나갑니다.
 
-**파드 주소에는 비밀번호가 없습니다.** 주소를 아는 사람은 그 파드와 환경 변수를 볼 수 있으니 중요한 비밀값은 넣지 마세요. 서버가 꺼져 있으면 자동 정지도 멈추므로 수업이 끝나면 **모두 종료**를 누릅니다. 설정 순서와 작업 보존 방식은 [RunPod 실습](docs/wiki/RunPod-실습.md)에 있습니다.
+**파드 주소에는 비밀번호가 없습니다.** 주소를 아는 사람은 그 파드와 환경 변수를 볼 수 있으니 중요한 비밀값은 넣지 마세요. 서버를 끄면 자동 정지도 멈춥니다. 수업이 끝나면 서버를 끄기 전에 **모두 종료**를 눌러 주세요. 설정 순서와 작업 보존 방식은 [RunPod 실습](docs/wiki/RunPod-실습.md)에 있습니다.
 
 ## 보안 안내
 
@@ -161,7 +163,7 @@ docker compose -f deploy/compose.yml logs axlp      # 첫 설정 코드
 
 ## 지금 버전의 범위
 
-화면은 한국어만 지원하고 시각은 한국 시각입니다. 평가는 퀴즈까지이고 AI 튜터와 순위표는 없습니다. RunPod 실습 칸은 Chrome·Edge에서 확인했고 Safari·Firefox는 아직입니다. 나머지는 [알려진 제약](docs/okf/known-limits.md)에 있습니다.
+화면은 한국어만 지원하고 시각은 한국 시각입니다. 평가는 퀴즈까지이고 AI 튜터와 순위표는 없습니다. RunPod 실습은 Chrome과 Edge에서 확인했고, Safari와 Firefox에서는 아직 확인하지 못했습니다. 나머지는 [알려진 제약](docs/okf/known-limits.md)에 있습니다.
 
 ## 기여와 라이선스
 

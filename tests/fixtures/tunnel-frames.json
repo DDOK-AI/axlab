@@ -42,7 +42,7 @@
     "comment": "server 가 만들고 client 가 받는 문자열 모양 — server(devices.ts userSlugOf·courseSlugOf·pairPath)와 client(workspace.py SLUG_RE·register.py _PAIR_PATH)가 같아야 한다",
     "workspaceSlug": "^[cu]-[0-9a-f]{16}$",
     "pairPath": "^/pair\\?code=[A-Za-z0-9%-]{1,64}$",
-    "remoteAccessNotice": "자리에 앉으면 이 과정의 강사·보조강사가 이 PC 의 실습 환경(코드·터미널)을 내 계정 권한으로 열어 볼 수 있어요.",
+    "remoteAccessNotice": "자리에 앉으면 이 과정의 강사·보조강사가 이 PC의 실습 환경(코드·터미널)을 내 계정 권한으로 열어 볼 수 있어요.",
     "examples": {
       "workspaceSlug": ["u-0123456789abcdef", "c-fedcba9876543210"],
       "notWorkspaceSlug": ["u-0123456789ABCDEF", "x-0123456789abcdef", "u-0123456789abcde", "u-0123456789abcdef\n", "../u-0123456789abcdef"],

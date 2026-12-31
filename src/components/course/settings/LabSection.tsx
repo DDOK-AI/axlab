@@ -1,6 +1,6 @@
 'use client';
 
-// 과정 설정 · 실습 환경(원본에 없음 — docs/design-notes.md "RunPod 실습"): 실습 방식(교육생 PC / RunPod)과 RunPod 실습 설정.
+// 과정 설정 · 실습 환경(원본에 없음 — docs/design-notes.md "RunPod 실습"): 실습 방식(수강생 PC / RunPod)과 RunPod 실습 설정.
 // 강사만 저장, 보조강사는 읽기만. 저장 전 칸별 안내는 화면이, 최종 검사는 서버가 한다(서버가 준 안내는 저장 버튼 옆에 그대로).
 import { useEffect } from 'react';
 import { useCourse } from '@/lib/course/CourseStoreContext';
@@ -54,8 +54,8 @@ function GpuList({ draft, readOnly, err }: { draft: RpDraft; readOnly: boolean; 
     <div className="srow" style={{ alignItems: 'flex-start' }}>
       <span className="k">GPU 종류</span>
       <div className="v" style={{ flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap', gap: 6 }}>
-        <span className="shint" style={{ margin: 0 }}>위에서부터 재고를 시도해요. 자리가 없으면 다음 GPU 로 넘어가요.</span>
-        {draft.gpuTypes.length === 0 && <span className="muted" style={{ fontSize: 13 }}>아직 고른 GPU 가 없어요</span>}
+        <span className="shint" style={{ margin: 0 }}>위에서부터 차례로 찾아요. 남은 GPU가 없으면 다음 것으로 넘어가요.</span>
+        {draft.gpuTypes.length === 0 && <span className="muted" style={{ fontSize: 13 }}>아직 고른 GPU가 없어요</span>}
         {draft.gpuTypes.length > 0 && (
           <ol aria-label="GPU 우선순위" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 4 }}>
             {draft.gpuTypes.map((id, i) => (
@@ -78,7 +78,7 @@ function GpuList({ draft, readOnly, err }: { draft: RpDraft; readOnly: boolean; 
         )}
         {!readOnly && (
           <select className="field" aria-label="GPU 추가" value="" disabled={full || !options.gpuTypes} onChange={(e) => { if (e.target.value) setDraft({ gpuTypes: draft.gpuTypes.concat([e.target.value]) }); }}>
-            <option value="">{full ? 'GPU 는 ' + RUNPOD_LIMITS.gpuTypes + '개까지 고를 수 있어요' : options.gpuTypes ? 'GPU 추가…' : 'RunPod 목록을 불러오는 중…'}</option>
+            <option value="">{full ? 'GPU는 ' + RUNPOD_LIMITS.gpuTypes + '개까지 고를 수 있어요' : options.gpuTypes ? 'GPU 추가…' : 'RunPod 목록을 불러오는 중…'}</option>
             {left.map((g) => <option key={g.id} value={g.id}>{gpuShortName(g.id)} · {g.memoryInGb}GB · 보안 ${g.securePrice.toFixed(2)}/시간{g.secureCloud ? '' : ' (보안 재고 없음)'}</option>)}
           </select>
         )}
@@ -144,19 +144,19 @@ export default function LabSection() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8, alignContent: 'start' }}>
               <label className={'perm' + (!runpodOn ? ' is-on' : '')}>
                 <input type="radio" name="lab-backend" checked={!runpodOn} disabled={ro} onChange={() => void setBackend('client')} />
-                <span><strong style={{ fontSize: 14, fontWeight: 600 }}>교육생 PC</strong><span className="muted" style={{ display: 'block', fontSize: 12 }}>교육생이 자기 PC 에서 axlp client 를 실행해 자리에 앉아요</span></span>
+                <span><strong style={{ fontSize: 14, fontWeight: 600 }}>수강생 PC</strong><span className="muted" style={{ display: 'block', fontSize: 12 }}>수강생이 자기 PC에서 명령 한 줄을 실행해 연결해요</span></span>
               </label>
               <label className={'perm' + (runpodOn ? ' is-on' : '')}>
                 <input type="radio" name="lab-backend" checked={runpodOn} disabled={ro} onChange={() => void setBackend('runpod')} />
-                <span><strong style={{ fontSize: 14, fontWeight: 600 }}>RunPod</strong><span className="muted" style={{ display: 'block', fontSize: 12 }}>교육생마다 클라우드 실습 환경(Jupyter·VS Code, GPU 가능)을 열어 줘요</span></span>
+                <span><strong style={{ fontSize: 14, fontWeight: 600 }}>RunPod</strong><span className="muted" style={{ display: 'block', fontSize: 12 }}>수강생마다 클라우드 실습 환경(Jupyter·VS Code, GPU 가능)을 열어 줘요</span></span>
               </label>
             </div>
             {!runpodOn && canEdit && (!runpodKey || !saved.saved) && (
               <span className="shint" style={{ margin: 0 }}>
-                RunPod 으로 바꾸려면 먼저 {!runpodKey ? <button type="button" className="link-btn" style={{ fontSize: 13 }} onClick={() => patch({ csTab: 'keys' })}>관리 키 탭에서 RunPod 키</button> : null}{!runpodKey && !saved.saved ? '와 ' : ''}{!saved.saved ? '아래 RunPod 실습 설정' : ''}{!saved.saved ? '을' : '를'} 저장해 주세요
+                RunPod으로 바꾸려면 먼저 {!runpodKey ? <button type="button" className="link-btn" style={{ fontSize: 13 }} onClick={() => patch({ csTab: 'keys' })}>관리 키 탭에서 RunPod 키</button> : null}{!runpodKey && !saved.saved ? '와 ' : ''}{!saved.saved ? '아래 RunPod 실습 설정' : ''}{!saved.saved ? '을' : '를'} 저장해 주세요
               </span>
             )}
-            {runpodOn && <span className="shint" style={{ margin: 0 }}>교육생 PC 로 바꿀 때 켜진 실습 환경이 있으면 함께 끌지 물어요. 남은 실습 환경·볼륨은 강의실 탭에서 계속 보고 끌 수 있어요</span>}
+            {runpodOn && <span className="shint" style={{ margin: 0 }}>수강생 PC로 바꿀 때 켜진 실습 환경이 있으면 함께 끌지 물어봐요. 남은 실습 환경과 볼륨은 강의실 화면에서 정리할 수 있어요</span>}
           </div>
         </div>
       </section>
@@ -186,13 +186,13 @@ export default function LabSection() {
         {num('최대 동시 파드 수', 'rp-maxpods', d.maxPods, '개', RUNPOD_LIMITS.maxPods, (v) => setDraft({ maxPods: v }), ro, probs.maxPods)}
         {num('파드 최대 수명', 'rp-maxhours', d.maxHours, '시간 지나면 꺼요', RUNPOD_LIMITS.maxHours, (v) => setDraft({ maxHours: v }), ro, probs.maxHours)}
         <label className="srow" style={{ cursor: ro ? 'default' : 'pointer' }}>
-          <span className="k">교육생이 직접 열기</span>
+          <span className="k">수강생이 직접 열기</span>
           <span className="v" style={{ gap: 8 }}>
-            <input type="checkbox" role="switch" className="switch" checked={d.selfStart} disabled={ro} onChange={(e) => setDraft({ selfStart: e.target.checked })} aria-label="교육생이 직접 열기" />
-            <span className="muted" style={{ fontSize: 13 }}>{d.selfStart ? '강사가 실습을 시작하지 않아도 교육생이 언제든 열 수 있어요' : '강사가 강의실 탭에서 "실습 시작"을 눌러야 교육생이 열 수 있어요'}</span>
+            <input type="checkbox" role="switch" className="switch" checked={d.selfStart} disabled={ro} onChange={(e) => setDraft({ selfStart: e.target.checked })} aria-label="수강생이 직접 열기" />
+            <span className="muted" style={{ fontSize: 13 }}>{d.selfStart ? '강사가 실습을 시작하지 않아도 수강생이 언제든 열 수 있어요' : '강사가 강의실 화면에서 "실습 시작"을 눌러야 수강생이 열 수 있어요'}</span>
           </span>
         </label>
-        <div className="srow"><span className="k">추정 비용</span><span className="v"><span className="shint" style={{ margin: 0 }}>비용은 파드 시간당 가격 × 켜진 시간으로 추정해요. 실제 청구액은 RunPod 대시보드가 정본이에요</span></span></div>
+        <div className="srow"><span className="k">추정 비용</span><span className="v"><span className="shint" style={{ margin: 0 }}>비용은 파드 시간당 가격 × 켜진 시간으로 추정해요. 정확한 청구액은 RunPod 대시보드에서 확인하세요</span></span></div>
         <div className="sfoot">
           {rp.err ? <span className="serr" role="alert" style={{ marginRight: 'auto' }}>{rp.err}</span> : <span className="shint" style={{ marginRight: 'auto' }}>{RP_ENV_EXPOSED}</span>}
           {canEdit && <button type="button" className="btn" onClick={revert} disabled={!dirty}>되돌리기</button>}
@@ -209,7 +209,7 @@ export default function LabSection() {
             <div className="v" style={{ flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap', gap: 4 }}>
               <span className={dl.tone === 'ok' ? 'sok' : 'serr'} style={{ fontSize: 13 }}>{dl.text}</span>
               {delivery && delivery.mode !== 'none' && (delivery.mode === 's3') === (d.persistence === 's3') && <span className="shint" style={{ margin: 0 }}>실습 자료 {deliveryItemText(delivery.shared)} · pyproject {deliveryItemText(delivery.pyproject)}</span>}
-              {dirty && <span className="shint" style={{ margin: 0 }}>저장하지 않은 설정 기준이에요 — 저장하면 그대로 적용돼요</span>}
+              {dirty && <span className="shint" style={{ margin: 0 }}>저장하지 않은 설정 기준이에요. 저장하면 그대로 적용돼요</span>}
             </div>
           </div>
         )}
@@ -218,11 +218,11 @@ export default function LabSection() {
           <span className="k">pyproject.toml</span>
           <div className="v" style={{ flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap', gap: 6 }}>
             <span style={{ fontSize: 13 }}>
-              {!py || py.source === 'none' ? '보낼 pyproject 가 없어요 — 이미지에 든 패키지만 써요'
-                : py.source === 'preset' ? '실습 패키지 묶음으로 만든 pyproject 를 보내요'
+              {!py || py.source === 'none' ? '보낼 pyproject가 없어요. 이미지에 든 패키지만 써요'
+                : py.source === 'preset' ? '실습 패키지 묶음으로 만든 pyproject를 보내요'
                   : '올린 pyproject.toml' + (py.hasUvLock ? ' + uv.lock' : '') + ' · ' + Math.max(1, Math.round(py.size / 1024)) + 'KB' + (py.updatedAt ? ' · ' + kstStamp(py.updatedAt) : '')}
             </span>
-            <span className="shint" style={{ margin: 0 }}>파드가 켜질 때 uv 로 설치해요. pyproject.toml 을 올리면 패키지 묶음보다 먼저 써요(uv.lock 은 함께 고르면 같이 올라가요, 각 256KB까지)</span>
+            <span className="shint" style={{ margin: 0 }}>파드가 켜질 때 uv로 설치해요. pyproject.toml을 올리면 패키지 묶음보다 먼저 써요(uv.lock은 함께 고르면 같이 올라가요, 각 256KB까지)</span>
             {canEdit && (
               <span style={{ display: 'flex', gap: 6 }}>
                 <label htmlFor="rp-py" className="btn btn-sm" style={{ cursor: 'pointer' }}>{py?.source === 'uploaded' ? '교체' : 'pyproject.toml 올리기'}</label>

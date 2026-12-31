@@ -121,7 +121,7 @@ function failSoftGenericOAuth(config: Parameters<typeof genericOAuth>[0]['config
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<Awaited<ReturnType<typeof init>>>((resolve) => {
       timer = setTimeout(() => {
-        log.warn(`[auth] 외부 로그인 공급자 discovery 가 ${DISCOVERY_STARTUP_MS}ms 안에 끝나지 않았어요 — 로그인 시도 때 다시 시도합니다`);
+        log.warn(`[auth] 외부 로그인 공급자 discovery가 ${DISCOVERY_STARTUP_MS}ms 안에 끝나지 않았어요. 로그인 시도 때 다시 시도해요`);
         // 형 변환을 쓰지 않는다 — 플러그인이 대기 목록의 모양을 바꾸면 여기서 타입 오류로 드러나야 한다
         resolve({ context: { socialProviders: ctx.socialProviders, genericOAuthPendingDiscovery: new Map(config.map((c) => [c.providerId, c])) } });
       }, DISCOVERY_STARTUP_MS);

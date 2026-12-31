@@ -17,7 +17,7 @@ const MAC = {
   utun8: [v4('10.8.0.10')],
 };
 
-test('기본 경로 주소가 있으면 그것이 먼저(가상 브리지·VPN 보다)', () => {
+test('기본 경로 주소가 있으면 그것이 먼저(가상 브리지·VPN보다)', () => {
   const c = lanCandidates(MAC, '192.168.0.145');
   expect(c[0]).toEqual({ address: '192.168.0.145', iface: 'en0', virtual: false });
   expect(c.map((x) => x.address)).toEqual(['192.168.0.145', '192.168.64.1', '10.8.0.10']);
@@ -27,7 +27,7 @@ test('기본 경로를 모르면(오프라인 교육장) 가상·터널이 아�
   expect(lanCandidates(MAC, null)[0].address).toBe('192.168.0.145');
 });
 
-test('기본 경로가 VPN(utun)이면 그 주소는 고르지 않는다 — 교육생이 닿지 않음', () => {
+test('기본 경로가 VPN(utun)이면 그 주소는 고르지 않는다. 수강생이 닿지 않음', () => {
   expect(lanCandidates(MAC, '10.8.0.10')[0].address).toBe('192.168.0.145');
 });
 
@@ -37,7 +37,7 @@ test('가상 인터페이스만 있으면 그래도 그중 하나(없는 것보�
   expect(c.every((x) => x.virtual)).toBe(true);
 });
 
-test('Docker 컨테이너(eth0)·Linux(wlan0·enp3s0)·Windows(Wi-Fi) 는 실제 인터페이스', () => {
+test('Docker 컨테이너(eth0)·Linux(wlan0·enp3s0)·Windows(Wi-Fi)는 실제 인터페이스', () => {
   expect(lanCandidates({ eth0: [v4('172.17.0.2')] }, null)[0]).toEqual({ address: '172.17.0.2', iface: 'eth0', virtual: false });
   const linux = lanCandidates({ docker0: [v4('172.17.0.1')], 'br-1a2b': [v4('172.18.0.1')], virbr0: [v4('192.168.122.1')], enp3s0: [v4('10.0.0.7')] }, null);
   expect(linux[0].iface).toBe('enp3s0');

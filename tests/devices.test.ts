@@ -78,7 +78,7 @@ const post = (path: string, body?: unknown, headers: Record<string, string> = {}
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-test('등록: 토큰·페어 코드·labId 를 주고, DB 에는 해시만 남는다', async () => {
+test('등록: 토큰·페어 코드·labId를 주고, DB에는 해시만 남는다', async () => {
   const r = reg();
   expect(D.isValidLabId(r.labId)).toBe(true);
   expect(r.labId).toMatch(/^[a-z0-9]{20}$/);
@@ -110,7 +110,7 @@ test('labId 형식: [a-z0-9-] 8~64자만', () => {
   expect(D.isValidLabId(undefined)).toBe(false);
 });
 
-test('작업 폴더 이름(slug)은 id 에서 만든 소문자 ASCII', () => {
+test('작업 폴더 이름(slug)은 id에서 만든 소문자 ASCII', () => {
   for (const s of [D.userSlugOf('Kx9_한글/..'), D.courseSlugOf(c1)]) expect(s).toMatch(/^[a-z0-9-]{3,64}$/);
   expect(D.userSlugOf('AbC')).not.toBe(D.userSlugOf('abc'));
   expect(D.userSlugOf('s1')).toBe(D.userSlugOf('s1'));
@@ -139,13 +139,13 @@ test('새 페어 코드를 받으면 이전 코드는 무효', () => {
   expect(D.pairSeat(fresh, 's1', c1).labId).toBe(a.labId);
 });
 
-test('소속이 아닌 과정으로는 앉지 못한다(403) — 코드는 남는다', () => {
+test('소속이 아닌 과정으로는 앉지 못한다(403). 코드는 남는다', () => {
   const a = reg();
   expect(() => D.pairSeat(a.pairCode, 's2', c2)).toThrow(expect.objectContaining({ status: 403 }));
   expect(D.pairSeat(a.pairCode, 's2', c1).labId).toBe(a.labId);
 });
 
-test('canOpenLab: 본인 owner · 같은 과정 강사·보조강사 staff · 다른 교육생·다른 과정 강사 null', () => {
+test('canOpenLab: 본인 owner · 같은 과정 강사·보조강사 staff · 다른 수강생·다른 과정 강사 null', () => {
   const a = reg();
   D.pairSeat(a.pairCode, 's1', c1);
   expect(D.canOpenLab('s1', a.labId)).toBe('owner');
@@ -170,7 +170,7 @@ test('자리 교대: 새 사람이 페어링하면 이전 사람은 바로 못 �
   expect(seatOf(a.deviceId)).toHaveLength(1);
 });
 
-test('한 사람 한 자리: 다른 자리에 앉으면 이전 자리 착석이 끝나고 그 client 에 알린다', () => {
+test('한 사람 한 자리: 다른 자리에 앉으면 이전 자리 착석이 끝나고 그 client에 알린다', () => {
   const a = reg();
   const b = reg();
   D.pairSeat(a.pairCode, 's1', c1);
@@ -200,7 +200,7 @@ test('과정에서 내보내면 그 과정 착석이 끝난다', () => {
   member(c1, 's2', 'learner');
 });
 
-test('보조강사를 내보내면 그 과정 착석 자리들에 그 사람이 연 실습 WS 만 닫는다', () => {
+test('보조강사를 내보내면 그 과정 착석 자리들에 그 사람이 연 실습 WS만 닫는다', () => {
   const a = reg();
   D.pairSeat(a.pairCode, 's1', c1);
   wsClosed.length = 0;
@@ -226,7 +226,7 @@ test('자리 폐기: 토큰 verify 실패 · 착석 종료 · 터널 끊김 · �
   expect(() => D.issuePairCode(a.deviceId)).toThrow(expect.objectContaining({ status: 404 }));
 });
 
-test('강사 자리 폐기(revokeSeatAsStaff): 그 과정 강사·보조강사만, 그 과정 자리만 — 토큰 무효·착석 끝·터널 4001 로 끊음', async () => {
+test('강사 자리 폐기(revokeSeatAsStaff): 그 과정 강사·보조강사만, 그 과정 자리만 — 토큰 무효·착석 끝·터널 4001로 끊음', async () => {
   const { CLOSE } = await import('@/server/tunnel/protocol');
   const codes: number[] = [];
   setTunnelHub({
@@ -243,7 +243,7 @@ test('강사 자리 폐기(revokeSeatAsStaff): 그 과정 강사·보조강사�
     D.pairSeat(c.pairCode, 's2', c1);
     sent.length = 0;
     kicked.length = 0;
-    expect(() => D.revokeSeatAsStaff(c1, c.labId, 's1')).toThrow(expect.objectContaining({ status: 403 })); // 학습자
+    expect(() => D.revokeSeatAsStaff(c1, c.labId, 's1')).toThrow(expect.objectContaining({ status: 403 })); // 수강생
     expect(() => D.revokeSeatAsStaff(c1, c.labId, 't2')).toThrow(expect.objectContaining({ status: 403 })); // 다른 과정 강사
     expect(() => D.revokeSeatAsStaff(c1, b.labId, 't1')).toThrow(expect.objectContaining({ status: 404 })); // 다른 과정 자리
     expect(() => D.revokeSeatAsStaff(c1, a.labId, 't1')).toThrow(expect.objectContaining({ status: 404 })); // 끝난 착석
@@ -300,7 +300,7 @@ test('페어링 안 된 자리 총수가 한도면 거부하지 않고 가장 �
   D.sweepDevices(Date.now() + D.UNPAIRED_TTL_MS + 1000);
 });
 
-test('IP 당 페어링 안 된 자리 수 제한 · IP 를 모르면 전체 등록 빈도 제한', () => {
+test('IP 당 페어링 안 된 자리 수 제한 · IP를 모르면 전체 등록 빈도 제한', () => {
   for (let i = 0; i < D.MAX_UNPAIRED_PER_IP; i++) D.registerDevice({}, { ip: '10.3.0.1' });
   D.deviceLimiter.reset(); // 빈도 한도와 구분 — 남은 것은 미페어 자리 수
   expect(() => D.registerDevice({}, { ip: '10.3.0.1' })).toThrow(expect.objectContaining({ status: 429, message: 'Too many unpaired devices' }));
@@ -428,7 +428,7 @@ test('device 토큰 API: 새 페어 코드 · 자리 폐기(leave) — Bearer �
   expect((await pairCodeRoute.POST(post('/api/devices/pair-code', undefined, bearer))).status).toBe(401);
 });
 
-test('새 페어 코드 요청에 client 가 지금 쓰는 IDE 를 실으면 자리 IDE 를 바꾼다(--ide 로 다시 join) — 형식 밖은 400, 없으면 그대로', async () => {
+test('새 페어 코드 요청에 client가 지금 쓰는 IDE를 실으면 자리 IDE를 바꾼다(--ide 로 다시 join). 형식 밖은 400, 없으면 그대로', async () => {
   const a = reg();
   const bearer = { authorization: 'Bearer ' + a.token };
   const ideOf = () => getDb().select({ ide: schema.devices.ide }).from(schema.devices).where(eq(schema.devices.id, a.deviceId)).get()!.ide;
@@ -439,7 +439,7 @@ test('새 페어 코드 요청에 client 가 지금 쓰는 IDE 를 실으면 자
   expect(ideOf()).toBe('vscode');
 });
 
-test('로그아웃(Better Auth sign-out)하면 그 사람의 착석이 끝나고 client 에 알린다', async () => {
+test('로그아웃(Better Auth sign-out)하면 그 사람의 착석이 끝나고 client에 알린다', async () => {
   const u = await createLearnerAccount({ username: '자리테스트', name: '자리테스트', password: 'secret1' });
   member(c1, u.id, 'learner');
   const signIn = await authRoute.POST(
@@ -478,7 +478,7 @@ test('?next= 는 같은 출처 상대 경로만(열린 리다이렉트 금지 �
   }
 });
 
-test('틀 넣기 막기: LMS 는 같은 출처만, /pair·/login 은 아무도, 교안 파일은 자기 CSP', async () => {
+test('틀 넣기 막기: LMS는 같은 출처만, /pair·/login 은 아무도, 교안 파일은 자기 CSP', async () => {
   const { frameHeaders } = await import('@/lib/frame-headers');
   const { buildCustomRoute } = await import('next/dist/lib/build-custom-route');
   const rules = frameHeaders().map((r) => ({ ...r, re: new RegExp(buildCustomRoute('header', r).regex) }));

@@ -121,7 +121,7 @@ test('세션 쿠키가 없거나 틀리면 연결을 거부한다', async () => 
   await expect(connected(bad)).rejects.toThrow('Unauthorized');
 });
 
-test('핸드셰이크 출처: 다른 출처 Origin 은 유효한 쿠키여도 거부(websocket·polling), 같은 출처·공개 주소·Origin 없음은 통과', async () => {
+test('핸드셰이크 출처: 다른 출처 Origin은 유효한 쿠키여도 거부(websocket·polling), 같은 출처·공개 주소·Origin 없음은 통과', async () => {
   const withOrigin = (origin: string, transport: 'websocket' | 'polling') => {
     const s = ioc(url, { path: '/socket.io', transports: [transport], forceNew: true, reconnection: false, extraHeaders: { cookie: s1.cookie, origin } });
     open.push(s);
@@ -139,7 +139,7 @@ test('핸드셰이크 출처: 다른 출처 Origin 은 유효한 쿠키여도 �
   await expect(connected(connect(s1.cookie))).resolves.toBeUndefined();
 });
 
-test('isAllowedOrigin: https 는 공개 주소가 https 거나 AXLP_TRUST_PROXY + x-forwarded-proto https 일 때만', async () => {
+test('isAllowedOrigin: https는 공개 주소가 https 거나 AXLP_TRUST_PROXY + x-forwarded-proto https 일 때만', async () => {
   const { isAllowedOrigin } = await import('@/server/socket');
   const h = (headers: Record<string, string>) => ({ headers });
   expect(isAllowedOrigin(h({ host: '10.0.0.5:3000' }))).toBe(true);
@@ -174,7 +174,7 @@ test('다른 과정 방에는 들어갈 수 없다(403), 자기 과정은 된다
   expect(await emit(s, 'msg:send', { channelId: chB.id, text: 'hi' })).toMatchObject({ status: 403 });
 });
 
-test('공지사항: 학습자·공지 권한 없는 보조강사의 새 글은 거부(chat:error 도), 강사는 된다, 댓글은 학습자도 된다', async () => {
+test('공지사항: 수강생·공지 권한 없는 보조강사의 새 글은 거부(chat:error도), 강사는 된다, 댓글은 수강생도 된다', async () => {
   const learner = await joined(s1);
   const errors = collect<Res>(learner, 'chat:error');
   const res = await emit(learner, 'msg:send', { channelId: chA['공지사항'], text: '학생 공지' });
@@ -197,7 +197,7 @@ test('공지사항: 학습자·공지 권한 없는 보조강사의 새 글은 �
   expect(await emit(learner, 'msg:send', { channelId: chA['공지사항'], text: '질문 있어요', parentId })).toMatchObject({ ok: true });
 });
 
-test('A 가 보낸 메시지를 같은 채널의 B 가 msg:new 로 받고, 반응도 react:update 로 받는다. 기록 API 에 남는다', async () => {
+test('A가 보낸 메시지를 같은 채널의 B가 msg:new로 받고, 반응도 react:update로 받는다. 기록 API에 남는다', async () => {
   const a = await joined(s1);
   const b = await joined(s2);
   const got = collect<{ id: string; text: string; authorId: string }>(b, 'msg:new');
@@ -235,7 +235,7 @@ test('본문 검증: 빈 본문·4000자 초과는 400, 다른 채널 메시지�
   expect(await emit(a, 'msg:send', { channelId: chA['자유'], text: 'r', parentId: pid })).toMatchObject({ status: 400 });
 });
 
-test('DM: 두 참여자만 받는다(제3자 수신 안 함), 학습자끼리는 열 수 없다, 상대에게 channel:new', async () => {
+test('DM: 두 참여자만 받는다(제3자 수신 안 함), 수강생끼리는 열 수 없다, 상대에게 channel:new', async () => {
   const teacher = await joined(t1);
   const learner = await joined(s1);
   const third = await joined(s2);
@@ -270,7 +270,7 @@ test('DM: 두 참여자만 받는다(제3자 수신 안 함), 학습자끼리는
   expect(chat.listChannels(courseA, s2.id).some((c) => c.id === dmId)).toBe(false);
 });
 
-test('채널 만들기: 학습자 403, 강사가 만들면 과정 방 전원이 channel:new 를 받고 바로 메시지를 받는다. 같은 이름 409', async () => {
+test('채널 만들기: 수강생 403, 강사가 만들면 과정 방 전원이 channel:new를 받고 바로 메시지를 받는다. 같은 이름 409', async () => {
   const teacher = await joined(t1);
   const learner = await joined(s1);
   const news = collect<{ id: string; name: string }>(learner, 'channel:new');
@@ -287,7 +287,7 @@ test('채널 만들기: 학습자 403, 강사가 만들면 과정 방 전원이 
   expect(msgs.map((m) => m.text)).toEqual(['여기로']);
 });
 
-test('첨부: 다른 과정 파일·남의 제출 파일은 거부, 학습자 제출 파일을 채널에 붙이면 다른 학습자도 내려받는다', async () => {
+test('첨부: 다른 과정 파일·남의 제출 파일은 거부, 수강생 제출 파일을 채널에 붙이면 다른 수강생도 내려받는다', async () => {
   const learner = await joined(s1);
   const fileB = await F.saveUpload(courseB, t2.id, 'data', new File(['b'], 'b.txt'));
   expect(await emit(learner, 'msg:send', { channelId: chA['자유'], text: '', fileId: fileB.id })).toMatchObject({ status: 404 });
@@ -327,7 +327,7 @@ test('chatInit: 과정 사람·채널·내 권한(공지 쓰기·채널 만들�
   expect(() => chat.chatInit(courseA, t2.id)).toThrowError(expect.objectContaining({ status: 403 }));
 });
 
-test('내보낸 학습자는 course:removed 를 받고 그 뒤 메시지(공개 채널·새 채널·DM)를 받지 않는다 — 다른 소속은 계속 받는다', async () => {
+test('내보낸 수강생은 course:removed를 받고 그 뒤 메시지(공개 채널·새 채널·DM)를 받지 않는다. 다른 소속은 계속 받는다', async () => {
   const s3 = await signUp('s3', '학생3');
   addMember(courseA, s3.id, 'learner');
   const teacher = await joined(t1);
@@ -377,7 +377,7 @@ test('비밀번호를 초기화하면 그 수강생의 열린 소켓이 끊기�
   await expect(connected(connect(cookie))).rejects.toThrow('Unauthorized');
 });
 
-test('소통을 끄면(과정 PATCH) 이미 들어와 있던 학습자는 새 글을 받지 않고 다시 들어오지도 못한다 — 보조강사는 계속 받는다', async () => {
+test('소통을 끄면(과정 PATCH) 이미 들어와 있던 수강생은 새 글을 받지 않고 다시 들어오지도 못한다. 보조강사는 계속 받는다', async () => {
   const courseRoute = await import('@/app/api/courses/[id]/route');
   const cid = C.createCourse(t1.id, { name: '소통 끄기', startDate: '2026-11-02', endDate: '2026-11-20' }).id;
   addMember(cid, s1.id, 'learner');
@@ -403,7 +403,7 @@ test('소통을 끄면(과정 PATCH) 이미 들어와 있던 학습자는 새 �
   expect(await emit(sl, 'msg:send', { channelId: ch.id, text: '몰래' })).toMatchObject({ status: 403 });
 });
 
-test('소통이 꺼진 과정: 강사가 학습자와 DM 을 열려 해도 403 — 학습자 연결은 DM 방에 들어가지 않고 channel:new·글을 받지 않는다', async () => {
+test('소통이 꺼진 과정: 강사가 수강생과 DM을 열려 해도 403 — 수강생 연결은 DM 방에 들어가지 않고 channel:new·글을 받지 않는다', async () => {
   const cid = C.createCourse(t1.id, { name: '소통 끄기 DM', startDate: '2026-11-02', endDate: '2026-11-20' }).id;
   addMember(cid, s1.id, 'learner');
   const sl = connect(s1.cookie);

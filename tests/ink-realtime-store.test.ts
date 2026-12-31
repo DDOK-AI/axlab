@@ -61,7 +61,7 @@ async function connect(store: ReturnType<typeof make>['store']) {
 }
 const sentOf = (ev: string) => sent.filter((x) => x.event === ev).map((x) => x.body);
 
-test('학습자: ink:join 이 지금 쪽 판서와 강사 쪽을 준다 — 공유 중이면 그 쪽으로 따라가고 그 쪽 판서를 받는다', async () => {
+test('수강생: ink:join이 지금 쪽 판서와 강사 쪽을 준다. 공유 중이면 그 쪽으로 따라가고 그 쪽 판서를 받는다', async () => {
   const { store } = make('student');
   replies['ink:join'] = (b) => ({
     ok: true, canWriteShared: false, deckFileId: 'd1',
@@ -75,7 +75,7 @@ test('학습자: ink:join 이 지금 쪽 판서와 강사 쪽을 준다 — 공�
   // 따라간 쪽(0부터 4)의 판서를 다시 받았다
   expect(fetched).toEqual(['/api/courses/c1/ink?page=4']);
   expect(s.ink).toMatchObject({ deckFileId: 'd1', page: 4, shared: [{ strokeId: 'g4' }] });
-  // 학습자는 쪽을 알리지 않는다
+  // 수강생은 쪽을 알리지 않는다
   store.getState().nextPage();
   await flush();
   expect(sentOf('slide:page')).toEqual([]);
@@ -87,7 +87,7 @@ test('학습자: ink:join 이 지금 쪽 판서와 강사 쪽을 준다 — 공�
   // 쪽 수를 넘는 쪽은 마지막 쪽으로
   handlers.onSlidePage!({ courseId: 'c1', deckFileId: 'd1', page: 30, sharing: true });
   expect(store.getState().page).toBe(9);
-  // 학습자 sharing 은 학습자 자신의 따라가기 — 강사 값으로 덮지 않고, 꺼져 있으면 강사가 공유해도 옮기지 않는다
+  // 수강생 sharing 은 수강생 자신의 따라가기 — 강사 값으로 덮지 않고, 꺼져 있으면 강사가 공유해도 옮기지 않는다
   handlers.onSlidePage!({ courseId: 'c1', deckFileId: 'd1', page: 2, sharing: false });
   expect(store.getState().sharing).toBe(true);
   store.getState().patch({ sharing: false });
@@ -116,7 +116,7 @@ test('첫 ink:join 응답을 기다리는 사이 쪽이 바뀌면 지금 쪽 판
   expect(sentOf('ink:join')).toHaveLength(2);
 });
 
-test('강사: 쪽·공유를 바꾸면 slide:page 를 보낸다(0부터)', async () => {
+test('강사: 쪽·공유를 바꾸면 slide:page를 보낸다(0부터)', async () => {
   const { store } = make('staff');
   replies['ink:join'] = () => ({ ok: true, canWriteShared: true, deckFileId: 'd1', slide: null, ink: null });
   await connect(store);
@@ -130,7 +130,7 @@ test('강사: 쪽·공유를 바꾸면 slide:page 를 보낸다(0부터)', async
   ]);
 });
 
-test('진행 중 묶음은 휘발성으로, 확정 획은 같은 sid 로 · 서버가 거절하면 되돌리고 토스트', async () => {
+test('진행 중 묶음은 휘발성으로, 확정 획은 같은 sid로 · 서버가 거절하면 되돌리고 토스트', async () => {
   const { store, toasts } = make('staff');
   replies['ink:join'] = () => ({ ok: true, canWriteShared: true, deckFileId: 'd1', slide: null, ink: { deckFileId: 'd1', page: 0, shared: [], mine: [] } });
   await connect(store);
@@ -179,7 +179,7 @@ test('진행 중 묶음은 휘발성으로, 확정 획은 같은 sid 로 · 서�
   expect(toasts.length - before).toBe(1);
 });
 
-test('학습자: 진행 중 획을 받아 두고, 같은 sid 확정 획이 오면 진행 중을 지우고 확정 1개 · 다른 쪽 묶음은 버림', async () => {
+test('수강생: 진행 중 획을 받아 두고, 같은 sid 확정 획이 오면 진행 중을 지우고 확정 1개 · 다른 쪽 묶음은 버림', async () => {
   const { store } = make('student');
   replies['ink:join'] = () => ({ ok: true, canWriteShared: false, deckFileId: 'd1', slide: null, ink: { deckFileId: 'd1', page: 0, shared: [], mine: [] } });
   await connect(store);
@@ -191,7 +191,7 @@ test('학습자: 진행 중 획을 받아 두고, 같은 sid 확정 획이 오�
   handlers.onInkStroke!({ courseId: 'c1', deckFileId: 'd1', page: 0, shared: true, strokeId: 'k', stroke: pen() });
   expect(live.size).toBe(0);
   expect(store.getState().ink.shared.map((x) => x.strokeId)).toEqual(['k']);
-  // 학습자는 진행 중 묶음을 보내지 않는다
+  // 수강생은 진행 중 묶음을 보내지 않는다
   store.getState().inkLive({ tool: 'pen', kind: 'path', color: '#000', size: 1, start: 0, pts: [[0.1, 0.1]] });
   expect(lives).toHaveLength(0);
   // 지우기·전체 지우기 방송, 다른 교안 사건은 버린다

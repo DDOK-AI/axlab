@@ -24,7 +24,7 @@ import type { Viewer } from './viewer';
 
 // 실습 자료(spec F4): 강사가 파일 여러 개 또는 zip 하나를 올리면 서버가 실제 materials.tar.gz 하나로 묶는다.
 //  - zip 은 safe-zip.ts 규칙(이름·링크·충돌 거부)으로 풀어 다시 묶는다 — 풀린 크기 1GB·파일 5,000(폴더 항목 빼고) 상한. 여러 파일은 이름(경로 뺀 것)으로.
-//  - 교육생 PC(Windows·macOS·Linux)에서 풀 수 있는 이름만: Windows 금지 글자·예약 장치 이름·끝의 점/공백, 대소문자·NFC 만 다른 두 경로 거부.
+//  - 수강생 PC(Windows·macOS·Linux)에서 풀 수 있는 이름만: Windows 금지 글자·예약 장치 이름·끝의 점/공백, 대소문자·NFC 만 다른 두 경로 거부.
 //    묶음 안 경로는 NFC 로 맞춘다.
 //  - 저장 공간: 올린 바이트(zip 은 머리글 합계도)가 남은 과정 공간보다 크면 풀지 않고, 실제로 풀린 바이트가 넘는 순간 멈춘다.
 //  - 시작할 때 sweepMaterials: 남은 임시 폴더·DB 가 가리키지 않는 tar.gz 정리.

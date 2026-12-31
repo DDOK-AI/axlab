@@ -66,7 +66,7 @@ beforeEach(() => {
 });
 
 describe('저장·조회', () => {
-  test('왕복 — 순서 유지, 목록은 값 없이, reveal 은 값까지', () => {
+  test('왕복 — 순서 유지, 목록은 값 없이, reveal은 값까지', () => {
     E.saveEnv(T1, 'c1', [{ name: 'DB_URL', value: 'postgres://x' }, { name: 'MODEL', value: 'gpt-4o-mini' }]);
     expect(E.getEnv(T1, 'c1')).toEqual([{ name: 'DB_URL', hasValue: true }, { name: 'MODEL', hasValue: true }]);
     expect(E.getEnv(T1, 'c1', { reveal: true })).toEqual([{ name: 'DB_URL', hasValue: true, value: 'postgres://x' }, { name: 'MODEL', hasValue: true, value: 'gpt-4o-mini' }]);
@@ -103,15 +103,15 @@ describe('keep — 값 생략 + keep 이면 기존 값 유지', () => {
     expect(E.getEnv(T1, 'c1', { reveal: true }).map((r) => [r.name, r.value])).toEqual([['B', 'beta'], ['C', 'gamma'], ['A', 'alpha']]);
   });
 
-  test('저장된 적 없는 이름의 keep 은 400(값을 다시 넣어야 함)', () => {
+  test('저장된 적 없는 이름의 keep은 400(값을 다시 넣어야 함)', () => {
     expect(messageOf(() => E.saveEnv(T1, 'c1', [{ name: 'NEW', keep: true }]))).toBe('Env value must be entered again');
   });
 
-  test('값도 keep 도 없으면 400', () => {
+  test('값도 keep도 없으면 400', () => {
     expect(status(() => E.saveEnv(T1, 'c1', [{ name: 'A' }]))).toBe(400);
   });
 
-  test('서버 비밀값이 바뀌어 풀 수 없는 값: hasValue false, keep 은 400, 새 값은 저장된다', () => {
+  test('서버 비밀값이 바뀌어 풀 수 없는 값: hasValue false, keep은 400, 새 값은 저장된다', () => {
     const orig = process.env.AXLP_SECRET;
     process.env.AXLP_SECRET = 'secret-one';
     try {
@@ -157,7 +157,7 @@ describe('검사', () => {
     expect(E.RESERVED_ENV).toContain('PATH');
   });
 
-  test('예약 이름은 client 가 막는 이름과 같은 목록(tests/fixtures/reserved-env.json) — 저장은 되는데 PC 에서 조용히 빠지는 이름이 없다', () => {
+  test('예약 이름은 client가 막는 이름과 같은 목록(tests/fixtures/reserved-env.json) — 저장은 되는데 PC에서 조용히 빠지는 이름이 없다', () => {
     const fx = JSON.parse(readFileSync(new URL('./fixtures/reserved-env.json', import.meta.url), 'utf8')) as { names: string[]; prefixes: string[] };
     expect([...RESERVED_ENV].sort()).toEqual([...fx.names].sort());
     expect([...RESERVED_ENV_PREFIXES].sort()).toEqual([...fx.prefixes].sort());
@@ -190,7 +190,7 @@ describe('검사', () => {
     expect(messageOf(() => E.saveEnv(T1, 'c1', rows))).toBe('Env vars too large in total');
   });
 
-  test('값 모양: 문자열 아님·NUL 은 400, 실패하면 이전 값 그대로', () => {
+  test('값 모양: 문자열 아님·NUL은 400, 실패하면 이전 값 그대로', () => {
     E.saveEnv(T1, 'c1', [{ name: 'A', value: 'keep-me' }]);
     expect(status(() => E.saveEnv(T1, 'c1', [{ name: 'A', value: 5 as unknown as string }]))).toBe(400);
     expect(status(() => E.saveEnv(T1, 'c1', [{ name: 'A', value: 'a\0b' }]))).toBe(400);
@@ -200,7 +200,7 @@ describe('검사', () => {
 });
 
 describe('권한', () => {
-  test('목록: 강사·보조강사, 교육생·남의 과정 403', () => {
+  test('목록: 강사·보조강사, 수강생·남의 과정 403', () => {
     expect(status(() => E.getEnv(T1, 'c1'))).toBe('ok');
     expect(status(() => E.getEnv(V('a1'), 'c1'))).toBe('ok');
     expect(status(() => E.getEnv(V('s1'), 'c1'))).toBe(403);
@@ -222,7 +222,7 @@ describe('권한', () => {
     expect(JSON.stringify(last)).not.toContain('reveal-value-zzz');
   });
 
-  test('reveal 은 강사만', () => {
+  test('reveal은 강사만', () => {
     expect(status(() => E.getEnv(T1, 'c1', { reveal: true }))).toBe('ok');
     expect(status(() => E.getEnv(V('a1'), 'c1', { reveal: true }))).toBe(403);
     expect(status(() => E.getEnv(V('s1'), 'c1', { reveal: true }))).toBe(403);
@@ -235,7 +235,7 @@ describe('권한', () => {
 });
 
 describe('감사·알림', () => {
-  test('course.env_saved 한 건 — meta 는 이름 목록만, 값은 어디에도 없음', () => {
+  test('course.env_saved 한 건 — meta는 이름 목록만, 값은 어디에도 없음', () => {
     E.saveEnv(T1, 'c1', [{ name: 'OPENAI_KEY_ALT', value: 'sk-or-v1-supersecretvalue' }, { name: 'MODEL', value: 'my-plain-model-value' }], { ip: '10.0.0.9' });
     const rows = audits();
     expect(rows).toHaveLength(1);
@@ -266,7 +266,7 @@ describe('라우트', () => {
   const put = (body: unknown, origin = BASE) =>
     envRoute.PUT(new Request(BASE + '/api/courses/c1/env', { method: 'PUT', headers: { 'content-type': 'application/json', origin }, body: JSON.stringify(body) }), p);
 
-  test('PUT → 응답은 값 없음, GET ?reveal=1 은 강사만 값, no-store', async () => {
+  test('PUT → 응답은 값 없음, GET ?reveal=1은 강사만 값, no-store', async () => {
     as('t1');
     const r = await put({ env: [{ name: 'A', value: 'route-secret-value' }] });
     expect(r.status).toBe(200);

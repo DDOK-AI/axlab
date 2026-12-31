@@ -9,7 +9,7 @@ import { requireFeatureForRole } from './features';
 import { createSlidingWindow } from './sliding-window';
 
 // 교안 판서 저장·권한(HTTP 와 소켓이 같은 함수를 쓴다).
-// - 공유 판서(ownerId null): 쓰기·지우기는 강사, 또는 교안 관리 권한(files)·공지 권한(notice) 보조강사만. 읽기는 소속 전원(학습자는 slides 기능이 켜져 있어야).
+// - 공유 판서(ownerId null): 쓰기·지우기는 강사, 또는 교안 관리 권한(files)·공지 권한(notice) 보조강사만. 읽기는 소속 전원(수강생은 slides 기능이 켜져 있어야).
 // - 개인 필기(ownerId = 본인): 본인만 쓰고·읽고·지운다. 강사도 남의 개인 필기는 읽지 못한다(조회 함수가 항상 viewer 로 거른다).
 // - 획은 교안 파일 id(courses.slideFileId)에 묶는다 — 교안을 바꾸면 이전 판서는 조회되지 않는다.
 // - 서버가 획 스키마를 검증한 새 객체만 저장한다(알 수 없는 키는 버린다).
@@ -114,7 +114,7 @@ export function canWriteSharedInk(m: { role: string; perms: readonly string[] | 
   return m.role === 'assistant' && ((m.perms ?? []).includes('files') || (m.perms ?? []).includes('notice'));
 }
 
-/** 소속·기능 확인(학습자는 slides 가 꺼지면 403). 소켓이 공유 쓰기 권한을 따로 물을 때도 이걸 쓴다. */
+/** 소속·기능 확인(수강생은 slides 가 꺼지면 403). 소켓이 공유 쓰기 권한을 따로 물을 때도 이걸 쓴다. */
 export function inkAccess(courseId: string, userId: string): { canWriteShared: boolean } {
   const m = member(courseId, userId);
   requireFeatureForRole(courseId, m.role, 'slides');
@@ -290,8 +290,8 @@ export interface InkReplay {
 }
 
 /**
- * 한 쪽의 공유 판서를 저장 순서(createdAt)대로 — 다시보기용. 학습자·강사 모두 공유 판서만 받는다(개인 필기는 넣지 않는다).
- * 소속·기능(학습자는 slides 켜짐) 확인은 listPage 와 같다.
+ * 한 쪽의 공유 판서를 저장 순서(createdAt)대로 — 다시보기용. 수강생·강사 모두 공유 판서만 받는다(개인 필기는 넣지 않는다).
+ * 소속·기능(수강생은 slides 켜짐) 확인은 listPage 와 같다.
  */
 export function listReplay(courseId: string, userId: string, pageRaw: unknown): InkReplay {
   inkAccess(courseId, userId);
@@ -316,7 +316,7 @@ export const INK_LOSS_CONFIRM = 'Annotations would be deleted; confirmInkLoss re
 export interface InkLoss {
   /** 공유 판서 획 수 */
   sharedStrokes: number;
-  /** 교육생 개인 필기 획 수(합) */
+  /** 수강생 개인 필기 획 수(합) */
   personalStrokes: number;
   /** 개인 필기가 있는 사람 수 — 내용은 세지도 읽지도 않고 개수만 */
   personalPeople: number;
@@ -419,7 +419,7 @@ export function validateLive(raw: unknown): LiveMsg {
   return { page, sid, seq: r.seq, start: r.start, tool: r.tool, color: r.color, size: r.size, d: d.slice() as number[] };
 }
 
-/** 진행 중 묶음을 보낼 수 있는지: 공유 판서 작성자만(학습자는 늘 false). */
+/** 진행 중 묶음을 보낼 수 있는지: 공유 판서 작성자만(수강생은 늘 false). */
 export function canSendLive(courseId: string, userId: string): boolean {
   return inkAccess(courseId, userId).canWriteShared;
 }
@@ -431,7 +431,7 @@ export interface SlidePage {
   deckFileId: string;
   /** 0부터 */
   page: number;
-  /** 학습자가 따라오게 공유 중 */
+  /** 수강생이 따라오게 공유 중 */
   sharing: boolean;
 }
 const gp = globalThis as unknown as { __axlpSlidePages?: Map<string, SlidePage> };

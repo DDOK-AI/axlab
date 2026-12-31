@@ -61,7 +61,7 @@ def course_kernel_file(workdir: Path) -> Path:
 
 
 def write_course_kernel(workdir: Path, python: Path, env: Mapping[str, str], display_name: str, *, course_venv: bool = False) -> Path:
-    """과정 커널 spec 을 (다시) 쓴다. env 에 비밀값(학습자 키 등)이 있어 0600(POSIX), 같은 폴더 임시 파일 → 바꿔치기.
+    """과정 커널 spec 을 (다시) 쓴다. env 에 비밀값(수강생 키 등)이 있어 0600(POSIX), 같은 폴더 임시 파일 → 바꿔치기.
     course_venv: 과정 패키지 venv 를 쓰는 과정(묶음·직접 추가가 있음) — Jupyter 를 띄울 때 기본 python3 커널을 숨긴다(only_course_kernel)."""
     path = course_kernel_file(workdir)
     state = workdir / ".axlp"
@@ -80,7 +80,7 @@ def write_course_kernel(workdir: Path, python: Path, env: Mapping[str, str], dis
 
 def only_course_kernel(workdir: Path) -> bool:
     """과정 커널이 과정 venv 를 쓰는가(spec metadata.axlp.courseVenv) — 그러면 client 의 기본 python3 커널(패키지 없음)을 목록에서 뺀다.
-    교육생이 그걸 골라 ModuleNotFoundError 를 만나던 문제(2026-11-02 QA). 묶음 없음(none)·실습 꺼짐이면 기본 커널을 그대로 둔다."""
+    수강생이 그걸 골라 ModuleNotFoundError 를 만나던 문제(2026-11-02 QA). 묶음 없음(none)·실습 꺼짐이면 기본 커널을 그대로 둔다."""
     try:
         spec = json.loads(course_kernel_file(workdir).read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeDecodeError):
@@ -91,7 +91,7 @@ def only_course_kernel(workdir: Path) -> bool:
 
 
 def scrub_course_kernel(workdir: Path) -> bool:
-    """착석이 끝난 사람의 과정 커널 spec 에서 env(학습자 키 등)를 뺀다 — 나머지는 그대로, 원자적 다시 쓰기.
+    """착석이 끝난 사람의 과정 커널 spec 에서 env(수강생 키 등)를 뺀다 — 나머지는 그대로, 원자적 다시 쓰기.
     읽을 수 없는 spec(우리 파일인데 깨짐)은 지운다. 바꾼(지운) 게 있으면 True."""
     path = course_kernel_file(workdir)
     try:
@@ -180,4 +180,4 @@ def available() -> bool:
     return True
 
 
-UNAVAILABLE = "Jupyter 가 이 환경에 없어요. `uvx \"axlp[client]\" join <서버주소>` 로 다시 실행하세요."
+UNAVAILABLE = "Jupyter가 이 환경에 없어요. `uvx \"axlp[client]\" join <서버주소>`로 다시 실행하세요."

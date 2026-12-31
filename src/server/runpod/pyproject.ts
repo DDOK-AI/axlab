@@ -27,14 +27,14 @@ export const PRESET_REQUIRES_PYTHON = '>=3.12';
 export const PRESET_PROJECT_NAME = 'axlp-practice';
 
 // 화면 문구(해요체)
-export const PYPROJECT_TOO_LARGE = 'pyproject.toml·uv.lock 은 각각 256KB 까지 올릴 수 있어요';
-export const PYPROJECT_NO_PROJECT = 'pyproject.toml 에 [project] 표가 있어야 해요';
-export const PYPROJECT_LOCAL_SOURCE = 'pyproject.toml 의 uv 소스에 로컬 경로·git 은 쓸 수 없어요 (파드에서 받을 수 없어요)';
+export const PYPROJECT_TOO_LARGE = 'pyproject.toml·uv.lock은 각각 256KB까지 올릴 수 있어요';
+export const PYPROJECT_NO_PROJECT = 'pyproject.toml에 [project] 표가 있어야 해요';
+export const PYPROJECT_LOCAL_SOURCE = 'pyproject.toml의 uv 소스에 로컬 경로·git은 쓸 수 없어요 (파드에서 받을 수 없어요)';
 export const PYPROJECT_DIRECT_REF = '의존성에 파일·git 직접 참조(@ file:, git+)는 쓸 수 없어요';
-export const PYPROJECT_CONSTRAINTS = 'pyproject.toml 에 constraint-dependencies·override-dependencies 는 쓸 수 없어요 (실습 이미지의 torch 고정이 꺼져요)';
-export const PYPROJECT_BAD_TEXT = 'pyproject.toml·uv.lock 은 UTF-8 텍스트 파일이어야 해요';
-export const UVLOCK_NEEDS_PYPROJECT = 'uv.lock 은 pyproject.toml 과 함께 올려 주세요';
-export const UVLOCK_BAD = 'uv.lock 형식이 아니에요 (uv lock 으로 만든 파일을 올려 주세요)';
+export const PYPROJECT_CONSTRAINTS = 'pyproject.toml에 constraint-dependencies·override-dependencies는 쓸 수 없어요 (실습 이미지의 torch 고정이 꺼져요)';
+export const PYPROJECT_BAD_TEXT = 'pyproject.toml·uv.lock은 UTF-8 텍스트 파일이어야 해요';
+export const UVLOCK_NEEDS_PYPROJECT = 'uv.lock은 pyproject.toml과 함께 올려 주세요';
+export const UVLOCK_BAD = 'uv.lock 형식이 아니에요 (uv lock으로 만든 파일을 올려 주세요)';
 
 export interface PracticePyproject {
   pyproject: string;
@@ -74,7 +74,7 @@ export function presetPyproject(p: { preset: PracticePreset; extra: readonly str
   const deps = presetDependencies(p);
   if (!deps.length) return null;
   return [
-    '# AXLP 실습 패키지 프리셋으로 만든 파일 — Jupyter·ipykernel·torch 는 실습 이미지에 든 버전을 써요',
+    '# AXLP 실습 패키지 프리셋으로 만든 파일 — Jupyter·ipykernel·torch는 실습 이미지에 든 버전을 써요',
     '[project]',
     `name = ${tomlString(PRESET_PROJECT_NAME)}`,
     'version = "0.0.0"',

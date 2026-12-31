@@ -93,13 +93,13 @@ export default function RunpodLab({ title, box }: { title: string; box: (title: 
         )}
         <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 8, borderTop: '1px solid #E6E8EC', background: '#fff', padding: '4px 12px', fontSize: 12 }}>
           {mine.materialsUploading && <span role="status" className="pill pill-warn">{RP_MATERIALS_UPLOADING}</span>}
-          {noPersist && <span className="muted" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={RP_NO_PERSISTENCE_WARN}>작업을 보존하지 않는 과정이에요 — 끄면 파일이 사라져요</span>}
+          {noPersist && <span className="muted" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={RP_NO_PERSISTENCE_WARN}>작업을 보존하지 않는 과정이에요. 끄면 파일이 사라져요</span>}
           {urls && (
             <button
               type="button"
               className="btn btn-sm"
               style={{ minHeight: 28, fontSize: 12, marginLeft: 'auto' }}
-              title="Claude Code·Codex 를 이 파드에 직접 설치해 본인 계정으로 쓰는 명령이에요(요금·약관은 본인 몫). 복사해서 VS Code 터미널에 붙여 넣으세요"
+              title="Claude Code·Codex를 이 파드에 직접 설치해 내 계정으로 쓰는 명령이에요. 요금은 내 계정에서 나가요. 복사해서 VS Code 터미널에 붙여 넣으세요"
               onClick={() => void navigator.clipboard?.writeText(`curl -fsSL ${window.location.origin}/lab/ai-tools.sh | bash`).then(
                 () => showToast('AI 도구 설치 명령을 복사했어요. 터미널에 붙여 넣어 실행하세요'),
                 () => showToast('복사하지 못했어요. 주소창에 직접 입력하지 말고 터미널에서 curl 명령을 써 주세요'),
@@ -120,7 +120,7 @@ export default function RunpodLab({ title, box }: { title: string; box: (title: 
     return box(
       pod?.attempt ? RP_REPLACING : at === 0 ? '실습 환경을 만드는 중이에요' : '실습 환경을 켜는 중이에요',
       <>
-        <span style={{ fontSize: 13 }}>{at === 0 ? 'RunPod 에 자리를 잡고 있어요' : '이미지를 받고 환경을 구성하고 있어요 — 보통 1분쯤 걸려요'}</span>
+        <span style={{ fontSize: 13 }}>{at === 0 ? 'RunPod에서 빈 서버를 찾고 있어요' : '이미지를 받고 환경을 구성하고 있어요. 보통 1분쯤 걸려요'}</span>
         <Steps at={at} />
         {mine.materialsUploading && <span role="status" className="shint" style={{ margin: '4px 0 0' }}>{RP_MATERIALS_UPLOADING}</span>}
         {/* 오래 걸림 — 서버 시계(clockSkew)·이미지 크기(CPU 4분·GPU 10분) 기준. 서버 준비 감시가 CPU 6분·GPU 15분에 다른 자리에서 다시 연다 */}
@@ -134,7 +134,7 @@ export default function RunpodLab({ title, box }: { title: string; box: (title: 
       </>,
     );
   }
-  if (pod?.status === 'stopping') return box('실습 환경을 끄는 중이에요', <span style={{ fontSize: 13 }}>잠시 뒤 다시 열 수 있어요</span>);
+  if (pod?.status === 'stopping') return box('실습 환경을 끄는 중이에요', <span style={{ fontSize: 13 }}>잠시 후 다시 열 수 있어요</span>);
   if (!data.canOpen) {
     // 켜져 있다 꺼진 것(강사 모두 종료 등)이면 꺼졌다고 먼저 알린다
     if (mine.wasRunning) return box('실습이 꺼졌어요', <><span style={{ fontSize: 13 }}>강사가 실습을 종료했어요. 다시 시작하면 여기서 다시 열 수 있어요</span>{warn}</>);

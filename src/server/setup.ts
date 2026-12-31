@@ -166,7 +166,7 @@ export async function runSetup(input: Record<string, unknown>, opts: { ip: strin
     getDb().update(users).set({ emailVerified: true, isOwner: true }).where(eq(users.id, res.response.user.id)).run();
     removeCodeFile();
     const u = res.response.user;
-    recordAudit({ actor: { userId: u.id, name: u.name, kind: 'account' }, ip: opts.ip, action: 'setup.first', targetType: 'user', targetId: u.id, summary: `첫 설정을 마쳤어요 — 서버 관리자 ${u.name} 님` });
+    recordAudit({ actor: { userId: u.id, name: u.name, kind: 'account' }, ip: opts.ip, action: 'setup.first', targetType: 'user', targetId: u.id, summary: `첫 설정을 마쳤어요. 서버 관리자 ${u.name} 님` });
     return res.headers;
   });
 }

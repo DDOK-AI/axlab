@@ -50,7 +50,7 @@ test('고정 메모리: 무작위 아이디를 수십만 번 틀려도 칸 수�
   expect(t.retryAfter('victim')).toBeGreaterThanOrEqual(60);
 });
 
-test('한 아이디의 실패가 다른(모르는) 아이디를 잠그지 않는다 — 공용 칸이 없어 전체가 함께 잠기지 않는다', () => {
+test('한 아이디의 실패가 다른(모르는) 아이디를 잠그지 않는다. 공용 칸이 없어 전체가 함께 잠기지 않는다', () => {
   const t = createLoginThrottle(() => 0, Buffer.from('fixed-test-key-02'));
   for (let i = 0; i < 100; i++) t.fail('attacked'); // 한 아이디에 계속 실패
   expect(t.retryAfter('attacked')).toBeGreaterThan(0);
@@ -118,7 +118,7 @@ test('충돌 오라클 방지(2): 충돌 계정이 먼저 한 번 틀려 꼬리�
   expect(clean.retryAfter('victim')).toBe(0); // 처음부터 4회(잠금 아님)
 });
 
-test('칸은 비밀 키로 정해진다 — 키가 다르면 같은 아이디도 다른 칸이라 남이 일부러 겹치게 만들 수 없다', () => {
+test('칸은 비밀 키로 정해진다. 키가 다르면 같은 아이디도 다른 칸이라 남이 일부러 겹치게 만들 수 없다', () => {
   const a = createLoginThrottle(() => 0, Buffer.from('key-A-key-A-key-A'));
   const b = createLoginThrottle(() => 0, Buffer.from('key-B-key-B-key-B'));
   // 같은 키는 항상 같은 칸(잠금이 유지)
@@ -136,7 +136,7 @@ test('칸은 비밀 키로 정해진다 — 키가 다르면 같은 아이디도
   expect(collide.filter((c) => b.retryAfter(c) > 0).length).toBeLessThan(collide.length);
 });
 
-test('begin: 같은 아이디는 동시에 한 건만 — 끝나면(fail·success·release) 다시, 끝나지 않은 표시는 20초 뒤 저절로 풀린다', () => {
+test('begin: 같은 아이디는 동시에 한 건만 — 끝나면(fail·success·release) 다시, 끝나지 않은 표시는 20초 뒤 자동으로 풀린다', () => {
   let now = 0;
   const t = createLoginThrottle(() => now);
   expect(t.begin('Kim')).toEqual({ ok: true });
@@ -195,7 +195,7 @@ test('로그인: 틀린 비밀번호 5번 뒤에는 맞는 비밀번호도 429 �
 const signInUser = (body: Record<string, unknown>) =>
   route.POST(new Request(`${BASE}/api/auth/sign-in/username`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify(body) }));
 
-test('우회 방지: 사용자 이름 로그인에 email 을 같이 넣어도 잠금은 실제로 쓰이는 username 기준 — 5번 뒤 429', async () => {
+test('우회 방지: 사용자 이름 로그인에 email을 같이 넣어도 잠금은 실제로 쓰이는 username 기준 — 5번 뒤 429', async () => {
   const { createLearnerAccount } = await import('@/server/auth');
   await createLearnerAccount({ username: '홍길동', name: '홍길동', password: 'secret1' });
   for (let i = 0; i < 5; i++) {

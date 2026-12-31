@@ -7,7 +7,7 @@ import { withTempDb } from './helpers/db';
 import { startFakeS3, type FakeS3 } from './helpers/fake-s3';
 
 // 실습 자료·실습 환경 파일·스냅샷 주소(src/server/runpod/delivery.ts·pyproject.ts): S3 / 공개 주소 / 없음 세 모드,
-// 교육생 키 분리·만료 7일·내용 주소 재업로드, 공개 주소 서명 토큰(버전 고정·만료·변조 거부), 프리셋 pyproject, 올린 pyproject 검사·권한·감사.
+// 수강생 키 분리·만료 7일·내용 주소 재업로드, 공개 주소 서명 토큰(버전 고정·만료·변조 거부), 프리셋 pyproject, 올린 pyproject 검사·권한·감사.
 let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
 vi.mock('@/server/course-frame', () => ({ notifyCourseChanged: () => {} }));
@@ -121,7 +121,7 @@ beforeEach(async () => {
 });
 
 describe('none 모드', () => {
-  test('S3 도 공개 주소도 없으면 주소 없음(자료가 있어도), 까닭 no_public_url', async () => {
+  test('S3도 공개 주소도 없으면 주소 없음(자료가 있어도), 까닭 no_public_url', async () => {
     await uploadMat('print(1)');
     expect(await D.deliveryUrls('c1', 's1')).toEqual({ mode: 'none', status: NONE_STATUS });
     expect(D.deliveryStatus('c1')).toMatchObject({ mode: 'none', reason: 'no_public_url', ...NONE_STATUS });
@@ -162,7 +162,7 @@ describe('none 모드', () => {
 });
 
 describe('S3 모드', () => {
-  test('교육생마다 다른 스냅샷 키, 만료 604800, 없는 키 코드 404 403, 서명 URL 로 실제 GET·PUT', async () => {
+  test('수강생마다 다른 스냅샷 키, 만료 604800, 없는 키 코드 404 403, 서명 URL로 실제 GET·PUT', async () => {
     await useS3();
     const a = await D.deliveryUrls('c1', 's1');
     const b = await D.deliveryUrls('c1', 's2');
@@ -192,7 +192,7 @@ describe('S3 모드', () => {
     expect(new URL(a.WS_RESTORE_URL!).pathname).toBe('/axlp-bucket/team/2026/c1/s1/workspace.tar.gz');
   });
 
-  test('S3 로 바꾸면·자료가 바뀌면 미리 올린다 — 열기는 올린 것을 쓰고 다시 올리지 않음', async () => {
+  test('S3로 바꾸면·자료가 바뀌면 미리 올린다. 열기는 올린 것을 쓰고 다시 올리지 않음', async () => {
     const m1 = await uploadMat('print("v1")');
     await useS3();
     await settle();
@@ -214,7 +214,7 @@ describe('S3 모드', () => {
     expect(s3.requests).toHaveLength(0); // 60초 안의 기억은 믿는다
   });
 
-  test('자료·프리셋 pyproject 를 presigned GET 으로, 올린 기억은 60초 뒤 HEAD 로 다시 확인(지워졌으면 다시 올림)', async () => {
+  test('자료·프리셋 pyproject를 presigned GET으로, 올린 기억은 60초 뒤 HEAD로 다시 확인(지워졌으면 다시 올림)', async () => {
     await useS3();
     const m = await uploadMat('print("v1")');
     const a = await D.deliveryUrls('c1', 's1');
@@ -245,7 +245,7 @@ describe('S3 모드', () => {
     expect(s3.requests.map((r) => r.method)).toEqual(['HEAD', 'HEAD']);
   });
 
-  test('50MB 넘는 자료는 열기가 기다리지 않는다 — 올리는 중이면 자료 없이 열고 status uploading, 끝나면 다음 열기에 주소', async () => {
+  test('50MB 넘는 자료는 열기가 기다리지 않는다. 올리는 중이면 자료 없이 열고 status uploading, 끝나면 다음 열기에 주소', async () => {
     await useS3();
     await settle();
     D.setInlineUploadMaxForTests(0); // 모든 자료를 "큰 자료"로
@@ -258,7 +258,7 @@ describe('S3 모드', () => {
     expect(a.WS_SHARED_VERSION).toBeUndefined();
     expect(a.WS_RESTORE_URL).toBeTruthy(); // 스냅샷 보존은 그대로
     expect(D.deliveryStatus('c1').shared).toBe('uploading');
-    expect(D.MATERIALS_UPLOADING).toBe('자료를 올리는 중이에요 — 잠시 뒤 다시 열면 받아요');
+    expect(D.MATERIALS_UPLOADING).toBe('자료를 올리는 중이에요. 잠시 후 다시 열면 받아요');
     s3.releasePuts();
     await settle();
     const b = await D.deliveryUrls('c1', 's1');
@@ -280,7 +280,7 @@ describe('S3 모드', () => {
     expect(s3.requests.filter((r) => r.method === 'PUT' && r.key.includes('materials-')).map((r) => r.key)).toContain(`axlp/c1/shared/materials-${m2.sha256}.tar.gz`);
   });
 
-  test('pyproject 를 올리면(uv.lock 포함) 버전이 바뀌어 다시 올리고 WS_UVLOCK_URL 도', async () => {
+  test('pyproject를 올리면(uv.lock 포함) 버전이 바뀌어 다시 올리고 WS_UVLOCK_URL 도', async () => {
     await useS3();
     const a = await D.deliveryUrls('c1', 's1');
     PY.savePracticePyproject(T1, 'c1', { pyproject: '[project]\nname = "x"\nversion = "0"\ndependencies = ["httpx==0.28.1"]\n', uvLock: 'version = 1\n\n[[package]]\nname = "httpx"\n' });
@@ -333,7 +333,7 @@ describe('S3 모드', () => {
     expect(logs).not.toContain('X-Amz-Signature');
   });
 
-  test('pyproject 와 uv.lock 은 함께만 — 락 올리기가 실패하면 둘 다 빼고 status failed', async () => {
+  test('pyproject와 uv.lock은 함께만 — 락 올리기가 실패하면 둘 다 빼고 status failed', async () => {
     await useS3();
     await settle();
     s3.failPuts = true;
@@ -385,7 +385,7 @@ describe('S3 모드', () => {
 });
 
 describe('공개 주소 모드', () => {
-  test('S3 가 아니고 AXLP_PUBLIC_URL 이 공개 https 면 서버 서명 주소, 스냅샷 주소 없음', async () => {
+  test('S3가 아니고 AXLP_PUBLIC_URL이 공개 https 면 서버 서명 주소, 스냅샷 주소 없음', async () => {
     process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
     const m = await uploadMat('print("pub")');
     const a = await D.deliveryUrls('c1', 's1');
@@ -471,7 +471,7 @@ describe('공개 주소 모드', () => {
     expect((await fetchUrl(b.WS_SHARED_URL!)).status).toBe(404);
   });
 
-  test('uv.lock 이 있으면 WS_UVLOCK_URL, 지우면(프리셋으로) 이전 주소는 24시간 보관본으로', async () => {
+  test('uv.lock이 있으면 WS_UVLOCK_URL, 지우면(프리셋으로) 이전 주소는 24시간 보관본으로', async () => {
     process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
     PY.savePracticePyproject(T1, 'c1', { pyproject: '[project]\nname = "x"\nversion = "0"\n', uvLock: 'version = 1\n[[package]]\nname = "x"\n' });
     const a = await D.deliveryUrls('c1', 's1');
@@ -488,7 +488,7 @@ describe('공개 주소 모드', () => {
 });
 
 describe('실습 환경 파일(pyproject)', () => {
-  test('프리셋 → 최소 pyproject: requires-python >=3.12, 묶음 패키지 + 직접 추가, ipykernel·torch 는 빼고(이미지 것)', () => {
+  test('프리셋 → 최소 pyproject: requires-python >=3.12, 묶음 패키지 + 직접 추가, ipykernel·torch는 빼고(이미지 것)', () => {
     P.savePractice(T1, 'c1', { preset: 'ml', extra: ['torch==2.6.0', 'httpx==0.28.1', 'pandas==3.0.5'] });
     const p = PY.practicePyproject('c1')!;
     expect(p.source).toBe('preset');
@@ -523,7 +523,7 @@ describe('실습 환경 파일(pyproject)', () => {
       return null;
     }
   })();
-  test.skipIf(!uvBin)('실제 uv lock --python 3.12 로 data·ml·web 프리셋이 풀린다', (ctx) => {
+  test.skipIf(!uvBin)('실제 uv lock --python 3.12로 data·ml·web 프리셋이 풀린다', (ctx) => {
     for (const preset of ['data', 'ml', 'web'] as const) {
       const dir = mkdtempSync(join(tmp.dir, `uvlock-${preset}-`));
       writeFileSync(join(dir, 'pyproject.toml'), PY.presetPyproject({ preset, extra: [] })!);

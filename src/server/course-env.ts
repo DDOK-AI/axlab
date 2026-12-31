@@ -1,6 +1,6 @@
-// 과정 환경 변수(spec F3) — 학습자 실습 폴더의 .env 로 전달되는 이름·값. 값은 secrets.ts 로 암호화해 둔다.
+// 과정 환경 변수(spec F3) — 수강생 실습 폴더의 .env 로 전달되는 이름·값. 값은 secrets.ts 로 암호화해 둔다.
 // 권한: 목록(이름·값 있음)은 강사·보조강사, 값 보기(reveal)와 저장은 강사만(과정 설정 저장과 같은 규칙).
-// 값은 강사 화면의 "값 보기"에서만 평문으로 나간다(교육생에게는 어차피 .env 로 가는 값). 로그·감사에는 이름만.
+// 값은 강사 화면의 "값 보기"에서만 평문으로 나간다(수강생에게는 어차피 .env 로 가는 값). 로그·감사에는 이름만.
 import { asc, eq } from 'drizzle-orm';
 import { recordAudit } from './audit';
 import { notifyCourseChanged } from './course-frame';
@@ -19,7 +19,7 @@ export interface EnvItem {
   hasValue: boolean;
   /** reveal 일 때만 */
   value?: string;
-  /** 예약 이름(예약 목록이 넓어지기 전에 저장된 값) — 저장은 남지만 교육생 PC·RunPod 파드에는 전달되지 않는다(화면: ENV_RESERVED_NOTE) */
+  /** 예약 이름(예약 목록이 넓어지기 전에 저장된 값) — 저장은 남지만 수강생 PC·RunPod 파드에는 전달되지 않는다(화면: ENV_RESERVED_NOTE) */
   reserved?: true;
 }
 

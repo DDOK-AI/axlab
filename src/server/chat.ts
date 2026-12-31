@@ -11,7 +11,7 @@ import { createSlidingWindow } from './sliding-window';
 
 // 소통(채널·DM·메시지·반응). 실시간 전달은 src/server/socket.ts, 여기는 저장과 권한만.
 // - 공개 채널: 과정 소속 전원이 읽고 쓴다. posting 'staff'(공지)는 강사·공지 권한 보조강사만 새 글 — 댓글·반응은 전원.
-// - DM: 두 참여자만. 강사·보조강사 ↔ 누구나, 학습자 → 강사·보조강사만(학습자끼리 DM 은 막는다).
+// - DM: 두 참여자만. 강사·보조강사 ↔ 누구나, 수강생 → 강사·보조강사만(수강생끼리 DM 은 막는다).
 // - 채널 만들기: 강사·보조강사.
 // - 본문은 원문 그대로 저장(앞뒤 공백만 뺀다), 4000자까지. 파일이 없으면 빈 본문은 안 된다.
 // - 첨부: 같은 과정에서 보내는 사람이 볼 수 있는 파일(files.ts 의 보기 권한).
@@ -68,12 +68,12 @@ export function accessChannel(channelId: string, userId: string): { ch: ChannelR
   if (!ch) throw new CourseError(404, 'Channel not found');
   const m = requireMember(ch.courseId, userId);
   if (ch.kind === 'dm' && !isDmMember(ch.id, userId)) throw new CourseError(403, 'Forbidden');
-  // 소통 기능이 꺼져 있으면 학습자는 읽기·쓰기 모두 403(강사·보조강사는 그대로)
+  // 소통 기능이 꺼져 있으면 수강생은 읽기·쓰기 모두 403(강사·보조강사는 그대로)
   requireFeatureForRole(ch.courseId, m.role, 'chat');
   return { ch, m };
 }
 
-// 과정 방(course:<id>)에 들어갈 수 있는지 — 소속이 아니면 403, 소통 기능이 꺼졌으면 학습자도 403. 확인한 소속도 돌려준다.
+// 과정 방(course:<id>)에 들어갈 수 있는지 — 소속이 아니면 403, 소통 기능이 꺼졌으면 수강생도 403. 확인한 소속도 돌려준다.
 function chatMember(courseId: unknown, userId: string): { id: string; m: MemberRow } {
   const id = str(courseId);
   if (!id) throw new CourseError(400, 'Invalid courseId');
@@ -167,7 +167,7 @@ export function chatInit(courseId: string, userId: string): ChatInit {
     .innerJoin(users, eq(users.id, courseMembers.userId))
     .where(eq(courseMembers.courseId, courseId))
     .all();
-  // 소통 기능이 꺼진 학습자에게는 채널을 보내지 않는다(기록·소켓도 403)
+  // 소통 기능이 꺼진 수강생에게는 채널을 보내지 않는다(기록·소켓도 403)
   const chs = featureBlockedForRole(courseId, m.role, 'chat') ? [] : listChannels(courseId, userId);
   return { selfId: userId, people, channels: chs, canPostStaff: canPostStaff(m), canCreateChannel: isStaff(m) };
 }
@@ -268,9 +268,9 @@ export function openDm(userId: string, input: Record<string, unknown>): { channe
   if (peerId === userId) throw new CourseError(400, 'Cannot message yourself');
   const peer = memberOf(courseId, peerId);
   if (!peer) throw new CourseError(404, 'User not found');
-  // 학습자끼리는 DM 을 열지 않는다(수업 규칙) — 한쪽이 강사·보조강사여야 한다
+  // 수강생끼리는 DM 을 열지 않는다(수업 규칙) — 한쪽이 강사·보조강사여야 한다
   if (!isStaff(me) && !isStaff(peer)) throw new CourseError(403, 'Learners can only message staff');
-  // 상대가 소통이 꺼진 학습자면 열지 않는다 — 열면 상대의 연결이 DM 방에 들어가 글을 받게 된다(src/server/socket.ts dm:open)
+  // 상대가 소통이 꺼진 수강생면 열지 않는다 — 열면 상대의 연결이 DM 방에 들어가 글을 받게 된다(src/server/socket.ts dm:open)
   if (featureBlockedForRole(courseId, peer.role, 'chat')) throw new CourseError(403, 'Chat is turned off for this user');
 
   const db = getDb();

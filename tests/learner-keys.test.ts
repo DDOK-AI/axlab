@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { withTempDb } from './helpers/db';
 
-// OpenRouter 관리 키·학습자 키(spec F2): 가짜 OpenRouter(AXLP_OPENROUTER_API)로 발급 이름·한도·회수 순서·오류 문구·
+// OpenRouter 관리 키·수강생 키(spec F2): 가짜 OpenRouter(AXLP_OPENROUTER_API)로 발급 이름·한도·회수 순서·오류 문구·
 // 암호문 저장·응답/로그/감사에 키 없음·권한·감사·OpenAI 호환 이름.
 let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
@@ -202,7 +202,7 @@ describe('관리 키', () => {
     await expect(K.testManagementKey(T1, 'c1')).resolves.toEqual({ ok: true });
   });
 
-  test('권한: 강사만 저장·확인·삭제, 보조강사는 상태만, 학습자·다른 과정 강사 403', async () => {
+  test('권한: 강사만 저장·확인·삭제, 보조강사는 상태만, 수강생·다른 과정 강사 403', async () => {
     for (const who of [A1, S1, T2]) {
       expect(await status(() => K.saveManagementKey(who, 'c1', MGMT))).toBe(403);
       expect(await status(() => K.testManagementKey(who, 'c1', MGMT))).toBe(403);
@@ -298,7 +298,7 @@ describe('발급·한도·회수', () => {
     expect(await status(() => K.listLearnerKeys(S1, 'c1'))).toBe(403);
   });
 
-  test('회수: PATCH disabled 로 비활성, 안 되면 DELETE, 둘 다 안 되면 502 + 그대로', async () => {
+  test('회수: PATCH disabled로 비활성, 안 되면 DELETE, 둘 다 안 되면 502 + 그대로', async () => {
     calls.length = 0;
     await K.revokeLearnerKey(T1, 'c1', 's1');
     expect(calls.map((c) => c.method)).toEqual(['PATCH']);
@@ -341,7 +341,7 @@ describe('발급·한도·회수', () => {
 });
 
 describe('learnerEnv · OpenAI 호환 이름', () => {
-  test('OPENROUTER_API_KEY 만, 호환을 켜면 OPENAI_* 도, 회수·없는 사람은 빈 값', async () => {
+  test('OPENROUTER_API_KEY만, 호환을 켜면 OPENAI_* 도, 회수·없는 사람은 빈 값', async () => {
     const e = K.learnerEnv('c1', 's3');
     expect(Object.keys(e)).toEqual(['OPENROUTER_API_KEY']);
     expect(e.OPENROUTER_API_KEY).toMatch(/^sk-or-v1-learner-secret-/);
@@ -397,7 +397,7 @@ describe('라우트', () => {
     expect((await keysRoute.GET(req('GET'), ctx('c1'))).status).toBe(401);
   });
 
-  test('PUT 가 잘못된 키면 400 + 문구', async () => {
+  test('PUT가 잘못된 키면 400 + 문구', async () => {
     const res = await keysRoute.PUT(req('PUT', { key: 'sk-or-v1-wrong-key-00000' }), ctx('c1'));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe(K.BAD_MANAGEMENT_KEY);
@@ -446,7 +446,7 @@ describe('1차 수정', () => {
     expect(fake.maxInflight).toBeLessThanOrEqual(4);
   });
 
-  test('OpenRouter 가 안 될 때: 실패도 30초 캐시(목록마다 다시 묻지 않음), 목록은 성공', async () => {
+  test('OpenRouter가 안 될 때: 실패도 30초 캐시(목록마다 다시 묻지 않음), 목록은 성공', async () => {
     fake.getStatus = 500;
     const t = Date.now() + 7_200_000;
     calls.length = 0;
@@ -471,14 +471,14 @@ describe('1차 수정', () => {
     expect(row('u0')).toMatchObject({ state: 'active', limitUsd: 4 });
   });
 
-  test('회수: DELETE 가 404(이미 없음)여도 회수됨', async () => {
+  test('회수: DELETE가 404(이미 없음)여도 회수됨', async () => {
     fake.patchStatus = 500;
     fake.deleteStatus = 404;
     await K.revokeLearnerKey(T1, C, 'u1');
     expect(row('u1')!.state).toBe('revoked');
   });
 
-  test('회수: PATCH 401 은 DELETE 로 넘어가지 않고 안내, 상태 그대로', async () => {
+  test('회수: PATCH 401은 DELETE로 넘어가지 않고 안내, 상태 그대로', async () => {
     fake.patchStatus = 401;
     calls.length = 0;
     expect(await messageOf(() => K.revokeLearnerKey(T1, C, 'u2'))).toBe(K.BAD_MANAGEMENT_KEY);
@@ -542,7 +542,7 @@ describe('1차 수정', () => {
     expect((await R.DELETE(del(), rctx(C, 'r1'))).status).toBe(404);
   });
 
-  test('오류 경로 로그에도 관리 키·학습자 키가 없다 (저장 실패 → 고아 키 삭제 + log.error)', async () => {
+  test('오류 경로 로그에도 관리 키·수강생 키가 없다 (저장 실패 → 고아 키 삭제 + log.error)', async () => {
     addUser('e1', 'err one');
     member(C, 'e1', 'learner');
     const client = (getDb() as unknown as { $client: { exec: (s: string) => void } }).$client;
@@ -565,7 +565,7 @@ describe('1차 수정', () => {
   });
 });
 
-describe('명단에서 빼면 학습자 키 자동 회수', () => {
+describe('명단에서 빼면 수강생 키 자동 회수', () => {
   const C = 'c9';
   const row = (u: string) => getDb().select().from(schema.learnerKeys).where(eq(schema.learnerKeys.userId, u)).get();
   const metaOf = (r: { meta: string | null }) => (r.meta ? JSON.parse(r.meta) : {}) as { reason?: string; pending?: boolean };
@@ -586,7 +586,7 @@ describe('명단에서 빼면 학습자 키 자동 회수', () => {
     await K.issueLearnerKeys(T1, C, 'all', 3);
   });
 
-  test('명단 계정을 빼면 OpenRouter 에서 끄고 회수됨, .env 로 더 안 나가고 목록에서 사라진다(감사 한 줄)', async () => {
+  test('명단 계정을 빼면 OpenRouter에서 끄고 회수됨, .env로 더 안 나가고 목록에서 사라진다(감사 한 줄)', async () => {
     const { removeMember } = await import('@/server/roster');
     const before = removedAudits().length;
     calls.length = 0;
@@ -605,7 +605,7 @@ describe('명단에서 빼면 학습자 키 자동 회수', () => {
     await vi.waitFor(() => expect(row('rm-anon')!.state).toBe('revoked'));
   });
 
-  test('OpenRouter 가 안 받으면 회수 대기로 남아 목록에 보이고, 다시 회수하면 회수됨 — 그동안 재발급은 거절', async () => {
+  test('OpenRouter가 안 받으면 회수 대기로 남아 목록에 보이고, 다시 회수하면 회수됨 — 그동안 재발급은 거절', async () => {
     const { removeMember } = await import('@/server/roster');
     fake.patchStatus = 500;
     fake.deleteStatus = 500;

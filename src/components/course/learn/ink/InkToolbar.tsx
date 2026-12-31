@@ -4,7 +4,7 @@
 // - 교안 칸 위에 떠 있다. 손잡이로 끌어 옮기고, 가장자리 가까이 놓으면 붙는다(왼쪽·오른쪽에 붙으면 세로로).
 //   자리는 칸 크기에 대한 비율로 이 브라우저에 기억한다(localStorage) — 창·칸 크기가 바뀌어도 칸 안에 머문다. 접으면 펜 단추 하나.
 // - 공유 판서 작성자(강사·files/notice 보조강사): 선택·펜·형광펜·직선·네모·텍스트·지우개 | 색·굵기(팝오버) | 실행 취소·다시 | 이 쪽 판서 지우기(확인 창).
-// - 학습자: 펜·형광펜·텍스트·지우개(내 필기 — 나만 보여요) | 색·굵기 | 실행 취소·다시 | 강사 판서 보기·강사 따라가기 스위치.
+// - 수강생: 펜·형광펜·텍스트·지우개(내 필기 — 나만 보여요) | 색·굵기 | 실행 취소·다시 | 강사 판서 보기·강사 따라가기 스위치.
 // - 색·굵기는 도구마다 따로(펜 · 형광펜 · 텍스트, 직선·네모는 펜과 같이 — src/lib/ink/tool-style.ts). 색 팝오버 = 기본 색 + 최근 색(최대 6) +
 //   직접 고르기(색 선택기·#RRGGBB 입력), 굵기 팝오버 = 빠른 굵기 셋 + 슬라이더(펜 1–24·형광펜 8–48 px) + 미리보기, 텍스트는 크기 S·M·L·XL.
 // - 고른 도구를 다시 누르거나 Esc·접기 → 도구 없음: 판서 층이 포인터를 받지 않아 교안(HTML 포함) 클릭·스크롤이 그대로 된다.
@@ -50,7 +50,7 @@ const svg = (children: ReactNode, size = 18) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
 const TOOL_META: Record<InkTool, { label: string; key: string; icon: ReactNode }> = {
-  select: { label: '선택 — 텍스트 옮기기·더블클릭 수정', key: 'V', icon: svg(<path d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.95l-6.12 1.58a2 2 0 0 0-1.44 1.43l-1.58 6.13a.5.5 0 0 1-.95.06z" />) },
+  select: { label: '선택 · 텍스트 옮기기·더블클릭 수정', key: 'V', icon: svg(<path d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.95l-6.12 1.58a2 2 0 0 0-1.44 1.43l-1.58 6.13a.5.5 0 0 1-.95.06z" />) },
   pen: { label: '펜', key: 'P', icon: svg(<path d="M21.17 6.81a1 1 0 0 0-3.98-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z" />) },
   hl: { label: '형광펜', key: 'H', icon: svg(<><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></>) },
   line: { label: '직선', key: 'L', icon: svg(<path d="M5 19 19 5" />) },
@@ -156,7 +156,7 @@ const subscribePrefs = (l: () => void) => {
 };
 
 export interface InkToolbarProps {
-  /** 공유 판서 작성자면 'shared'(강사 도구), 학습자는 'mine'(내 필기 도구) */
+  /** 공유 판서 작성자면 'shared'(강사 도구), 수강생은 'mine'(내 필기 도구) */
   layer: InkLayerId;
   tool: InkTool | null;
   onTool(t: InkTool | null): void;
@@ -172,7 +172,7 @@ export interface InkToolbarProps {
   onRecent?(c: string): void;
   /** 지금 쪽 높이/폭 — 실행 취소로 되살리는 획에 함께 저장 */
   aspect: number;
-  /** 학습자: 강사 판서 보기 */
+  /** 수강생: 강사 판서 보기 */
   showShared: boolean;
   onShowShared(v: boolean): void;
   /** 쪽 이동 막대가 보인다 — 그 자리(아래)를 비워 둔다 */
@@ -205,7 +205,7 @@ export default function InkToolbar({
     chip?.focus();
   };
   const clearPage = () => store.getState().askThen({
-    title: '이 쪽 판서를 모두 지울까요?', text: '학습자 화면에서도 사라져요. 실행 취소로 되돌릴 수 있어요.', okLabel: '지우기',
+    title: '이 쪽 판서를 모두 지울까요?', text: '수강생 화면에서도 사라져요. 실행 취소로 되돌릴 수 있어요.', okLabel: '지우기',
     run: () => store.getState().inkClear('shared'),
   });
   // 지우개·선택 중에 색·굵기를 고치면 그 설정의 도구(마지막으로 쓴 펜·형광펜·텍스트)로 바꾼다 — 고친 값이 바로 쓰이게.

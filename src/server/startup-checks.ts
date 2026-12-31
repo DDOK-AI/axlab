@@ -16,41 +16,41 @@ export function deployWarnings(): string[] {
     try {
       pub = new URL(raw);
     } catch {
-      out.push(`AXLP_PUBLIC_URL(${raw}) 이 올바른 주소가 아니에요 — 무시하고 요청 주소(http)를 씁니다`);
+      out.push(`AXLP_PUBLIC_URL(${raw})이 올바른 주소가 아니에요. 무시하고 요청 주소(http)를 써요`);
     }
   }
   if (pub?.protocol === 'https:' && !trustProxy) {
-    out.push('AXLP_PUBLIC_URL 이 https 인데 AXLP_TRUST_PROXY 가 비어 있어요 — 프록시(Cloudflare·Traefik) 뒤라면 모든 접속이 프록시 IP 하나로 보여 입장·로그인 시도 제한이 반 전체를 막습니다. AXLP_TRUST_PROXY=true 로 두세요');
+    out.push('AXLP_PUBLIC_URL이 https인데 AXLP_TRUST_PROXY가 비어 있어요. 프록시(Cloudflare·Traefik) 뒤라면 모든 접속이 프록시 IP 하나로 보여 입장·로그인 시도 제한이 반 전체를 막아요. AXLP_TRUST_PROXY=true로 두세요');
   }
   if (pub?.protocol === 'https:') {
     // 실시간 소통 핸드셰이크가 공개 주소(https) 출처를 받는지 — 아니면 채팅이 연결되지 않는다
     const ok = isAllowedOrigin({ headers: { origin: pub.origin, host: pub.host } });
-    if (!ok) out.push(`실시간 소통이 공개 주소 출처(${pub.origin})를 받지 않아요(http 만 허용) — 채팅이 연결되지 않습니다`);
+    if (!ok) out.push(`실시간 소통이 공개 주소 출처(${pub.origin})를 받지 않아요(http만 허용). 채팅이 연결되지 않아요`);
   }
   // 신뢰할 프록시 헤더 — 정하지 않으면 cf-connecting-ip 를 먼저 믿어, Cloudflare 가 아닌 프록시 뒤에서는 위조로 IP 별 제한을 피할 수 있다
   const trustHeader = env.AXLP_TRUST_PROXY_HEADER?.trim().toLowerCase();
   if (trustProxy && !trustHeader) {
-    out.push('AXLP_TRUST_PROXY=true 인데 AXLP_TRUST_PROXY_HEADER 가 비어 있어요 — 어느 헤더의 IP 를 믿을지 정해 주세요(Cloudflare 가 맨 앞이면 cf-connecting-ip, 그 밖의 프록시면 x-forwarded-for). 정하지 않으면 클라이언트가 cf-connecting-ip 를 위조해 로그인·입장 시도 제한을 피할 수 있어요');
+    out.push('AXLP_TRUST_PROXY=true인데 AXLP_TRUST_PROXY_HEADER가 비어 있어요. 어느 헤더의 IP를 믿을지 정해 주세요(Cloudflare가 맨 앞이면 cf-connecting-ip, 그 밖의 프록시면 x-forwarded-for). 정하지 않으면 클라이언트가 cf-connecting-ip를 위조해 로그인·입장 시도 제한을 피할 수 있어요');
   } else if (trustHeader && !(TRUST_PROXY_HEADERS as readonly string[]).includes(trustHeader)) {
-    out.push(`AXLP_TRUST_PROXY_HEADER(${trustHeader}) 는 cf-connecting-ip 또는 x-forwarded-for 만 쓸 수 있어요 — 무시하고 예전 순서(cf-connecting-ip → x-forwarded-for)를 씁니다`);
+    out.push(`AXLP_TRUST_PROXY_HEADER(${trustHeader})는 cf-connecting-ip 또는 x-forwarded-for만 쓸 수 있어요. 무시하고 예전 순서(cf-connecting-ip → x-forwarded-for)를 써요`);
   }
   if (trustProxy && !pub) {
-    out.push('AXLP_TRUST_PROXY=true 인데 AXLP_PUBLIC_URL 이 비어 있어요 — 프록시 뒤 https 접속이면 AXLP_PUBLIC_URL=https://<도메인> 을 두세요(Secure 쿠키·실시간 소통 출처)');
+    out.push('AXLP_TRUST_PROXY=true인데 AXLP_PUBLIC_URL이 비어 있어요. 프록시 뒤 https 접속이면 AXLP_PUBLIC_URL=https://<도메인> 을 두세요(Secure 쿠키·실시간 소통 출처)');
   }
   const labDomain = env.AXLP_LAB_DOMAIN?.trim();
   if (pub?.protocol === 'https:' && !labDomain) {
-    out.push('AXLP_PUBLIC_URL 이 https 인데 AXLP_LAB_DOMAIN 이 비어 있어요 — 실습 화면이 LAN 포트(AXLP_LAB_PORT_RANGE)로 열려 프록시 뒤에서는 닿지 않습니다. 실습 전용 와일드카드 도메인(예: AXLP_LAB_DOMAIN=lab.example.com, DNS·인증서 *.lab.example.com)을 두세요');
+    out.push('AXLP_PUBLIC_URL이 https인데 AXLP_LAB_DOMAIN이 비어 있어요. 실습 화면이 LAN 포트(AXLP_LAB_PORT_RANGE)로 열려 프록시 뒤에서는 열리지 않아요. 실습 전용 와일드카드 도메인(예: AXLP_LAB_DOMAIN=lab.example.com, DNS·인증서 *.lab.example.com)을 두세요');
   }
   if (labDomain && !pub) {
-    out.push('AXLP_LAB_DOMAIN 을 두었는데 AXLP_PUBLIC_URL 이 비어 있어요 — 실습 화면을 LMS 안에 넣을 수 없습니다(frame-ancestors 에 넣을 LMS 출처가 없음)');
+    out.push('AXLP_LAB_DOMAIN을 두었는데 AXLP_PUBLIC_URL이 비어 있어요. 실습 화면을 LMS 안에 넣을 수 없어요(frame-ancestors에 넣을 LMS 출처가 없음)');
   }
   // 서명 키(세션·실습 티켓·device 토큰 서명). 짧으면 추측·무차별 대입에 약하다 — 값은 출력하지 않는다
   const secret = env.AXLP_SECRET?.trim();
   if (secret && secret.length < SECRET_MIN_LENGTH) {
-    out.push(`AXLP_SECRET 이 ${secret.length}자예요 — ${SECRET_MIN_LENGTH}자 이상의 무작위 값을 두세요(예: openssl rand -hex 32). 비워 두면 데이터 폴더에 자동으로 만들어요`);
+    out.push(`AXLP_SECRET이 ${secret.length}자예요. ${SECRET_MIN_LENGTH}자 이상의 무작위 값을 두세요(예: openssl rand -hex 32). 비워 두면 데이터 폴더에 자동으로 만들어요`);
   }
   if (setupCodeEnvUnusable()) {
-    out.push('AXLP_SETUP_CODE 에 영문·숫자가 없어 첫 설정 코드로 쓸 수 없어요 — 무시하고 시작 안내의 코드를 씁니다');
+    out.push('AXLP_SETUP_CODE에 영문·숫자가 없어 첫 설정 코드로 쓸 수 없어요. 무시하고 시작 안내의 코드를 써요');
   }
   return out;
 }
@@ -85,7 +85,7 @@ export function secureDataDir(
       // 고치지 못하면 아래 경고
     }
   }
-  return { warning: `데이터 폴더(${dir})를 그룹·다른 사용자가 읽을 수 있어요(권한 ${octal}) — DB·업로드·서명 키가 들어 있어요. 폴더 주인이 chmod 700 '${dir}' 로 고치세요` };
+  return { warning: `데이터 폴더(${dir})를 그룹·다른 사용자가 읽을 수 있어요(권한 ${octal}) — DB·업로드·서명 키가 들어 있어요. 폴더 주인이 chmod 700 '${dir}'로 고치세요` };
 }
 
 // 시작하면 안 되는 설정 오류(실습 포트 범위·실습 도메인). server.ts 가 출력하고 끝낸다.
@@ -104,7 +104,7 @@ export function plaintextNotice(env: NodeJS.ProcessEnv = process.env): string | 
     https = false;
   }
   if (https) return null;
-  return '평문 http 예요 — 같은 Wi-Fi 의 누구나 강사 세션·실습 쿠키·자리 토큰을 엿보고 /join 스크립트를 바꿔칠 수 있어요. 믿을 수 있는(격리된) 망에서 쓰고, 가능하면 리버스 프록시 뒤 https(AXLP_PUBLIC_URL)로 운영하세요';
+  return '평문 http예요. 같은 Wi-Fi의 누구나 강사 세션·실습 쿠키·자리 토큰을 엿보고 /join 스크립트를 바꿔칠 수 있어요. 믿을 수 있는(격리된) 망에서 쓰고, 가능하면 리버스 프록시 뒤 https(AXLP_PUBLIC_URL)로 운영하세요';
 }
 
 /**
@@ -113,8 +113,8 @@ export function plaintextNotice(env: NodeJS.ProcessEnv = process.env): string | 
  */
 export function listenErrorMessage(e: unknown, port: number): string | null {
   const code = (e as NodeJS.ErrnoException | null)?.code;
-  if (code === 'EADDRINUSE') return `포트 ${port} 를 다른 프로그램이 쓰고 있어요 — 그 프로그램을 끄거나 server --port 4000 처럼 다른 포트로 실행하세요`;
-  if (code === 'EACCES') return `포트 ${port} 를 열 권한이 없어요 — 1024 이상의 포트(예: server --port 3000)로 실행하세요`;
-  if (code === 'EADDRNOTAVAIL') return `이 PC 에 없는 주소예요(HOST) — HOST 를 비우거나 0.0.0.0 으로 실행하세요`;
+  if (code === 'EADDRINUSE') return `포트 ${port} 를 다른 프로그램이 쓰고 있어요. 그 프로그램을 끄거나 server --port 4000처럼 다른 포트로 실행하세요`;
+  if (code === 'EACCES') return `포트 ${port} 를 열 권한이 없어요. 1024 이상의 포트(예: server --port 3000)로 실행하세요`;
+  if (code === 'EADDRNOTAVAIL') return `이 PC에 없는 주소예요(HOST). HOST를 비우거나 0.0.0.0으로 실행하세요`;
   return null;
 }

@@ -33,7 +33,7 @@ export default function QuizResult() {
   const rShowAns = s.preview || quiz.showAnswers;
   const rItems: RItem[] = quiz.questions.map((x, j) => {
     const v = rAns[x.id];
-    // 실제 응시의 정오는 서버 채점 결과만 쓴다(학습자에게는 공개 전 정답이 없다). 미리 풀어보기는 화면에서 채점.
+    // 실제 응시의 정오는 서버 채점 결과만 쓴다(수강생에게는 공개 전 정답이 없다). 미리 풀어보기는 화면에서 채점.
     const ok = s.preview ? isCorrect(x, v) : !!(g && g.correct && g.correct[x.id]);
     const hasAns = x.answer !== undefined;
     const has = isAnswered(x, v);

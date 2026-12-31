@@ -29,7 +29,7 @@ describe('AWS SigV4 공식 시험 벡터', () => {
     );
   });
 
-  test('가짜 S3 의 독립 검증기도 이 벡터를 맞다고 본다(검증기 자체 시험)', () => {
+  test('가짜 S3의 독립 검증기도 이 벡터를 맞다고 본다(검증기 자체 시험)', () => {
     const url = new URL(presign(AWS_EXAMPLE, 'GET', 'test.txt', 86400, AWS_DATE));
     const verify = (method: string, raw: string) =>
       verifySigV4Query(method, url.host, raw, () => AWS_EXAMPLE.secretAccessKey, 'us-east-1', AWS_DATE.getTime() + 1000);
@@ -53,7 +53,7 @@ describe('AWS SigV4 공식 시험 벡터', () => {
     expect(new URL(presign(AWS_EXAMPLE, 'PUT', 'a', 604800)).searchParams.get('X-Amz-Expires')).toBe('604800');
   });
 
-  test('주소 모양 기본값: AWS 는 가상 호스트(점 든 버킷 빼고), MinIO·R2·IP 는 경로 스타일', () => {
+  test('주소 모양 기본값: AWS는 가상 호스트(점 든 버킷 빼고), MinIO·R2·IP는 경로 스타일', () => {
     expect(defaultPathStyle('https://s3.amazonaws.com', 'examplebucket')).toBe(false);
     expect(defaultPathStyle('https://s3.ap-northeast-2.amazonaws.com', 'my-bucket')).toBe(false);
     expect(defaultPathStyle('https://s3.amazonaws.com', 'my.bucket')).toBe(true);
@@ -63,7 +63,7 @@ describe('AWS SigV4 공식 시험 벡터', () => {
   });
 });
 
-describe('가짜 S3 가 서명을 검증', () => {
+describe('가짜 S3가 서명을 검증', () => {
   // 가짜 S3 는 127.0.0.1(http) — 내부 주소 예외(시험 전용). 주소 검사는 tests/runpod-s3-guard.test.ts
   beforeAll(() => {
     process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
@@ -98,7 +98,7 @@ describe('가짜 S3 가 서명을 검증', () => {
     expect(s3.requests.every((r) => r.ok && r.style === 'path')).toBe(true);
   });
 
-  test('파드처럼 Content-Type 을 붙여 PUT 해도 서명이 맞다(서명 머리글은 host 하나)', async () => {
+  test('파드처럼 Content-Type을 붙여 PUT 해도 서명이 맞다(서명 머리글은 host 하나)', async () => {
     const url = new URL(presign(cfg, 'PUT', 'axlp/c1/u1/workspace.tar.gz', 600));
     const status = await new Promise<number>((resolve, reject) => {
       const r = request(url, { method: 'PUT', headers: { 'content-type': 'application/octet-stream', 'content-length': '3' } }, (res) => {

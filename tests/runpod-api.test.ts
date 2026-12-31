@@ -35,7 +35,7 @@ const kindOf = async (fn: () => Promise<unknown>) => {
   }
 };
 
-test('모든 호출이 Authorization: Bearer 만 쓰고 URL·본문에 키가 없다', async () => {
+test('모든 호출이 Authorization: Bearer만 쓰고 URL·본문에 키가 없다', async () => {
   await api.account();
   await api.gpuTypes();
   await api.datacenters();
@@ -69,7 +69,7 @@ describe('파드 만들기', () => {
     });
   });
 
-  test('CPU 이미지: cpu 종류·vCPU 2, COMMUNITY 를 줘도 SECURE, 볼륨이 없으면 mounts·데이터센터 칸 없음', async () => {
+  test('CPU 이미지: cpu 종류·vCPU 2, COMMUNITY를 줘도 SECURE, 볼륨이 없으면 mounts·데이터센터 칸 없음', async () => {
     const r = await api.deployPod({ name: 'axlp-s-c', image: CPU, cloudType: 'COMMUNITY', diskGb: 20, env: { A: '1' } });
     expect(r).toEqual({ id: 'cpu1', status: 'PROVISIONING', costPerHr: 0.06 });
     expect(fake.calls.at(-1)!.body).toEqual({ name: 'axlp-s-c', image: CPU, cloud: 'SECURE', disk: 20, ports: ['8888/http', '8080/http'], env: { A: '1' }, cpu: { id: 'cpu3c', vcpuCount: 2 } });
@@ -185,7 +185,7 @@ describe('오류 분류', () => {
 });
 
 describe('조회·정리', () => {
-  test('podStatus: 있으면 상태·단가, 없으면 null. terminate/deleteVolume 404 는 성공', async () => {
+  test('podStatus: 있으면 상태·단가, 없으면 null. terminate/deleteVolume 404는 성공', async () => {
     const p = await api.deployPod({ name: 'axlp-s-1', image: CPU, cloudType: 'SECURE', diskGb: 20, env: {} });
     expect(await api.podStatus(p.id)).toEqual({ id: p.id, name: 'axlp-s-1', status: 'RUNNING', costPerHr: 0.06 });
     await api.terminatePod(p.id);
@@ -233,7 +233,7 @@ describe('조회·정리', () => {
     expect(await kindOf(() => api.listVolumes(''))).toBe('invalid');
   });
 
-  test('createVolume: 이름·크기·데이터센터를 보내고 id 를 받는다', async () => {
+  test('createVolume: 이름·크기·데이터센터를 보내고 id를 받는다', async () => {
     const v = await api.createVolume({ name: 'axlp-abc', sizeGb: 10, dataCenterId: 'EU-RO-1' });
     expect(v).toMatchObject({ name: 'axlp-abc', sizeGb: 10, dataCenterId: 'EU-RO-1' });
     expect(fake.calls.at(-1)!.body).toEqual({ name: 'axlp-abc', size: 10, dataCenter: 'EU-RO-1' });

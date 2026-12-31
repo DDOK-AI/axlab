@@ -5,12 +5,12 @@ from axlp import __version__
 from axlp import server as server_mod
 from axlp.console import safe_console
 
-_NEED_CLIENT = f'교육생 PC 기능은 client 확장이 필요해요 — 강사 화면의 한 줄 명령(curl -fsSL <서버주소>/join | sh)을 실행하거나: uvx "axlp[client]=={__version__}" join <서버주소>'
+_NEED_CLIENT = f'수강생 PC 기능은 client 확장이 필요해요 — 강사 화면의 한 줄 명령(curl -fsSL <서버주소>/join | sh)을 실행하거나: uvx "axlp[client]=={__version__}" join <서버주소>'
 _NEED_SERVER = f'강사 PC 서버는 server 확장이 필요해요: uvx --python ">=3.11.5,<3.15" "axlp[server]=={__version__}"'
 _HINTS = f"""AXLP {__version__} — 실시간 강의·실습 학습 지원 플랫폼
 
   강사 PC(서버)    uvx --python ">=3.11.5,<3.15" "axlp[server]=={__version__}"
-  교육생 PC        curl -fsSL http://<강사PC주소>:<포트>/join | sh
+  수강생 PC        curl -fsSL http://<강사PC주소>:<포트>/join | sh
                    (Windows PowerShell: irm http://<강사PC주소>:<포트>/join.ps1 | iex)
 
 자세히: axlp --help"""
@@ -38,7 +38,7 @@ def _run_server(port=None, host=None, data_dir=None) -> int:
 
 
 def main(argv=None):
-    safe_console()  # 강사 PC 서버·교육생 client 모두 — 파이프로 넘긴 Windows 화면에서 한국어 출력이 죽지 않게
+    safe_console()  # 강사 PC 서버·수강생 client 모두 — 파이프로 넘긴 Windows 화면에서 한국어 출력이 죽지 않게
     parser = argparse.ArgumentParser(prog="axlp", description="AXLP 학습 지원 플랫폼 CLI")
     parser.add_argument("--version", action="version", version=f"axlp {__version__}")
     parser.add_argument("-v", "--verbose", action="store_true", help=argparse.SUPPRESS)
@@ -49,7 +49,7 @@ def main(argv=None):
         client_cli.add_parser(sub)
         client_cli.add_join_args(sub.add_parser("join", help="= axlp client join"))
     else:
-        sub.add_parser("client", help="교육생 PC: 자리 등록·실습 연결 (axlp[client] 필요)").add_argument("rest", nargs=argparse.REMAINDER)
+        sub.add_parser("client", help="수강생 PC: 자리 등록·실습 연결 (axlp[client] 필요)").add_argument("rest", nargs=argparse.REMAINDER)
         sub.add_parser("join", help="= axlp client join (axlp[client] 필요)").add_argument("rest", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
 

@@ -1,4 +1,4 @@
-// 과정 비밀값 암호화(spec "공통: 비밀값 저장") — 환경 변수 값·OpenRouter 관리 키·학습자 키·RunPod 관리 키·S3 비밀 키·파드 비밀을 디스크에 암호문으로 둔다.
+// 과정 비밀값 암호화(spec "공통: 비밀값 저장") — 환경 변수 값·OpenRouter 관리 키·수강생 키·RunPod 관리 키·S3 비밀 키·파드 비밀을 디스크에 암호문으로 둔다.
 // 키: AXLP_SECRET(또는 데이터 폴더의 생성 비밀값 — auth.ts resolveSecret, 세션과 같은 출처)에서 HKDF-SHA256(info axlp:course-secrets:v1) 32바이트.
 // AES-256-GCM, 값마다 무작위 12바이트 nonce, AAD = `<courseId>:<kind>:<name>` — 암호문을 다른 과정·칸으로 옮겨 붙이면 풀리지 않는다.
 // 저장 형식 `v1:<b64 nonce>:<b64 ciphertext+tag>`. 풀기 실패(비밀값이 바뀜·변조·형식 틀림)는 null — 던지지 않는다(화면은 "다시 저장해 주세요").

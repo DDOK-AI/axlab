@@ -21,9 +21,9 @@ const render = (s: SeatDto) => {
   return renderToString(createElement(CourseStoreProvider as (p: { store: CourseStoreApi }) => ReactNode, { store }, createElement(SeatCard, { seat: s, now: 0 })));
 };
 
-test('실패한 설치는 client 가 보낸 한 줄을 오류 색으로, 자료 결과는 버전·건너뜀', () => {
-  const html = render(seat({ cpu: 3, practice: { state: 'failed', error: '패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요' }, materials: { version: 4, skipped: 2, failed: 0 } }));
-  expect(html).toContain('<span style="color:#A12D17">패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요</span>');
+test('실패한 설치는 client가 보낸 한 줄을 오류 색으로, 자료 결과는 버전·건너뜀', () => {
+  const html = render(seat({ cpu: 3, practice: { state: 'failed', error: '패키지를 설치하지 못했어요. 인터넷 연결을 확인해 주세요' }, materials: { version: 4, skipped: 2, failed: 0 } }));
+  expect(html).toContain('<span style="color:#A12D17">패키지를 설치하지 못했어요. 인터넷 연결을 확인해 주세요</span>');
   expect(html).toContain('실습 자료 v4 · 건너뜀 2');
 });
 
@@ -35,13 +35,13 @@ test('설치 중·준비됨은 보통 글자, 보고가 없으면 줄이 없다'
   expect(none).not.toContain('실습 자료');
 });
 
-test('준비됐지만 IDE 에 잇지 못하면 경고 한 줄(오류 색)', () => {
+test('준비됐지만 IDE에 잇지 못하면 경고 한 줄(오류 색)', () => {
   const html = render(seat({ practice: { state: 'ready', warning: 'VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요' } }));
   expect(html).toContain('<span style="color:#A12D17">VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요</span>');
   expect(html).not.toContain('실습 패키지 준비됨');
 });
 
-test('강의실 배치: 자리 이름을 숫자 크기 순서로 고정하고 둘씩 붙인다 — 연결이 끊겨도 위치 그대로', () => {
+test('강의실 배치: 자리 이름을 숫자 크기 순서로 고정하고 둘씩 붙인다. 연결이 끊겨도 위치 그대로', () => {
   const s = (name: string, online = true): SeatDto => ({ ...seat(null), labId: 'lab-' + name, name, online });
   const names = (x: SeatDto[]) => classroomRows(x).map((p) => p.map((y) => y.name));
   const want = [['PC-1', 'PC-2'], ['PC-10']];

@@ -29,14 +29,14 @@ export interface DmPersonVM {
   sub: string;
   avCls: string;
 }
-// 원본은 예시 MEMBERS — 이제는 나를 뺀 사람 목록(보조강사·교육생)에서 고른다
+// 원본은 예시 MEMBERS — 이제는 나를 뺀 사람 목록(보조강사·수강생)에서 고른다
 export function dmPeopleOf(people: Record<PersonId, Person>, dms: Channel[], dmQuery: string): DmPersonVM[] {
   const dmTaken = dms.map((d) => d.who || '');
   const dq = dmQuery.trim();
   return Object.keys(people)
     .filter((k) => k !== ME_ID && dmTaken.indexOf(k) < 0)
     .filter((k) => !dq || people[k].name.indexOf(dq) >= 0)
-    .map((k) => ({ who: k, name: people[k].name, init: people[k].init, sub: people[k].role || '학습자', avCls: 'av av-' + people[k].av }));
+    .map((k) => ({ who: k, name: people[k].name, init: people[k].init, sub: people[k].role || '수강생', avCls: 'av av-' + people[k].av }));
 }
 
 // ----- 메시지 한 건 (renderVals view) -----
@@ -91,7 +91,7 @@ export interface ViewCtx {
   uploads: UploadItem[];
 }
 export function msgView(m: MessageBase & { replies?: Message['replies'] }, ch: string, parentId: string | null, x: ViewCtx): MsgVM {
-  // 목록에서 빠진 사람(내보낸 교육생 등)의 메시지
+  // 목록에서 빠진 사람(내보낸 수강생 등)의 메시지
   const p: Person = x.people[m.who] || { name: '(알 수 없음)', role: '', init: '?', av: 's' };
   const key = (parentId ? parentId + '/' : '') + m.id;
   const reacts = Object.keys(m.reactions || {}).map((e): ReactVM => {

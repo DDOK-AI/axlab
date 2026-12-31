@@ -5,7 +5,7 @@ import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// POST: "실습 시작" — 교육생이 각자 열 수 있게(파드는 열 때 만든다). 강사만.
+// POST: "실습 시작" — 수강생이 각자 열 수 있게(파드는 열 때 만든다). 강사만.
 export async function POST(req: Request, { params }: Ctx) {
   const xo = rejectCrossOrigin(req);
   if (xo) return xo;

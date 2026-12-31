@@ -58,7 +58,7 @@ const status = (fn: () => unknown): number => {
 };
 
 describe('권한', () => {
-  test('학습자 공유 판서 쓰기·지우기·전체 지우기 → 403', async () => {
+  test('수강생 공유 판서 쓰기·지우기·전체 지우기 → 403', async () => {
     const cid = await newCourse();
     INK.addStroke(cid, 't1', { page: 0, shared: true, aspect: 0.75, strokeId: 'x1', stroke: pen() });
     expect(status(() => INK.addStroke(cid, 's1', { page: 0, shared: true, aspect: 0.75, strokeId: 'x2', stroke: pen() }))).toBe(403);
@@ -77,7 +77,7 @@ describe('권한', () => {
     expect((await get(cid)).status).toBe(403);
   });
 
-  test('개인 필기는 본인만: 다른 학습자도 강사도 못 보고, 남의 것은 지울 수 없다', async () => {
+  test('개인 필기는 본인만: 다른 수강생도 강사도 못 보고, 남의 것은 지울 수 없다', async () => {
     const cid = await newCourse();
     INK.addStroke(cid, 's1', { page: 0, shared: false, aspect: 0.75, strokeId: 'mine', stroke: pen({ color: '#ff0000' }) });
     INK.addStroke(cid, 't1', { page: 0, shared: true, aspect: 0.75, strokeId: 'pub', stroke: pen() });
@@ -102,7 +102,7 @@ describe('권한', () => {
     expect(INK.eraseStroke(cid, 's1', { page: 0, shared: false, strokeId: 'mine' })).toBe(true);
   });
 
-  test('같은 strokeId 는 바꿔 쓴다(텍스트 수정) — 층이 다르면 서로 영향 없음', async () => {
+  test('같은 strokeId는 바꿔 쓴다(텍스트 수정). 층이 다르면 서로 영향 없음', async () => {
     const cid = await newCourse();
     const t = (text: string) => ({ tool: 'text', kind: 'text', color: '#000', pts: [[0.1, 0.1]], text });
     INK.addStroke(cid, 't1', { page: 1, shared: true, aspect: 0.75, strokeId: 'same', stroke: t('가') });
@@ -115,7 +115,7 @@ describe('권한', () => {
 });
 
 describe('교안·기능', () => {
-  test('교안을 바꾸면 이전 판서는 보이지 않는다(교안 id 로 구분)', async () => {
+  test('교안을 바꾸면 이전 판서는 보이지 않는다(교안 id로 구분)', async () => {
     const cid = await newCourse();
     INK.addStroke(cid, 't1', { page: 0, shared: true, aspect: 0.75, strokeId: 'old', stroke: pen() });
     INK.addStroke(cid, 's1', { page: 0, shared: false, aspect: 0.75, strokeId: 'oldmine', stroke: pen() });
@@ -135,7 +135,7 @@ describe('교안·기능', () => {
     expect(INK.listPage(cid, 't1', 0)).toEqual({ deckFileId: null, page: 0, shared: [], mine: [] });
   });
 
-  test('slides 기능이 꺼지면 학습자는 읽기·쓰기 모두 403, 강사는 그대로', async () => {
+  test('slides 기능이 꺼지면 수강생은 읽기·쓰기 모두 403, 강사는 그대로', async () => {
     const cid = await newCourse();
     INK.addStroke(cid, 't1', { page: 0, shared: true, aspect: 0.75, strokeId: 'x', stroke: pen() });
     C.updateCourse(cid, { features: { slides: false } });
@@ -178,7 +178,7 @@ describe('스키마 검증', () => {
     expect(INK.validateStroke({ ...pen(), id: 'zzz' })).not.toHaveProperty('id');
   });
 
-  test('범위 밖 좌표 거부(x 0..1 = 쪽 폭, y 0..1 = 쪽 높이 — aspect 와 무관, 작은 오차만 허용)', () => {
+  test('범위 밖 좌표 거부(x 0..1 = 쪽 폭, y 0..1 = 쪽 높이 — aspect와 무관, 작은 오차만 허용)', () => {
     rej(pen({ pts: [[1.01, 0.1]] }));
     rej(pen({ pts: [[-0.01, 0.1]] }));
     rej(pen({ pts: [[0.1, 1.01]] }));
@@ -209,7 +209,7 @@ describe('스키마 검증', () => {
     ok(pen({ color: '#ABCDEF' }));
   });
 
-  test('점 5,000 초과·64KB 초과·점 0개 거부, 5,000 은 통과', () => {
+  test('점 5,000 초과·64KB 초과·점 0개 거부, 5,000은 통과', () => {
     const many = (n: number) => Array.from({ length: n }, (_, i) => [(i % 1000) / 1000, 0.5]);
     ok(pen({ pts: many(5000) }));
     rej(pen({ pts: many(5001) }));
@@ -264,7 +264,7 @@ describe('스키마 검증', () => {
 });
 
 describe('감사', () => {
-  test('공유 판서 쪽 지우기만 ink.clear_page 로 남고, 획 추가·개인 지우기는 안 남는다', async () => {
+  test('공유 판서 쪽 지우기만 ink.clear_page로 남고, 획 추가·개인 지우기는 안 남는다', async () => {
     const cid = await newCourse();
     const { auditBy } = await import('@/server/audit');
     const by = auditBy({ userId: 't1', name: 't1', kind: 'account' } as never, new Headers());
@@ -303,7 +303,7 @@ describe('보강(리뷰 1차)', () => {
     expect(INK.listPage(cid, 't1', 0).mine).toHaveLength(0);
   });
 
-  test('같은 (층·쪽·strokeId) 중복 삽입은 DB 가 막는다(유일 인덱스)', async () => {
+  test('같은 (층·쪽·strokeId) 중복 삽입은 DB가 막는다(유일 인덱스)', async () => {
     const cid = await newCourse();
     const db = getDb();
     const deck = db.select({ id: schema.courses.slideFileId }).from(schema.courses).where(eq(schema.courses.id, cid)).get()!.id!;

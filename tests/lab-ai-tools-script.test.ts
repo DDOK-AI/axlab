@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-// 실습 파드에서 교육생이 직접 실행하는 AI 도구 설치 도우미(public/lab/ai-tools.sh) — 내용 규칙과 문법
+// 실습 파드에서 수강생이 직접 실행하는 AI 도구 설치 도우미(public/lab/ai-tools.sh) — 내용 규칙과 문법
 const file = join(process.cwd(), 'public', 'lab', 'ai-tools.sh');
 const text = readFileSync(file, 'utf8');
 
@@ -28,7 +28,7 @@ describe('public/lab/ai-tools.sh', () => {
     expect(text).toContain('AXLP·운영자는 AI 사용량을 제공하거나 결제하지 않아요');
   });
 
-  test('키·토큰을 읽거나 보내지 않고, sudo 도 쓰지 않는다', () => {
+  test('키·토큰을 읽거나 보내지 않고, sudo도 쓰지 않는다', () => {
     expect(text).not.toMatch(/\bsudo\b/);
     expect(text).not.toMatch(/API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY|\.claude\/\.credentials|auth\.json/);
   });

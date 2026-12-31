@@ -35,7 +35,7 @@ describe('normalizeHex', () => {
   it.each([
     ['#abcdef', '#ABCDEF'], ['abcdef', '#ABCDEF'], ['#abc', '#AABBCC'], [' 0f0 ', '#00FF00'],
   ])('%s → %s', (a, b) => expect(normalizeHex(a)).toBe(b));
-  it.each(['#abcd', '#abcdef00', 'red', '#ggg000', '', 12])('%s 는 거부(알파·이름 색 없음)', (v) => expect(normalizeHex(v)).toBeNull());
+  it.each(['#abcd', '#abcdef00', 'red', '#ggg000', '', 12])('%s는 거부(알파·이름 색 없음)', (v) => expect(normalizeHex(v)).toBeNull());
 });
 
 describe('굵기 px ↔ 배율', () => {
@@ -134,12 +134,12 @@ describe('색 팝오버', () => {
     expect(html).toContain(`id="${id}" role="alert">#RRGGBB 형식으로 입력해요`);
     expect(colorPop({ initialHex: '#1a9' })).not.toContain('role="alert"');
   });
-  it('롤링 tabindex: 고른 색이 어느 줄에도 없으면(직접 고른 색) 줄마다 첫 항목이 Tab 으로 들어간다', () => {
+  it('롤링 tabindex: 고른 색이 어느 줄에도 없으면(직접 고른 색) 줄마다 첫 항목이 Tab으로 들어간다', () => {
     expect(tabbable(colorPop({ color: '#2F5BEA' }))).toEqual(['파랑']);
     expect(tabbable(colorPop({ color: '#ABCDEF', recent: ['#111111', '#222222'] }))).toEqual(['빨강', '최근 색 #111111']);
     expect(rovingIndex([false, false])).toBe(0);
   });
-  it('흰색 동그라미는 테두리 강조, 흰색 미리보기는 어두운 칸 · id 는 팝오버마다 다르다', () => {
+  it('흰색 동그라미는 테두리 강조, 흰색 미리보기는 어두운 칸 · id는 팝오버마다 다르다', () => {
     expect(colorPop()).toMatch(/class="ink-swatch is-light"[^>]*aria-label="흰색"/);
     expect(colorPop({ color: '#FFFFFF' })).toContain('class="ink-preview is-dark"');
     expect(isLightColor('#F2B705')).toBe(false);

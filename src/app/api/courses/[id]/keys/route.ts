@@ -8,7 +8,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 const noStore = (data: unknown) => Response.json(data, { headers: { 'cache-control': 'no-store' } });
 
-// GET: 관리 키 상태(OpenRouter·RunPod, 마지막 4자리만)·OpenAI 호환 옵션·학습자별 키 상태 — 강사·보조강사. 키 값은 어디에도 없다.
+// GET: 관리 키 상태(OpenRouter·RunPod, 마지막 4자리만)·OpenAI 호환 옵션·수강생별 키 상태 — 강사·보조강사. 키 값은 어디에도 없다.
 export async function GET(_req: Request, { params }: Ctx) {
   const v = await getViewerOrNull();
   if (!v) return json({ error: 'Unauthorized' }, 401);

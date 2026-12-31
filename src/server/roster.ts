@@ -18,7 +18,7 @@ import { disconnectUser, evictFromCourse } from './realtime';
 // - 로그인 아이디: 이메일이 있으면 이메일, 없으면 이름(username).
 // - 이미 있는 아이디: 그 계정을 만든 과정(소유 과정, users.createdByCourseId)의 강사가 자기 다른 과정에 붙일 때만
 //   소속을 붙인다(비밀번호는 바꾸지 않는다). 그 밖에는 409 — 다른 강사의 수강생·강사·보조강사 계정을 가져가지 못하게.
-// - 비밀번호 초기화는 소유 과정의 강사·교육생 관리 보조강사만.
+// - 비밀번호 초기화는 소유 과정의 강사·수강생 관리 보조강사만.
 // - 비밀번호는 응답에서 방금 정한 값만 돌려준다 — 목록에는 없다.
 // 권한 확인(requireRosterManager)은 라우트가 한다.
 
@@ -233,7 +233,7 @@ export interface AddResult {
   existing: boolean;
 }
 
-// actorId: 등록하는 사람(강사 또는 교육생 관리 보조강사) — 이미 있는 아이디를 붙일 수 있는지 판단한다.
+// actorId: 등록하는 사람(강사 또는 수강생 관리 보조강사) — 이미 있는 아이디를 붙일 수 있는지 판단한다.
 export async function addLearner(courseId: string, input: { name?: unknown; email?: unknown; password: unknown }, actorId: string, by?: AuditBy): Promise<AddResult> {
   const password = checkPassword(input.password);
   const name = str(input.name);
@@ -251,7 +251,7 @@ export async function addLearner(courseId: string, input: { name?: unknown; emai
   const userId = found ? found.id : await createAccount({ id: r.id, name: name || r.email, password, courseId });
   getDb().insert(courseMembers).values({ courseId, userId, role: 'learner' }).run();
   const student = studentById(userId);
-  auditIf(by, { courseId, action: 'roster.add', targetType: 'user', targetId: userId, summary: `교육생 ${student.name} 님을 명단에 넣었어요`, meta: { role: 'learner', existing: !!found } });
+  auditIf(by, { courseId, action: 'roster.add', targetType: 'user', targetId: userId, summary: `수강생 ${student.name} 님을 명단에 넣었어요`, meta: { role: 'learner', existing: !!found } });
   return found ? { student, existing: true } : { student: { ...student, pw: password }, existing: false };
 }
 
@@ -421,7 +421,7 @@ export async function importLearners(
 // ── 비밀번호 초기화 ─────────────────────────────────────────────────────────
 
 // 이 과정 learner 인 수강생 계정만. 강사 계정이거나 어느 과정에서든 강사·보조강사인 계정은 403.
-// 그리고 actor 가 그 계정의 소유 과정(createdByCourseId)에서 강사이거나 교육생 관리 보조강사여야 한다 —
+// 그리고 actor 가 그 계정의 소유 과정(createdByCourseId)에서 강사이거나 수강생 관리 보조강사여야 한다 —
 // 이 과정 소속이라는 것만으로는 안 된다(다른 강사의 수강생 계정을 가로채지 못하게).
 export async function resetLearnerPassword(courseId: string, userId: string, password: unknown, actorId: string, by?: AuditBy): Promise<Student> {
   const pw = checkPassword(password);
@@ -461,7 +461,7 @@ export function removeMember(courseId: string, userId: string, actorRole: Course
     .run();
   // 그 사람의 교안 개인 필기도 지운다(공유 판서는 남김)
   removeUserInk(courseId, userId);
-  // 학습자 OpenRouter 키 자동 회수(최선 노력 — 실패하면 키 목록에 '회수 대기'로 남는다). 바로 .env 로 더 나가지 않게 상태부터 바꾼다
+  // 수강생 OpenRouter 키 자동 회수(최선 노력 — 실패하면 키 목록에 '회수 대기'로 남는다). 바로 .env 로 더 나가지 않게 상태부터 바꾼다
   void revokeOnRemoval(courseId, userId, by);
   // RunPod 파드도 끈다(파드에는 인증이 없어 주소만 알면 계속 쓸 수 있다 — 기다리지 않음, 실패하면 정리기가 다시)
   void stopPodsForMember(courseId, userId, by?.actor ?? 'system');
@@ -469,11 +469,11 @@ export function removeMember(courseId: string, userId: string, actorRole: Course
   evictFromCourse(courseId, userId);
   // 그 과정으로 앉아 있던 자리 착석도 끝낸다(실습 접근 즉시 차단·client 에 알림)
   endSeatsForUser(userId, { courseId });
-  // 강사·보조강사였다면 그 과정 교육생 자리에 열어 둔 실습 WS 도 닫는다(HTTP 는 요청마다 권한을 다시 본다)
+  // 강사·보조강사였다면 그 과정 수강생 자리에 열어 둔 실습 WS 도 닫는다(HTTP 는 요청마다 권한을 다시 본다)
   closeLabStreamsForMember(courseId, userId);
   if (by) {
     const name = getDb().select({ name: users.name }).from(users).where(eq(users.id, userId)).get()?.name ?? '';
-    const who = m.role === 'assistant' ? '보조강사' : '교육생';
+    const who = m.role === 'assistant' ? '보조강사' : '수강생';
     auditIf(by, { courseId, action: 'roster.remove', targetType: 'user', targetId: userId, summary: `${who} ${name} 님을 명단에서 뺐어요`, meta: { role: m.role } });
   }
 }

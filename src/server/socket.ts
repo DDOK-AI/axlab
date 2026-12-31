@@ -239,7 +239,7 @@ export function attachSocket(httpServer: HttpServer, opts: AttachOptions = {}): 
       return { slide };
     });
 
-    // 진행 중 획: 응답 없음·휘발성. 한도 초과·권한 없음(학습자)·검증 실패는 조용히 버린다.
+    // 진행 중 획: 응답 없음·휘발성. 한도 초과·권한 없음(수강생)·검증 실패는 조용히 버린다.
     socket.on('ink:live', (body: unknown) => {
       if (!liveLimiter.take(userId)) return;
       try {

@@ -1,7 +1,7 @@
 'use client';
 
 // 원본: Main.dc.html 강의교안(PDF 영역) (612–643행) + renderVals slide/page*/follow*/share*
-// 판서(원본에 없음): 쪽 틀 안에 판서 층(InkLayer), 칸 위에 도구막대(InkToolbar) — 공유 판서 작성자는 공유 층, 학습자는 내 필기 층.
+// 판서(원본에 없음): 쪽 틀 안에 판서 층(InkLayer), 칸 위에 도구막대(InkToolbar) — 공유 판서 작성자는 공유 층, 수강생은 내 필기 층.
 import { useState, type CSSProperties } from 'react';
 import { useCourse, useCourseStore } from '@/lib/course/CourseStoreContext';
 import type { InkTool } from '@/lib/ink/strokes';
@@ -37,7 +37,7 @@ export default function SlidesPane({ style }: { style: CSSProperties }) {
   const toggleShare = useCourse((s) => s.toggleShare);
   const patch = useCourse((s) => s.patch);
   const inkCanWrite = useCourse((s) => s.inkCanWrite);
-  // 판서 도구(null = 교안 조작) · 색 · 굵기 · 강사 판서 보기(학습자) — 쪽을 넘겨도 그대로
+  // 판서 도구(null = 교안 조작) · 색 · 굵기 · 강사 판서 보기(수강생) — 쪽을 넘겨도 그대로
   const [tool, setTool] = useState<InkTool | null>(null);
   // 색·굵기는 도구마다(펜·형광펜·텍스트 — 직선·네모는 펜) 사람마다 이 브라우저에 기억(src/lib/ink/tool-style.ts).
   // 서버 렌더와 첫 화면은 기본값, 붙은 뒤 저장값을 읽는다(하이드레이션 어긋남 없음).
@@ -83,7 +83,7 @@ export default function SlidesPane({ style }: { style: CSSProperties }) {
     if (!st.csSlide || st.csSlide.id !== docId) return;
     st.patch({ csSlide: Object.assign({}, st.csSlide, { pages: n }), page: p });
   };
-  // 판서 층: 강사·files/notice 보조강사 = 공유 판서, 학습자 = 내 필기, 그 밖의 스태프 = 보기만
+  // 판서 층: 강사·files/notice 보조강사 = 공유 판서, 수강생 = 내 필기, 그 밖의 스태프 = 보기만
   const inkLayer = inkCanWrite ? 'shared' : 'mine';
   const hasInkTools = inkCanWrite || isStudent;
   const inkTool = hasInkTools && !replayOn ? tool : null;
@@ -98,7 +98,7 @@ export default function SlidesPane({ style }: { style: CSSProperties }) {
   const followCls = page === instructorPage ? 'icon-btn tip is-synced' : 'icon-btn tip';
   const followLabel = page === instructorPage ? '강사와 같은 쪽을 보고 있어요 (' + instructorPage + '쪽)' : '강사가 보는 쪽으로 이동 (' + instructorPage + '쪽)';
   const shareCls = sharing ? 'icon-btn tip is-synced' : 'icon-btn tip';
-  const shareLabel = sharing ? '공유 중 · 학습자가 ' + page + '쪽을 따라와요 (누르면 중지)' : '학습자에게 지금 보는 쪽 공유하기';
+  const shareLabel = sharing ? '공유 중 · 수강생이 ' + page + '쪽을 따라와요 (누르면 중지)' : '수강생에게 지금 보는 쪽 공유하기';
 
   return (
     <section className="pane" aria-label="강의교안" style={style}>

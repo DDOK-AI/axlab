@@ -23,7 +23,7 @@ export default function LearnView() {
   // 스토어로 올릴 후보: resetSplit
   const resetSplit = () => patch({ split: 50 });
 
-  // 실습 환경 iframe 주소: 지금은 서버 환경변수(LAB_IFRAME_URL), 나중엔 과정·학습자별 파드 URL.
+  // 실습 환경 iframe 주소: 지금은 서버 환경변수(LAB_IFRAME_URL), 나중엔 과정·수강생별 파드 URL.
   // 비어 있으면 원본 자리표시 상자를 그대로 보여 준다.
   // 과정 설정에서 편집기를 바꾸면(ideOverride) 그 편집기 주소를 쓴다
   const iframeUrl = useCourse((s) => s.props.labUrls?.[s.ide()]);

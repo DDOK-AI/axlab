@@ -130,14 +130,14 @@ test('nextPage stops at the PDF page count', () => {
 
 const LOSS = { sharedStrokes: 12, personalStrokes: 30, personalPeople: 4 };
 
-test('addPdf: 판서가 있으면 확인 창(개수 포함) 전에는 올리지 않고, 확인하면 confirmInkLoss 로 올린다', async () => {
+test('addPdf: 판서가 있으면 확인 창(개수 포함) 전에는 올리지 않고, 확인하면 confirmInkLoss로 올린다', async () => {
   reply = (m) => m === 'GET' ? Response.json({ inkLoss: LOSS })
     : Response.json({ slide: { id: 'd2', name: '새.pdf', pages: 0, size: '1 KB', date: '11월 3일' }, file: item('d2', '새.pdf', 'slides'), replaced: 'd1' }, { status: 201 });
   const { store } = makeStore([item('d1', '교안.pdf', 'slides')], deck);
   store.getState().addPdf([new File(['%PDF-'], '새.pdf')]);
   await flush();
   const ask = store.getState().ask!;
-  expect(ask.text).toContain('새 교안을 올리면 지금 교안의 판서가 모두 지워져요 — 공유 판서 12획, 교육생 개인 필기 4명');
+  expect(ask.text).toContain('새 교안을 올리면 지금 교안의 판서가 모두 지워져요. 공유 판서 12획, 수강생 개인 필기 4명');
   expect(calls.map((c) => c.method)).toEqual(['GET']);
   expect(store.getState().csSlide).toEqual(deck);
   store.getState().askOk();
@@ -179,7 +179,7 @@ test('addPdf: 서버가 409 + 개수로 막으면(그 사이 판서가 생김) �
   await flush();
   await flush();
   expect(store.getState().csSlide).toEqual(deck);
-  expect(store.getState().ask!.text).toContain('공유 판서 12획, 교육생 개인 필기 4명');
+  expect(store.getState().ask!.text).toContain('공유 판서 12획, 수강생 개인 필기 4명');
   store.getState().askOk();
   await flush();
   await flush();
@@ -187,13 +187,13 @@ test('addPdf: 서버가 409 + 개수로 막으면(그 사이 판서가 생김) �
   expect(store.getState().csSlide!.id).toBe('d2');
 });
 
-test('removeSlide: 판서가 있으면 개수를 보여 주고 confirmInkLoss 로 지운다', async () => {
+test('removeSlide: 판서가 있으면 개수를 보여 주고 confirmInkLoss로 지운다', async () => {
   reply = (m) => (m === 'GET' ? Response.json({ inkLoss: LOSS }) : Response.json({ ok: true }));
   const { store } = makeStore([item('d1', '교안.pdf', 'slides')], deck);
   store.getState().removeSlide();
   store.getState().askOk();
   await flush();
-  expect(store.getState().ask!.text).toContain('교안을 삭제하면 지금 교안의 판서가 모두 지워져요 — 공유 판서 12획, 교육생 개인 필기 4명');
+  expect(store.getState().ask!.text).toContain('교안을 삭제하면 지금 교안의 판서가 모두 지워져요. 공유 판서 12획, 수강생 개인 필기 4명');
   expect(calls.map((c) => c.method)).toEqual(['GET']);
   store.getState().askOk();
   await flush();

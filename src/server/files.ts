@@ -27,8 +27,8 @@ export type { FilesView };
 //  - 올리기·지우기: instructor 또는 perms 에 files 가 있는 assistant. 그 외 소속은 submit 에만 올린다(지우기는 못 함).
 //  - 목록·내려받기: 소속 전원. 단 learner 는 남의 submit 파일을 보지 못한다(스태프는 전부 본다).
 //    소통 메시지에 첨부된 파일은 그 채널을 보는 사람도 내려받는다(목록에는 없다).
-//  - 기능 끄기(src/server/features.ts): 자료가 꺼지면 학습자는 목록·올리기·내려받기 403(교안 파일은 교안 기능을 따른다).
-//  - 저장 공간 한도(src/server/files-quota.ts): 학습자는 과정마다 사람당 합계, 과정은 전체 합계 — 넘으면 413 'Storage quota exceeded'.
+//  - 기능 끄기(src/server/features.ts): 자료가 꺼지면 수강생은 목록·올리기·내려받기 403(교안 파일은 교안 기능을 따른다).
+//  - 저장 공간 한도(src/server/files-quota.ts): 수강생은 과정마다 사람당 합계, 과정은 전체 합계 — 넘으면 413 'Storage quota exceeded'.
 //  - 교안: 과정마다 하나(folder 'slides', courses.slideFileId·slideKind) — PDF, 또는 HTML(.html·.zip, src/server/deck.ts). 새로 올리면 이전 교안 파일을 지운다.
 
 export const FOLDERS = ['slides', 'data', 'submit', 'ref'] as const;
@@ -244,7 +244,7 @@ export function listFiles(courseId: string, viewerId: string): FilesView {
   const m = requireMember(courseId, viewerId);
   requireFeatureForRole(courseId, m.role, 'files');
   const db = getDb();
-  // 공개 범위(canSee)와 순서를 SQL 에서: 학습자는 남의 submit 을 빼고(폴더 없음은 보인다), 최신 순·같은 시각은 넣은 순서
+  // 공개 범위(canSee)와 순서를 SQL 에서: 수강생은 남의 submit 을 빼고(폴더 없음은 보인다), 최신 순·같은 시각은 넣은 순서
   const visible =
     m.role === 'learner' ? and(eq(files.courseId, courseId), or(isNull(files.folder), ne(files.folder, 'submit'), eq(files.ownerId, viewerId))) : eq(files.courseId, courseId);
   const rows = db
@@ -262,7 +262,7 @@ export function listFiles(courseId: string, viewerId: string): FilesView {
   };
 }
 
-// 소통 메시지에 첨부된 파일은 그 채널을 보는 사람에게도 보인다(학습자 첨부는 submit 폴더라 — src/server/chat.ts).
+// 소통 메시지에 첨부된 파일은 그 채널을 보는 사람에게도 보인다(수강생 첨부는 submit 폴더라 — src/server/chat.ts).
 // 공개 채널이면 과정 소속 전원, DM 이면 두 참여자. 첨부 메시지가 몇 개든 한 문장(EXISTS 와 같은 뜻: limit 1).
 function attachedVisible(fileId: string, viewerId: string): boolean {
   return !!getDb()
@@ -283,7 +283,7 @@ function visibleRow(courseId: string, fileId: string, viewerId: string): FileRow
     .where(and(eq(files.id, fileId), eq(files.courseId, courseId)))
     .get();
   if (!r || !(canSee(r, viewerId, m.role) || attachedVisible(r.id, viewerId))) throw new CourseError(404, 'File not found');
-  // 기능 끄기(학습자만): 교안 파일은 교안 기능을, 그 밖의 파일(메시지 첨부 포함)은 자료 기능을 따른다
+  // 기능 끄기(수강생만): 교안 파일은 교안 기능을, 그 밖의 파일(메시지 첨부 포함)은 자료 기능을 따른다
   const deck = getDb().select({ id: courses.slideFileId }).from(courses).where(eq(courses.id, courseId)).get()?.id === r.id;
   requireFeatureForRole(courseId, m.role, deck ? 'slides' : 'files');
   return r;
@@ -410,7 +410,7 @@ function toSlide(r: FileRow, kind: SlideKind, viewerId: string): CsSlide {
   return out;
 }
 
-// 과정 교안(소속 전원). 없으면 null. 교안 기능이 꺼졌으면 학습자에게는 null.
+// 과정 교안(소속 전원). 없으면 null. 교안 기능이 꺼졌으면 수강생에게는 null.
 export function getSlideDeck(courseId: string, viewerId: string): CsSlide | null {
   const m = requireMember(courseId, viewerId);
   if (featureBlockedForRole(courseId, m.role, 'slides')) return null;
@@ -465,7 +465,7 @@ export async function saveSlideDeck(courseId: string, ownerId: string, file: Upl
   return { slide: toSlide(row, kind, ownerId), file: itemFor(row, ownerId), replaced: old?.id ?? null };
 }
 
-// 학습 화면용 교안 PDF(소속 전원, 교안 기능이 꺼졌으면 학습자 403). HTML 교안은 openDeckAsset(src/server/deck.ts).
+// 학습 화면용 교안 PDF(소속 전원, 교안 기능이 꺼졌으면 수강생 403). HTML 교안은 openDeckAsset(src/server/deck.ts).
 export function openSlideDeck(courseId: string, viewerId: string): OpenedFile {
   const m = requireMember(courseId, viewerId);
   requireFeatureForRole(courseId, m.role, 'slides');

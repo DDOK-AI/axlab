@@ -94,7 +94,7 @@ describe('요청 주소 검사', () => {
     expect(await G.resolveS3Target('https://public.example.com/x')).toEqual({ address: '52.216.1.1', family: 4 });
   });
 
-  test('s3Request 도 보내기 전에 막는다(연결 시도 없음)', async () => {
+  test('s3Request도 보내기 전에 막는다(연결 시도 없음)', async () => {
     let hits = 0;
     const port = await listen(createHttpServer((_q, r) => (hits++, r.end('x'))));
     expect(await rejectReason(G.s3Request(`https://127.0.0.1:${port}/b/k`, 'GET'))).toBe(`blocked address 127.0.0.1`);
@@ -190,7 +190,7 @@ describe('연결 시험 오류는 한 문구', () => {
     expect(logs).not.toContain('X-Amz-Signature');
   });
 
-  test('PUT 이 된 뒤 GET 이 실패해도 시험 객체를 지운다(최선 — finally 의 DELETE)', async () => {
+  test('PUT이 된 뒤 GET이 실패해도 시험 객체를 지운다(최선 — finally의 DELETE)', async () => {
     process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
     const methods: string[] = [];
     const port = await listen(createHttpServer((q, r) => {
@@ -236,7 +236,7 @@ describe('연결 시험 오류는 한 문구', () => {
     expect(methods).toEqual(['PUT', 'GET', 'DELETE']);
   });
 
-  test('S3 가 오류 XML 로 답하면 단계·코드는 알려 준다(자격증명 고치기용)', async () => {
+  test('S3가 오류 XML로 답하면 단계·코드는 알려 준다(자격증명 고치기용)', async () => {
     process.env.AXLP_S3_ALLOW_PRIVATE = 'true';
     const port = await listen(createHttpServer((_q, r) => (r.writeHead(403), r.end('<Error><Code>InvalidAccessKeyId</Code><Message>x</Message></Error>'))));
     expect(await G.testS3(cfg(`http://127.0.0.1:${port}`), 'axlp')).toEqual({ ok: false, step: 'put', code: 'InvalidAccessKeyId' });

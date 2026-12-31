@@ -35,9 +35,9 @@ export interface CourseAppProps {
   course?: CourseInit;
   /** 서버 명단(강사·students 권한 보조강사에게만, 비밀번호 없음) */
   members?: { students: Student[]; assists: Assist[] };
-  /** 서버 퀴즈 목록(학습자에게는 공개 조건일 때만 정답) */
+  /** 서버 퀴즈 목록(수강생에게는 공개 조건일 때만 정답) */
   quiz?: QuizListView;
-  /** 서버 자료 목록(학습자는 남의 과제 제출 파일 없이) */
+  /** 서버 자료 목록(수강생은 남의 과제 제출 파일 없이) */
   files?: FilesList;
   /** 과정 교안 PDF */
   slide?: CsSlide | null;
@@ -49,7 +49,7 @@ export interface CourseAppProps {
   sidebarOpen?: boolean;
   pdfRatio?: PdfRatio;
   labUrls?: Partial<Record<Ide, string>>;
-  /** 실습 방식('url' = labUrls, 'client' = 교육생 PC client) */
+  /** 실습 방식('url' = labUrls, 'client' = 수강생 PC client) */
   labBackend?: LabBackend;
   /** 내 착석(이 과정) */
   myLab?: MyLab | null;

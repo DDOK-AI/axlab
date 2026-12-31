@@ -7,9 +7,9 @@ export const ENV_VALUE_MAX_BYTES = 4096;
 /** 이름 + 값 합계 최대 바이트 — course 프레임(제어 프레임 상한 128KB) 안에 들도록 */
 export const ENV_TOTAL_MAX_BYTES = 64 * 1024;
 
-/** 시스템·실습 환경이 쓰는 이름 — 과정 환경 변수로 저장하지 않는다. client 가 교육생 PC 에서 막는 이름(course_apply._BLOCKED:
+/** 시스템·실습 환경이 쓰는 이름 — 과정 환경 변수로 저장하지 않는다. client 가 수강생 PC 에서 막는 이름(course_apply._BLOCKED:
  * IDE 자식 환경 허용 목록 — 로캘·터미널·Windows 시스템 이름 포함, 사람별 상태 IPYTHONDIR·HISTFILE)과 같다 — 여기서 받아 주면
- * 교육생 PC 에서 조용히 빠진다. 목록은 tests/fixtures/reserved-env.json 과 같아야 한다(TS·Python 시험이 둘 다 본다). */
+ * 수강생 PC 에서 조용히 빠진다. 목록은 tests/fixtures/reserved-env.json 과 같아야 한다(TS·Python 시험이 둘 다 본다). */
 export const RESERVED_ENV: readonly string[] = [
   'PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'PWD', 'LANG', 'TERM', 'TZ', 'TMPDIR', 'TEMP', 'TMP',
   'VIRTUAL_ENV', 'NODE_OPTIONS', 'IPYTHONDIR', 'HISTFILE',
@@ -26,7 +26,7 @@ export const RESERVED_ENV: readonly string[] = [
  * RunPod 실습 이미지 예약(WS_ — 자료·작업 보존 주소, LMS_ — 허용 출처·부팅 설정, RUNPOD_ — RunPod 가 넣는 값) */
 export const RESERVED_ENV_PREFIXES: readonly string[] = ['AXLP_', 'UV_', 'PIP_', 'PYTHON', 'LD_', 'DYLD_', 'JUPYTER_', 'CONDA_', 'LC_', 'WS_', 'LMS_', 'RUNPOD_'];
 
-/** 예약 이름인지. openaiCompat(학습자 .env 에 OPENAI_* 도 넣기)이 켜져 있으면 OPENAI_ 로 시작하는 이름도 예약 */
+/** 예약 이름인지. openaiCompat(수강생 .env 에 OPENAI_* 도 넣기)이 켜져 있으면 OPENAI_ 로 시작하는 이름도 예약 */
 export function isReservedEnv(name: string, opts: { openaiCompat?: boolean } = {}): boolean {
   return RESERVED_ENV.includes(name) || RESERVED_ENV_PREFIXES.some((p) => name.startsWith(p)) || (!!opts.openaiCompat && name.startsWith('OPENAI_'));
 }

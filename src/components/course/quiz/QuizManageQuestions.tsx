@@ -31,7 +31,7 @@ export default function QuizManageQuestions({ quiz: ez, count }: { quiz: Quiz; c
       {noQuestions && (
         <div className="empty">
           <strong style={{ fontSize: 15, fontWeight: 600 }}>아직 문제가 없어요</strong>
-          <span className="muted" style={{ fontSize: 13 }}>문제를 추가한 뒤 학습자에게 공개하면 응시할 수 있어요.</span>
+          <span className="muted" style={{ fontSize: 13 }}>문제를 추가한 뒤 수강생에게 공개하면 응시할 수 있어요.</span>
           <button type="button" className="btn btn-primary" style={{ marginTop: 6 }} onClick={addQ}>첫 문제 추가</button>
         </div>
       )}

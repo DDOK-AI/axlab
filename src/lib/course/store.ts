@@ -90,7 +90,7 @@ export interface CreateCourseStoreOpts extends CourseProps {
   course?: CourseInit;
   /** 서버 명단(강사·students 권한 보조강사에게만) — 비밀번호는 없다 */
   members?: { students: Student[]; assists: Assist[] };
-  /** 서버 퀴즈 목록(GET /api/courses/<id>/quizzes 와 같은 모양) — 학습자에게는 정답이 공개 조건일 때만 들어 있다 */
+  /** 서버 퀴즈 목록(GET /api/courses/<id>/quizzes 와 같은 모양) — 수강생에게는 정답이 공개 조건일 때만 들어 있다 */
   quiz?: QuizListView;
   /** 서버 자료 목록(GET /api/courses/<id>/files 와 같은 모양) */
   files?: FilesView;
@@ -98,7 +98,7 @@ export interface CreateCourseStoreOpts extends CourseProps {
   slide?: CsSlide | null;
   /** 소통 첫 값(사람·채널·내 권한) — 있으면 소켓(src/lib/socket-client.ts)으로 주고받는다 */
   chat?: ChatInit;
-  /** 실습 방식: 'url' = LAB_IFRAME_URL(labUrls), 'client' = 교육생 PC client(내 착석) */
+  /** 실습 방식: 'url' = LAB_IFRAME_URL(labUrls), 'client' = 수강생 PC client(내 착석) */
   labBackend?: LabBackend;
   /** 내 착석(이 과정) — 없으면 실습 칸에 client 실행 안내 */
   myLab?: MyLab | null;
@@ -166,7 +166,7 @@ export interface CourseState {
   preview: boolean;
   previewAns: Answers;
   attempts: Record<string, number>;
-  /** 서버가 채점한 내 결과(학습자) */
+  /** 서버가 채점한 내 결과(수강생) */
   graded: Record<string, QuizGraded>;
   /** 서버가 퀴즈 관리 화면 자료(정답·응시 현황)를 보냈다 — 강사·퀴즈 관리 권한 보조강사 */
   quizManage: boolean;
@@ -226,7 +226,7 @@ export interface CourseState {
   // ---- 과정 설정 ----
   courseName: string;
   ideOverride: Ide | null;
-  /** 강사: 지금 쪽을 학습자에게 공유 중 · 학습자: 강사 따라가기 켬(강사가 공유 중일 때 그 쪽으로 옮긴다) */
+  /** 강사: 지금 쪽을 수강생에게 공유 중 · 수강생: 강사 따라가기 켬(강사가 공유 중일 때 그 쪽으로 옮긴다) */
   sharing: boolean;
   envRows: EnvRow[];
   envSaved: string;
@@ -234,7 +234,7 @@ export interface CourseState {
   keys: Record<KeyId, KeyState>;
   orLimit: string;
   orLearners: OrLearner[];
-  /** 학습자 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL 도 넣기 */
+  /** 수강생 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL 도 넣기 */
   openaiCompat: boolean;
   csTab: CsTab;
   /** 그룹별 마지막 하위 탭 (원본 constructor에는 없고, 쓰기만 하고 읽지 않음) */
@@ -477,7 +477,7 @@ export interface CourseActions {
   /** 모달에서 보기 */
   viewSeat(labId: string): Promise<void>;
   closeSeatView(): void;
-  /** 자리 폐기(확인 뒤 DELETE /api/courses/<id>/seats/<labId>) — 교육생은 join 을 다시 실행해 페어링해야 한다 */
+  /** 자리 폐기(확인 뒤 DELETE /api/courses/<id>/seats/<labId>) — 수강생은 join 을 다시 실행해 페어링해야 한다 */
   revokeSeat(seat: SeatDto): void;
 
   // ---- RunPod 실습 ----
@@ -486,7 +486,7 @@ export interface CourseActions {
   rpSetDraft(patch: Partial<RpDraft>): void;
   rpRevert(): void;
   rpSave(): Promise<void>;
-  /** 실습 방식(교육생 PC / RunPod) — 바로 적용 */
+  /** 실습 방식(수강생 PC / RunPod) — 바로 적용 */
   rpSetBackend(b: 'client' | 'runpod'): Promise<void>;
   /** RunPod 목록 받기(한 번) — gpu = GPU 종류, dc = 볼륨 데이터센터 */
   rpLoadOptions(kind: 'gpu' | 'dc'): Promise<void>;
@@ -495,9 +495,9 @@ export interface CourseActions {
   rpClearPyproject(): void;
   rpSetSchedule(rows: RpScheduleRow[]): void;
   rpSaveSchedule(): Promise<void>;
-  /** 교육생 네트워크 볼륨 모두 지우기(확인 뒤) */
+  /** 수강생 네트워크 볼륨 모두 지우기(확인 뒤) */
   rpDeleteVolumes(): void;
-  /** 교육생 한 명의 네트워크 볼륨 지우기(확인 뒤 — 과정에서 빠진 교육생 포함) */
+  /** 수강생 한 명의 네트워크 볼륨 지우기(확인 뒤 — 과정에서 빠진 수강생 포함) */
   rpDeleteVolume(userId: string): void;
   /** 기록에 없는 볼륨 지우기(확인 뒤) */
   rpDeleteOrphanVolume(volumeId: string): void;
@@ -512,7 +512,7 @@ export interface CourseActions {
   rpStartAll(): void;
   rpStopAll(): void;
   rpStopPod(userId: string): void;
-  /** 교육생 실습 환경을 새 탭에서 */
+  /** 수강생 실습 환경을 새 탭에서 */
   rpOpenPod(userId: string): Promise<void>;
   applyRunpodUpdate(u: RpUpdateEvent): void;
   applyRunpodMine(e: RpMineEvent): void;
@@ -559,7 +559,7 @@ export interface CourseActions {
   applyInkErase(e: InkEraseEvent): void;
   applyInkClear(e: InkClearEvent): void;
   applyInkLive(e: LiveEvent): void;
-  /** 강사 쪽 알림 — instructorPage, 학습자는 공유 중이면 따라간다 */
+  /** 강사 쪽 알림 — instructorPage, 수강생은 공유 중이면 따라간다 */
   applySlidePage(e: SlidePageEvent): void;
 }
 
@@ -623,7 +623,7 @@ export function createCourseStore(opts: CreateCourseStoreOpts): CourseStoreApi {
       emojiOpen: false, mention: null,
       chatSelfId: opts.chat ? opts.chat.selfId : '', chatPeople: chatPeople, chatCanPostStaff: opts.chat ? opts.chat.canPostStaff : isStaff, chatLoaded: {},
       courseName: opts.course?.name ?? '', ideOverride: null,
-      // 강사: 학습자에게 쪽 공유 중 · 학습자: 강사 따라가기(처음 켬 — 강사가 공유할 때만 따라간다, src/lib/course/actions/ink.ts)
+      // 강사: 수강생에게 쪽 공유 중 · 수강생: 강사 따라가기(처음 켬 — 강사가 공유할 때만 따라간다, src/lib/course/actions/ink.ts)
       sharing: !isStaff,
       ...envState(opts.env),
       keys: {

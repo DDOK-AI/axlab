@@ -187,7 +187,7 @@ export function listAudit(viewer: Viewer, q: AuditQuery): { items: AuditItem[]; 
   };
 }
 
-// ── 교육생: 내 실습 칸을 연 기록 ───────────────────────────────────────────
+// ── 수강생: 내 실습 칸을 연 기록 ───────────────────────────────────────────
 
 export interface LabOpenItem {
   at: number;

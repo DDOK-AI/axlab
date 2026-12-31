@@ -157,7 +157,7 @@ test('zip 거부: .. · 절대 경로 · 심볼릭 링크 · 파일 5,000개 넘
   expect(notify).not.toHaveBeenCalled();
 });
 
-test('여러 파일: 같은 이름 두 번은 400, zip 이 다른 파일과 함께면 그대로 넣는다(풀지 않음)', async () => {
+test('여러 파일: 같은 이름 두 번은 400, zip이 다른 파일과 함께면 그대로 넣는다(풀지 않음)', async () => {
   const cid = setup();
   expect((await upload(cid, [['a.txt', '1'], ['a.txt', '2']])).body.error).toBe(M.MATERIALS_CONFLICT);
   const zip = makeZip([{ name: 'in.txt', data: 'z' }]);
@@ -166,7 +166,7 @@ test('여러 파일: 같은 이름 두 번은 400, zip 이 다른 파일과 함�
   expect((await contents(await download(cid))).map(([p]) => p)).toEqual(['b.txt', 'x.zip']);
 });
 
-test('새 버전이면 이전 tar.gz 를 지우고 version 이 오른다, 지운 뒤 다시 올려도 version 은 이어진다', async () => {
+test('새 버전이면 이전 tar.gz를 지우고 version이 오른다, 지운 뒤 다시 올려도 version은 이어진다', async () => {
   const cid = setup();
   await upload(cid, [['a.txt', '1']]);
   const first = courseDisk(cid);
@@ -191,7 +191,7 @@ test('새 버전이면 이전 tar.gz 를 지우고 version 이 오른다, 지운
   expect((await route.DELETE(new Request(`http://10.0.0.5:3000/api/courses/${cid}/materials`, { method: 'DELETE' }), ctx(cid))).status).toBe(404);
 });
 
-test('권한: 올리기·지우기는 강사만, 정보·내려받기는 강사·보조강사, 학습자·남의 과정 403, 로그인 없으면 401, 다른 출처 403', async () => {
+test('권한: 올리기·지우기는 강사만, 정보·내려받기는 강사·보조강사, 수강생·남의 과정 403, 로그인 없으면 401, 다른 출처 403', async () => {
   const cid = setup();
   await upload(cid, [['a.txt', '1']]);
   expect((await upload(cid, [['b.txt', '2']], 'a1')).status).toBe(403);
@@ -236,7 +236,7 @@ test('자리 토큰 내려받기: 토큰 없음·틀림 401, 착석 없음 403, 
   expect((await get(dev.token, cid)).status).toBe(401);
 });
 
-test('저장 공간: tar.gz 크기를 과정 한도에 센다(바꿀 때는 이전 묶음 빼고) — 넘으면 413, 남는 것 없음', async () => {
+test('저장 공간: tar.gz 크기를 과정 한도에 센다(바꿀 때는 이전 묶음 빼고). 넘으면 413, 남는 것 없음', async () => {
   const cid = setup();
   process.env.AXLP_COURSE_QUOTA_MB = String(4 / 1024); // 4 KB
   const rnd = (n: number) => new Uint8Array(randomBytes(n)); // 압축되지 않게
@@ -276,7 +276,7 @@ test('업로드 합계 상한(AXLP_MAX_UPLOAD_MB)을 넘으면 413, 파일 없�
 
 // ── 리뷰 1차 ─────────────────────────────────────────────────────────────────
 
-test('대소문자·NFC 만 다른 이름은 거부(두 이름을 적은 한국어 문구) — 여러 파일·zip 모두, 폴더 이름 대소문자도', async () => {
+test('대소문자·NFC만 다른 이름은 거부(두 이름을 적은 한국어 문구) — 여러 파일·zip 모두, 폴더 이름 대소문자도', async () => {
   const cid = setup();
   const nfc = '한글.txt';
   const nfd = nfc.normalize('NFD');
@@ -301,7 +301,7 @@ test('대소문자·NFC 만 다른 이름은 거부(두 이름을 적은 한국�
   expect((await contents(await download(cid))).map(([p]) => p)).toEqual([nfc]);
 });
 
-test('Windows 에서 쓸 수 없는 이름은 거부 — 금지 글자·예약 장치 이름(확장자·대소문자 무관)·끝의 점/공백', async () => {
+test('Windows에서 쓸 수 없는 이름은 거부 — 금지 글자·예약 장치 이름(확장자·대소문자 무관)·끝의 점/공백', async () => {
   const cid = setup();
   const bad = ['a:b.txt', 'q?.txt', 'x*.py', 'p|q', 'r<s', 't>u', 'CON', 'nul.txt', 'Com1.log', 'lpt9', 'aux.tar.gz', 'end.'];
   for (const name of bad) {
@@ -328,7 +328,7 @@ test('파일 5,000개 상한은 파일만 센다(폴더 항목은 빼고), 문�
   expect(r.body.materials!.fileCount).toBe(4990);
 }, 30_000);
 
-test('저장 공간 사전 확인: 남은 공간보다 큰 업로드·머리글 합계가 남은 공간보다 큰 zip 은 풀지 않고 413', async () => {
+test('저장 공간 사전 확인: 남은 공간보다 큰 업로드·머리글 합계가 남은 공간보다 큰 zip은 풀지 않고 413', async () => {
   const cid = setup();
   process.env.AXLP_COURSE_QUOTA_MB = String(4 / 1024); // 4 KB
   const r1 = await upload(cid, [['a.txt', 'a'.repeat(5000)]]);
@@ -385,7 +385,7 @@ test('자리 내려받기는 과정의 실습 기능이 켜져 있을 때만(꺼
   expect((await download(cid)).status).toBe(200);
 });
 
-test('시작할 때 정리: 남은 임시 폴더와 DB 가 가리키지 않는 materials-*.tar.gz 를 지운다(지금 묶음·다른 파일은 그대로)', async () => {
+test('시작할 때 정리: 남은 임시 폴더와 DB가 가리키지 않는 materials-*.tar.gz를 지운다(지금 묶음·다른 파일은 그대로)', async () => {
   const cid = setup();
   await upload(cid, [['a.txt', '1']]);
   const keep = courseDisk(cid)[0];

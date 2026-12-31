@@ -4,7 +4,7 @@ import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// GET ?page=N: 그 쪽의 공유 판서 + 내 개인 필기. 소속 전원(학습자는 교안 기능이 켜져 있어야). 쓰기는 소켓(ink:*)으로만 — 아직 HTTP 쓰기는 없다.
+// GET ?page=N: 그 쪽의 공유 판서 + 내 개인 필기. 소속 전원(수강생은 교안 기능이 켜져 있어야). 쓰기는 소켓(ink:*)으로만 — 아직 HTTP 쓰기는 없다.
 export async function GET(req: Request, { params }: Ctx) {
   const v = await getViewerOrNull();
   if (!v) return json({ error: 'Unauthorized' }, 401);

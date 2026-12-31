@@ -1,6 +1,6 @@
 // 과정 화면 스토어 · 감사 기록.
 // - 과정 설정 "감사 기록"(강사): GET /api/courses/<id>/audit — 기간·종류·사람 필터, 50개씩 더 보기, CSV 내보내기(audit.csv 주소).
-// - 학습 화면 "내 실습 칸을 연 기록"(교육생): GET /api/me/lab-opens?courseId — 강사·보조강사가 내 자리를 연 일(누가·언제).
+// - 학습 화면 "내 실습 칸을 연 기록"(수강생): GET /api/me/lab-opens?courseId — 강사·보조강사가 내 자리를 연 일(누가·언제).
 import { api } from '@/lib/api';
 import { auditQueryString, EMPTY_AUDIT_FILTER, type AuditFilter, type AuditItemDto, type LabOpenDto } from '@/lib/audit';
 import type { CourseActions, CourseState } from '../store';

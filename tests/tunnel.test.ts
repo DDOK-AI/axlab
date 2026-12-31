@@ -39,7 +39,7 @@ import {
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/tunnel-frames.json', import.meta.url), 'utf8'));
 
 describe('공유 문자열 모양 — 골든 픽스처(작업 폴더 이름·페어 주소)', () => {
-  it('server 가 만드는 작업 폴더 이름·페어 주소가 픽스처 모양이고, 예시가 모양대로 갈린다', async () => {
+  it('server가 만드는 작업 폴더 이름·페어 주소가 픽스처 모양이고, 예시가 모양대로 갈린다', async () => {
     const { userSlugOf, courseSlugOf, pairPath } = await import('@/server/devices');
     const slug = new RegExp(fixtures.formats.workspaceSlug);
     const pair = new RegExp(fixtures.formats.pairPath);
@@ -54,7 +54,7 @@ describe('공유 문자열 모양 — 골든 픽스처(작업 폴더 이름·페
     for (const x of fixtures.formats.examples.notPairPath) expect(x).not.toMatch(pair);
   });
 
-  it('착석 고지 문장이 픽스처와 같다(페어 화면·/join 스크립트 — Python client 도 같은 픽스처로 확인)', async () => {
+  it('착석 고지 문장이 픽스처와 같다(페어 화면·/join 스크립트 — Python client도 같은 픽스처로 확인)', async () => {
     const { SEAT_REMOTE_ACCESS_NOTICE } = await import('@/lib/seats');
     expect(SEAT_REMOTE_ACCESS_NOTICE).toBe(fixtures.formats.remoteAccessNotice);
     expect(SEAT_REMOTE_ACCESS_NOTICE).toContain('강사·보조강사');
@@ -131,7 +131,7 @@ describe('터널 프로토콜 — 골든 프레임', () => {
     for (const h of fixtures.malformedBinaryHex) expect(() => decodeData(Buffer.from(h, 'hex')), h).toThrow(ProtocolError);
   });
 
-  it('홉 단위 헤더와 Connection 에 적힌 헤더를 뺀다', () => {
+  it('홉 단위 헤더와 Connection에 적힌 헤더를 뺀다', () => {
     const out = stripHopByHop({ connection: 'keep-alive, X-Hop', 'keep-alive': 'timeout=5', 'x-hop': '1', te: 'trailers', 'transfer-encoding': 'chunked', upgrade: 'h2c', 'proxy-authorization': 'Basic x', 'x-keep': 'y', 'Set-Cookie': ['a', 'b'] });
     expect(out).toEqual({ 'x-keep': 'y', 'set-cookie': ['a', 'b'] });
   });
@@ -287,7 +287,7 @@ describe('TunnelHub — 연결 인증', () => {
     expect(await rejectStatus(plain.port, '/tunnel', { authorization: 'Bearer tok-a' })).toBe(401);
   });
 
-  it('Bearer 토큰으로 붙고, 연결 직후 cfg 를 보낸다', async () => {
+  it('Bearer 토큰으로 붙고, 연결 직후 cfg를 보낸다', async () => {
     const { hub, port } = await startHub({ config: (d) => ({ labOrigin: 'https://lab.example', ide: d.deviceId === 'dev-a' ? 'jupyter' : null }) });
     const a = await connectClient(port, 'tok-a');
     expect(a.controls[0]).toEqual({ t: 'cfg', labOrigin: 'https://lab.example', ide: 'jupyter', protocol: PROTOCOL_VERSION });
@@ -297,7 +297,7 @@ describe('TunnelHub — 연결 인증', () => {
     expect(hub.isOnline('dev-c')).toBe(false);
   });
 
-  it('같은 device 의 새 연결은 이전 연결을 4000 으로 끊는다', async () => {
+  it('같은 device의 새 연결은 이전 연결을 4000으로 끊는다', async () => {
     const { hub, port } = await startHub();
     const first = await connectClient(port, 'tok-a');
     const closed = once(first.ws, 'close');
@@ -307,7 +307,7 @@ describe('TunnelHub — 연결 인증', () => {
     expect(hub.isOnline('dev-a')).toBe(true);
   });
 
-  it('ping 에 답하지 않는 client 는 끊는다', async () => {
+  it('ping에 답하지 않는 client는 끊는다', async () => {
     const { hub, port } = await startHub({ pingIntervalMs: 30 });
     const c = await connectClient(port, 'tok-a', { wsOpts: { autoPong: false } });
     await once(c.ws, 'close');
@@ -329,7 +329,7 @@ describe('TunnelHub — 연결 인증', () => {
     expect(f).toEqual({ t: 'seat', seat: null });
   });
 
-  it('course 제공자: 앉은 자리에만 seat 다음에, refreshCourse 는 그 과정 자리만, 인코딩이 제어 프레임 상한을 넘으면 env: null 로 보낸다', async () => {
+  it('course 제공자: 앉은 자리에만 seat 다음에, refreshCourse는 그 과정 자리만, 인코딩이 제어 프레임 상한을 넘으면 env: null로 보낸다', async () => {
     const env: Record<string, string> = { A: '1' };
     const seatA = { userId: 'u1', courseId: 'c1', userSlug: 'u-1', courseSlug: 'c-1' };
     const { hub, port } = await startHub({
@@ -358,7 +358,7 @@ describe('TunnelHub — 연결 인증', () => {
     expect(hub.isOnline('dev-a')).toBe(true);
   });
 
-  it('disconnect 는 그 자리 연결을 4001(revoked) 로 끊는다', async () => {
+  it('disconnect는 그 자리 연결을 4001(revoked)로 끊는다', async () => {
     const { hub, port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     const closed = once(c.ws, 'close');
@@ -370,7 +370,7 @@ describe('TunnelHub — 연결 인증', () => {
     expect(hub.disconnect('dev-a')).toBe(false);
   });
 
-  it('sendSeat 는 seat 프레임을, stats 프레임은 onStats 로', async () => {
+  it('sendSeat는 seat 프레임을, stats 프레임은 onStats 로', async () => {
     const { hub, port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     const seatP = c.next('seat');
@@ -384,7 +384,7 @@ describe('TunnelHub — 연결 인증', () => {
 });
 
 describe('TunnelHub — HTTP', () => {
-  it('요청을 client 로 넘기고 200·바디를 브라우저에 돌려준다(홉 단위 헤더는 양방향 제거)', async () => {
+  it('요청을 client로 넘기고 200·바디를 브라우저에 돌려준다(홉 단위 헤더는 양방향 제거)', async () => {
     const { port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     c.on('end', (f: ControlFrame, s: Stream) => {
@@ -434,7 +434,7 @@ describe('TunnelHub — HTTP', () => {
     expect(r.headers['x-up-sha']).toBe(sha(up));
   });
 
-  it('client 가 끊기면 진행 중 요청은 502, 자리 없음도 502', async () => {
+  it('client가 끊기면 진행 중 요청은 502, 자리 없음도 502', async () => {
     const { hub, port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     c.on('req', () => c.ws.terminate());
@@ -444,7 +444,7 @@ describe('TunnelHub — HTTP', () => {
     expect((await browserGet(port, '/lab/dev-a/x')).status).toBe(502);
   });
 
-  it('머리를 보낸 뒤 client 가 끊기면 브라우저 응답을 끊는다', async () => {
+  it('머리를 보낸 뒤 client가 끊기면 브라우저 응답을 끊는다', async () => {
     const { port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     c.on('end', (_f: ControlFrame, s: Stream) => {
@@ -455,7 +455,7 @@ describe('TunnelHub — HTTP', () => {
     await expect(browserGet(port, '/lab/dev-a/x')).rejects.toThrow();
   });
 
-  it('client err 프레임은 502, 유휴 시간 초과도 502(client 에 err timeout)', async () => {
+  it('client err 프레임은 502, 유휴 시간 초과도 502(client에 err timeout)', async () => {
     const { port } = await startHub({ requestIdleMs: 80 });
     const c = await connectClient(port, 'tok-a');
     c.once('end', (_f: ControlFrame, s: Stream) => c.control({ t: 'err', id: s.id, msg: 'refused' }));
@@ -465,7 +465,7 @@ describe('TunnelHub — HTTP', () => {
     expect((await errP)[0].msg).toBe('timeout');
   });
 
-  it('브라우저가 중간에 끊으면 client 에 err aborted', async () => {
+  it('브라우저가 중간에 끊으면 client에 err aborted', async () => {
     const { port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     const reqP = c.next('end');
@@ -490,7 +490,7 @@ describe('TunnelHub — HTTP', () => {
 });
 
 describe('TunnelHub — 위조·형식 위반', () => {
-  it('다른 자리 연결에서 같은 id 로 응답을 주입해도 무시되고 센다', async () => {
+  it('다른 자리 연결에서 같은 id로 응답을 주입해도 무시되고 센다', async () => {
     const { hub, port } = await startHub();
     const a = await connectClient(port, 'tok-a');
     const b = await connectClient(port, 'tok-b');
@@ -519,7 +519,7 @@ describe('TunnelHub — 위조·형식 위반', () => {
     ['server 전용 프레임(course)', (c: FakeClient) => c.control({ t: 'course', env: {}, materials: null, practice: null })],
     ['짧은 바이너리', (c: FakeClient) => c.ws.send(Buffer.from([0, 0]))],
     ['헤더 값에 CRLF', (c: FakeClient) => c.ws.send('{"t":"res","id":1,"status":200,"headers":{"x":"a\\r\\nSet-Cookie: s=1"}}')],
-  ])('%s → 1002 로 끊는다', async (_name, act) => {
+  ])('%s → 1002로 끊는다', async (_name, act) => {
     const { hub, port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     const closed = once(c.ws, 'close');
@@ -528,7 +528,7 @@ describe('TunnelHub — 위조·형식 위반', () => {
     expect(hub.counters.protocolErrors).toBe(1);
   });
 
-  it('client 가 credit 을 주지 않으면 업로드를 창만큼만 보내고 멈췄다가, credit 을 받으면 이어 간다', async () => {
+  it('client가 credit을 주지 않으면 업로드를 창만큼만 보내고 멈췄다가, credit을 받으면 이어 간다', async () => {
     const { port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     c.autoCredit = false;
@@ -570,7 +570,7 @@ describe('TunnelHub — 위조·형식 위반', () => {
     expect((await closed2)[0]).toBe(1002);
   });
 
-  it('1MB 를 넘는 프레임은 받지 않는다(1009)', async () => {
+  it('1MB를 넘는 프레임은 받지 않는다(1009)', async () => {
     const { port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     const closed = once(c.ws, 'close');
@@ -678,7 +678,7 @@ describe('TunnelHub — WebSocket', () => {
     expect(err.message).toMatch(/subprotocol/i);
   });
 
-  it('client 가 거절하면 그 상태로, client 가 끊기면 열린 WS 는 1011', async () => {
+  it('client가 거절하면 그 상태로, client가 끊기면 열린 WS는 1011', async () => {
     const { port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     c.once('ws-open', (f: Extract<ControlFrame, { t: 'ws-open' }>) => c.control({ t: 'res', id: f.id, status: 403, headers: {} }));
@@ -693,7 +693,7 @@ describe('TunnelHub — WebSocket', () => {
     expect((await closed)[0]).toBe(1011);
   });
 
-  it('client 의 ws-close 는 브라우저로, 자리 없는 WS 는 502', async () => {
+  it('client의 ws-close는 브라우저로, 자리 없는 WS는 502', async () => {
     const { port } = await startHub();
     const c = await echoClient(port);
     const bw = new WebSocket(`ws://127.0.0.1:${port}/lab/dev-a/ws`);
@@ -711,7 +711,7 @@ describe('TunnelHub — 헤더 거르기·한도·교체', () => {
   type ReqFrame = Extract<ControlFrame, { t: 'req' | 'ws-open' }>;
   const accept = (c: FakeClient) => c.on('ws-open', (f: ReqFrame) => c.control({ t: 'res', id: f.id, status: 101, headers: {} }));
 
-  it('서버 소유 쿠키·인증·전달 헤더는 client 로 안 가고, 서버 쿠키 Set-Cookie 는 브라우저로 안 오며 Domain 은 지운다', async () => {
+  it('서버 소유 쿠키·인증·전달 헤더는 client로 안 가고, 서버 쿠키 Set-Cookie는 브라우저로 안 오며 Domain은 지운다', async () => {
     const { port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     c.on('end', (_f: ControlFrame, s: Stream) => {
@@ -757,7 +757,7 @@ describe('TunnelHub — 헤더 거르기·한도·교체', () => {
     expect(wsh.authorization).toBeUndefined();
   });
 
-  it('HTTP 바디 프레임이 CHUNK_BYTES 보다 크면 1002', async () => {
+  it('HTTP 바디 프레임이 CHUNK_BYTES보다 크면 1002', async () => {
     const { port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     c.once('end', (_f: ControlFrame, s: Stream) => {
@@ -794,7 +794,7 @@ describe('TunnelHub — 헤더 거르기·한도·교체', () => {
     expect(await rejectStatus(port, '/lab/dev-a/ws2')).toBe(503);
   });
 
-  it('브라우저가 작은 WS 메시지를 몰아 보내도 창만큼만 보내고 대기열에 두었다가 credit 에 순서대로 보낸다', async () => {
+  it('브라우저가 작은 WS 메시지를 몰아 보내도 창만큼만 보내고 대기열에 두었다가 credit에 순서대로 보낸다', async () => {
     const { port } = await startHub();
     const c = await connectClient(port, 'tok-a');
     accept(c);
@@ -841,7 +841,7 @@ describe('TunnelHub — 헤더 거르기·한도·교체', () => {
     expect(hub.counters.protocolErrors).toBe(0);
   });
 
-  it('교체 경합: 이전 연결의 HTTP 는 502·WS 는 1011, 늦게 닫혀도 새 연결 등록은 그대로', async () => {
+  it('교체 경합: 이전 연결의 HTTP는 502·WS는 1011, 늦게 닫혀도 새 연결 등록은 그대로', async () => {
     const { hub, port } = await startHub();
     const old = await connectClient(port, 'tok-a');
     accept(old);
@@ -884,7 +884,7 @@ describe('TunnelHub — 제어 프레임 한도(최종 리뷰 I3)', () => {
     expect((await closed)[0]).toBe(CLOSE.frameTooBig);
   });
 
-  it(`stats 는 ${MAX_STATS_BYTES} 바이트까지 — 넘으면 1009`, async () => {
+  it(`stats는 ${MAX_STATS_BYTES} 바이트까지 — 넘으면 1009`, async () => {
     const { port } = await startHub({ seat: () => SEAT });
     const c = await connectClient(port, 'tok-a');
     const closed = once(c.ws, 'close');
@@ -892,7 +892,7 @@ describe('TunnelHub — 제어 프레임 한도(최종 리뷰 I3)', () => {
     expect((await closed)[0]).toBe(CLOSE.frameTooBig);
   });
 
-  it('앉지 않은 자리: stats 는 버리고, 스트림이 없으면 작은 프레임만(넘으면 1009)', async () => {
+  it('앉지 않은 자리: stats는 버리고, 스트림이 없으면 작은 프레임만(넘으면 1009)', async () => {
     const { hub, port } = await startHub({ seat: () => null });
     const c = await connectClient(port, 'tok-a');
     const got: unknown[] = [];
@@ -906,7 +906,7 @@ describe('TunnelHub — 제어 프레임 한도(최종 리뷰 I3)', () => {
     expect((await closed)[0]).toBe(CLOSE.frameTooBig);
   });
 
-  it('앉으면 stats 를 받는다(착석 끝나면 다시 버림)', async () => {
+  it('앉으면 stats를 받는다(착석 끝나면 다시 버림)', async () => {
     const { hub, port } = await startHub({ seat: () => null, statsMinIntervalMs: 0 });
     const c = await connectClient(port, 'tok-a');
     const got: unknown[] = [];
@@ -922,7 +922,7 @@ describe('TunnelHub — 제어 프레임 한도(최종 리뷰 I3)', () => {
     expect(got).toEqual([{ cpu: 3 }]);
   });
 
-  it(`stats 는 자리마다 ${STATS_MIN_INTERVAL_MS}ms 에 하나 — 그 사이 것은 마지막 하나만(다시 붙어도 같은 자리)`, async () => {
+  it(`stats는 자리마다 ${STATS_MIN_INTERVAL_MS}ms에 하나 — 그 사이 것은 마지막 하나만(다시 붙어도 같은 자리)`, async () => {
     const { hub, port } = await startHub({ seat: () => SEAT });
     const got: unknown[] = [];
     hub.onStats((_d, s) => got.push(s));
@@ -936,7 +936,7 @@ describe('TunnelHub — 제어 프레임 한도(최종 리뷰 I3)', () => {
     expect(got).toEqual([{ cpu: 1 }]);
   });
 
-  it('간격보다 일찍 온 stats 는 버리지 않고 마지막 것을 간격이 찬 뒤 반영 — 대시보드가 옛 값에 멈추지 않게', async () => {
+  it('간격보다 일찍 온 stats는 버리지 않고 마지막 것을 간격이 찬 뒤 반영 — 대시보드가 옛 값에 멈추지 않게', async () => {
     const { hub, port } = await startHub({ seat: () => SEAT, statsMinIntervalMs: 150 });
     const got: unknown[] = [];
     hub.onStats((_d, s) => got.push(s));

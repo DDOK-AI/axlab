@@ -13,7 +13,7 @@ const make = (canViewAudit: boolean): CourseStoreApi =>
   });
 const render = (store: CourseStoreApi) => (store.getInitialState = store.getState, renderToString(createElement(CourseStoreProvider as (p: { store: CourseStoreApi }) => ReactNode, { store }, createElement(SettingsView))));
 
-test('강사는 감사 기록 탭이 보이고, 보조강사(canViewAudit false)는 안 보인다 — 탭을 audit 으로 맞춰도 감사 화면을 그리지 않는다', () => {
+test('강사는 감사 기록 탭이 보이고, 보조강사(canViewAudit false)는 안 보인다. 탭을 audit으로 맞춰도 감사 화면을 그리지 않는다', () => {
   expect(render(make(true))).toContain('감사 기록');
   const asst = make(false);
   expect(render(asst)).not.toContain('감사 기록');

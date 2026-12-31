@@ -34,7 +34,7 @@ afterAll(() => {
   tmp.cleanup();
 });
 
-test('discovery 가 닿지 않아도 로컬 이메일 가입·로그인이 3초 안에 끝난다', async () => {
+test('discovery가 닿지 않아도 로컬 이메일 가입·로그인이 3초 안에 끝난다', async () => {
   const post = (path: string, body: unknown) =>
     route.POST(new Request(`${BASE}/api/auth${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify(body) }));
   const t0 = Date.now();
@@ -43,7 +43,7 @@ test('discovery 가 닿지 않아도 로컬 이메일 가입·로그인이 3초 
   expect(Date.now() - t0).toBeLessThan(3000);
 }, 15000);
 
-test('시작 때 닿지 않던 공급자도 살아난 뒤 로그인하면 discovery 를 다시 읽어 로그인 주소를 준다', async () => {
+test('시작 때 닿지 않던 공급자도 살아난 뒤 로그인하면 discovery를 다시 읽어 로그인 주소를 준다', async () => {
   up = true;
   const res = await route.POST(
     new Request(`${BASE}/api/auth/sign-in/social`, {

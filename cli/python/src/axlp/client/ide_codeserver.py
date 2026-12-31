@@ -24,8 +24,8 @@ from urllib.parse import urlsplit
 from .ide_base import IdeUnavailable, ProcessIde, which, write_secret
 from .localproxy import IdeTarget
 
-UNAVAILABLE = "code-server 를 찾지 못했어요. code-server 를 설치하거나(https://coder.com/docs/code-server/install) `--ide vscode`(VS Code serve-web)로 실행하세요."
-UNSUPPORTED_OS = "code-server 는 Windows 를 지원하지 않아요. `--ide vscode`(VS Code serve-web)로 실행하세요."
+UNAVAILABLE = "code-server를 찾지 못했어요. code-server를 설치하거나(https://coder.com/docs/code-server/install) `--ide vscode`(VS Code serve-web)로 실행하세요."
+UNSUPPORTED_OS = "code-server는 Windows를 지원하지 않아요. `--ide vscode`(VS Code serve-web)로 실행하세요."
 
 
 def codeserver_binary() -> str | None:
@@ -68,7 +68,7 @@ class CodeServerIde(ProcessIde):
             raise IdeUnavailable(UNAVAILABLE)
         sock = secret_dir / "ide.sock"
         target = IdeTarget(socket=str(sock), headers={"Host": urlsplit(lab_origin).netloc}, strip_prefix=base_path)
-        config = write_secret(secret_dir / "config.yaml", "# axlp client 가 만든 빈 설정 — 옵션은 명령줄로만\n{}\n")
+        config = write_secret(secret_dir / "config.yaml", "# axlp client가 만든 빈 설정 — 옵션은 명령줄로만\n{}\n")
         return codeserver_command(binary, sock, workdir, config), target, {}
 
     def ready_path(self, base_path: str) -> str:

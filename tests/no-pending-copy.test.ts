@@ -10,7 +10,7 @@ function walk(dir: string): string[] {
   });
 }
 
-test('src 에 "준비 중" 문구가 없다', () => {
+test('src에 "준비 중" 문구가 없다', () => {
   const hits = walk(join(__dirname, '..', 'src')).filter((p) => readFileSync(p, 'utf8').includes('준비 중'));
   expect(hits).toEqual([]);
 });

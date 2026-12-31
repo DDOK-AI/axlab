@@ -109,7 +109,7 @@ beforeEach(() => {
 });
 
 describe('실습 칸 주소', () => {
-  test('본인은 /me 로 자기 파드 주소를 받고, 다른 교육생 것은 /me 에도 안 나온다', async () => {
+  test('본인은 /me 로 자기 파드 주소를 받고, 다른 수강생 것은 /me 에도 안 나온다', async () => {
     addPod('s1', 'p1');
     const mine = await (await me('s1')).json();
     expect(mine.pod).toMatchObject({ status: 'running', url: `${base}/p1` });
@@ -127,7 +127,7 @@ describe('실습 칸 주소', () => {
     }
   });
 
-  test('다른 교육생은 남의 파드 주소를 못 받는다(403) · 소속 아님 403 · 비로그인 401', async () => {
+  test('다른 수강생은 남의 파드 주소를 못 받는다(403) · 소속 아님 403 · 비로그인 401', async () => {
     addPod('s1', 'p1');
     expect((await seat('s2', 's1')).status).toBe(403);
     expect((await seat('x1', 's1')).status).toBe(403);
@@ -136,7 +136,7 @@ describe('실습 칸 주소', () => {
     expect(audits()).toHaveLength(0);
   });
 
-  test('강사·보조강사는 교육생 주소를 받고 감사 lab.staff_open(대상=교육생), 같은 사람·파드는 10분에 한 번', async () => {
+  test('강사·보조강사는 수강생 주소를 받고 감사 lab.staff_open(대상=수강생), 같은 사람·파드는 10분에 한 번', async () => {
     addPod('s1', 'p1');
     const r = await seat('t1', 's1');
     expect(r.status).toBe(200);
@@ -152,7 +152,7 @@ describe('실습 칸 주소', () => {
     expect(audits()).toHaveLength(3);
   });
 
-  test('보조강사는 강사·보조강사 파드를 못 받고, 자기 것은 /seat 로 못 받고(/me 로), 켜진 파드가 없으면 404', async () => {
+  test('보조강사는 강사·보조강사 파드를 못 받고, 자기 것은 /seat 로 못 받고(/me로), 켜진 파드가 없으면 404', async () => {
     addPod('t1', 'pt');
     expect((await seat('a1', 't1')).status).toBe(403);
     expect((await seat('t1', 't1')).status).toBe(403);
@@ -172,7 +172,7 @@ describe('실습 칸 대상', () => {
 });
 
 describe('활동 폴링', () => {
-  test('모르는 모양은 갱신·markSeen 없음, code-server lastHeartbeat 0 은 오류 아님(활동 없음, markSeen 됨)', async () => {
+  test('모르는 모양은 갱신·markSeen 없음, code-server lastHeartbeat 0은 오류 아님(활동 없음, markSeen 됨)', async () => {
     const j = addPod('s1', 'j1');
     const c = addPod('s2', 'c1p', CS);
     replies.set('j1', { body: { hello: 'world' }, cs: { hello: 'world' } });
@@ -209,7 +209,7 @@ describe('활동 폴링', () => {
     expect(A.idleExempt(row(unknown), now)).toBe(false);
   });
 
-  test('Jupyter: /api/status last_activity(ISO) 가 앞섰을 때만 갱신, 2xx 면 lastSeenAt', async () => {
+  test('Jupyter: /api/status last_activity(ISO)가 앞섰을 때만 갱신, 2xx 면 lastSeenAt', async () => {
     const id = addPod('s1', 'j1');
     const t = Date.now() - 60_000;
     replies.set('j1', { body: { connections: 1, kernels: 1, last_activity: new Date(t).toISOString(), started: '2026-11-02T00:00:00Z' } });
@@ -250,7 +250,7 @@ describe('활동 폴링', () => {
     expect(A.remoteActivityMs('codeserver', { status: 'expired', lastHeartbeat: 0 }, Date.now())).toBe('none');
   });
 
-  test('응답 없음·오류 상태는 갱신도 lastSeenAt 도 없고, 오류 로그에 주소가 없다', async () => {
+  test('응답 없음·오류 상태는 갱신도 lastSeenAt도 없고, 오류 로그에 주소가 없다', async () => {
     const id = addPod('s1', 'j1');
     replies.set('j1', { status: 502, body: { last_activity: new Date().toISOString() } });
     await A.pollActivity();
@@ -303,7 +303,7 @@ describe('활동 폴링', () => {
     expect(maxInflight).toBeGreaterThan(1);
   });
 
-  test('유휴 정지 근거: 폴링으로 갱신된 lastActivityAt 은 정리기가 쓰는 같은 값', async () => {
+  test('유휴 정지 근거: 폴링으로 갱신된 lastActivityAt은 정리기가 쓰는 같은 값', async () => {
     const id = addPod('s1', 'j1');
     const t = Date.now() - 1000;
     replies.set('j1', { body: { last_activity: new Date(t).toISOString() } });
@@ -332,7 +332,7 @@ describe('활동 폴링', () => {
   });
 });
 
-describe('준비됨(podReady — 학습 화면이 iframe 을 띄울 때)', () => {
+describe('준비됨(podReady — 학습 화면이 iframe을 띄울 때)', () => {
   const ok = () => ({ status: 200, body: { last_activity: new Date().toISOString() } });
   test('아직이면 false · 같은 파드는 3초에 한 번만 묻고 · 첫 응답 뒤 10초 넘어 다시 응답해야 true, 그 뒤로는 계속 true', async () => {
     const rid = addPod('s1', 'p1');
@@ -350,7 +350,7 @@ describe('준비됨(podReady — 학습 화면이 iframe 을 띄울 때)', () =>
     expect(hits.filter((h) => h.url === '/p1/api/status')).toHaveLength(4);
   });
 
-  test('사이에 실패가 끼면 처음부터(켜진 직후 프록시가 200·404 를 오감)', async () => {
+  test('사이에 실패가 끼면 처음부터(켜진 직후 프록시가 200·404를 오감)', async () => {
     const rid = addPod('s1', 'p5');
     const t = Date.now();
     replies.set('p5', ok());
@@ -362,7 +362,7 @@ describe('준비됨(podReady — 학습 화면이 iframe 을 띄울 때)', () =>
     expect(await A.podReady(row(rid), t + 22_000)).toBe(true);
   });
 
-  test('모르는 모양은 준비로 치지 않는다 · code-server 의 lastHeartbeat 0 은 준비 · 켜지지 않은 파드는 묻지 않는다', async () => {
+  test('모르는 모양은 준비로 치지 않는다 · code-server의 lastHeartbeat 0은 준비 · 켜지지 않은 파드는 묻지 않는다', async () => {
     const rid = addPod('s1', 'p2', CS);
     const t = Date.now();
     replies.set('p2', { status: 200, body: { hello: 1 }, cs: { hello: 1 } });
@@ -377,7 +377,7 @@ describe('준비됨(podReady — 학습 화면이 iframe 을 띄울 때)', () =>
     expect(hits).toHaveLength(0);
   });
 
-  test('/me 는 pod.ready 를 채우고 비용·비밀은 없다 · staff 주소도 ready', async () => {
+  test('/me 는 pod.ready를 채우고 비용·비밀은 없다 · staff 주소도 ready', async () => {
     const rid = addPod('s1', 'p4');
     replies.set('p4', ok());
     await A.podReady(row(rid), Date.now() - 20_000); // 20초 전에 첫 응답

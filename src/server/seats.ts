@@ -11,7 +11,7 @@ import { log } from './log';
 
 // 강사 강의실 화면·학습 화면 실습 칸의 서버 쪽.
 // - 누가 자리 목록을 보는가: 그 과정의 instructor·assistant(canOpenLab 의 'staff' 와 같은 규칙). HTTP(GET /api/courses/<id>/seats)·
-//   소켓(seats:watch → seats:<courseId> 방)·SSR 이 모두 canViewSeats 하나로 정한다. 학습자는 403, 방에 들어가지 못해 seats:update 를 받지 않는다.
+//   소켓(seats:watch → seats:<courseId> 방)·SSR 이 모두 canViewSeats 하나로 정한다. 수강생은 403, 방에 들어가지 못해 seats:update 를 받지 않는다.
 // - 자원 보고(stats)는 터널 허브가 메모리로만 넘긴다 — 여기서 알려진 숫자 필드만 걸러 자리마다 마지막 값 하나를 둔다(globalThis: Next 번들과 server.ts 가 같은 값).
 // - 실시간: 허브의 착석·연결·자원 변화 → 바뀐 자리 하나만(델타) seats:<courseId> 방으로. 자리마다 SEAT_EMIT_MS(1초)에 한 번으로 묶는다.
 //   앉은 사람에게는 lab:mine(내 착석·연결·실습 출처가 바뀔 때만)을 user:<id> 로.

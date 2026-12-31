@@ -1,11 +1,11 @@
 """course 프레임 적용 — 사람 폴더의 `.env` 쓰기와 실습 자료 받기·풀기(spec F3·F4).
 
 .env
-- 교육생이 만든 `.env`(첫 줄이 관리 안내가 아님 — 링크 포함)가 있으면 건드리지 않고 같은 꼴로 `.env.axlp` 에 쓴다(managed_env_path).
+- 수강생이 만든 `.env`(첫 줄이 관리 안내가 아님 — 링크 포함)가 있으면 건드리지 않고 같은 꼴로 `.env.axlp` 에 쓴다(managed_env_path).
   그 사람 대시보드 자리 카드에 한 줄로 알린다(SeatIde.course_report → stats env.file). IDE·커널 환경은 늘 프레임 값.
-  관리 `.env` 를 다시 쓸 수 있게 되면(교육생 .env 가 없어짐) 남은 `.env.axlp` 는 지운다(비밀값이 두 곳에 남지 않게).
+  관리 `.env` 를 다시 쓸 수 있게 되면(수강생 .env 가 없어짐) 남은 `.env.axlp` 는 지운다(비밀값이 두 곳에 남지 않게).
 - 착석이 끝나면(사람 바뀜·아무도 없음·client 종료) 그 사람의 관리 `.env`·`.env.axlp` 를 지우고 과정 커널 spec 의 env 를 뺀다
-  (scrub_person — SeatIde). 한 OS 계정을 여러 교육생이 차례로 쓰는 자리에서 다음 사람이 앞사람 키를 읽지 못하게.
+  (scrub_person — SeatIde). 한 OS 계정을 여러 수강생이 차례로 쓰는 자리에서 다음 사람이 앞사람 키를 읽지 못하게.
   WriteGate: 끝난 사람 폴더에는 늦게 끝난 쓰기(스레드)도 더 쓰지 않는다 — 쓰기·지우기를 한 잠금 아래에서.
 - 첫 줄 ENV_HEADER(관리 안내). 값에 `'`·`\\`·CR·LF 가 없으면 `NAME='값'`(작은따옴표 — python-dotenv 는 그대로 읽고 `${…}` 도
   바꾸지 않는다), 있으면 `NAME="값"`(큰따옴표 안에서 `\\`·`"`·`\\n`·`\\r` 이스케이프 — python-dotenv 가 같은 값으로 읽는다.
@@ -22,7 +22,7 @@
   `\\`·제어 문자·Windows 금지 이름, 링크·장치·FIFO 항목 거부, UTF-8 아닌 이름 거부, 파일 5,000개·풀린 합계 1GB — server 와 같은 상한)
   + tarfile `data_filter`(표준 'data' 필터 — Python 3.11.4 미만엔 없다: 그때는 자체 검사만. 권한은 어차피 우리가 정한다 — 0644, 실행 비트가
   있던 파일만 0755).
-- **없는 파일만** 만든다(O_CREAT|O_EXCL — 이미 있으면 건너뛰고 센다. 교육생이 고친 파일을 덮지 않는다). 가는 길에 파일·링크가
+- **없는 파일만** 만든다(O_CREAT|O_EXCL — 이미 있으면 건너뛰고 센다. 수강생이 고친 파일을 덮지 않는다). 가는 길에 파일·링크가
   있거나, client 가 쓰는 자리(`.axlp/…`·`.env`)면 그 파일도 건너뛴다. 한 파일을 못 만들면(경로가 너무 김 등) 그 파일만 실패로 세고 계속.
 - 받은 버전·sha256·실패 목록을 `.axlp/materials.json` 에 적어 같은 버전은 다시 받지 않는다(실패가 있었어도 — 끝없이 다시 받지 않게).
 - 멈춤(stop): 착석이 바뀌거나 client 가 끝나면 받기·풀기를 멈춘다(풀기 스레드는 항목·조각마다 확인, 반쯤 쓴 파일과 받은 임시 파일은 지움).
@@ -59,7 +59,7 @@ from .log import register_secret
 log = logging.getLogger("axlp.client")
 
 ENV_FILE = ".env"
-ENV_FALLBACK = ".env.axlp"  # 교육생 .env 가 있을 때 관리 값을 쓰는 곳
+ENV_FALLBACK = ".env.axlp"  # 수강생 .env 가 있을 때 관리 값을 쓰는 곳
 ENV_HEADER = "# AXLP 가 관리하는 파일이에요 — 직접 고친 내용은 다음에 덮어써져요"
 STATE_FILE = "materials.json"
 MATERIALS_PATH = "/api/seat/materials"
@@ -118,7 +118,7 @@ def usable_env(env: Mapping[str, str]) -> dict[str, str]:
     for k, v in env.items():
         up = k.upper()
         if not ENV_NAME.fullmatch(k) or up in _BLOCKED or up.startswith(_BLOCKED_PREFIXES) or not isinstance(v, str) or "\0" in v:
-            log.warning("환경 변수 %s 는 넣지 않았어요(쓸 수 없는 이름·값)", k[:64])
+            log.warning("환경 변수 %s는 넣지 않았어요(쓸 수 없는 이름·값)", k[:64])
             continue
         out[k] = v
     return out
@@ -177,13 +177,13 @@ def _is_managed(path: Path) -> bool:
 
 
 def learner_env(workdir: Path) -> bool:
-    """교육생이 만든 .env 가 있다(있는데 관리 파일이 아님 — 링크 포함). 그때 관리 값은 .env.axlp 로."""
+    """수강생이 만든 .env 가 있다(있는데 관리 파일이 아님 — 링크 포함). 그때 관리 값은 .env.axlp 로."""
     path = workdir / ENV_FILE
     return os.path.lexists(path) and not _is_managed(path)
 
 
 def managed_env_path(workdir: Path) -> Path:
-    """관리 값을 쓰고 읽을 파일: .env(없거나 관리 파일) · .env.axlp(교육생 .env 가 있음)"""
+    """관리 값을 쓰고 읽을 파일: .env(없거나 관리 파일) · .env.axlp(수강생 .env 가 있음)"""
     return workdir / (ENV_FALLBACK if learner_env(workdir) else ENV_FILE)
 
 
@@ -198,7 +198,7 @@ def _unlink_managed(path: Path) -> bool:
 
 
 def write_env(workdir: Path, env: Mapping[str, str]) -> Path:
-    """사람 폴더에 관리 .env 를 쓴다(통째로 바꿈). POSIX 0600. 교육생 .env 가 있으면 그 파일은 그대로 두고 .env.axlp 에."""
+    """사람 폴더에 관리 .env 를 쓴다(통째로 바꿈). POSIX 0600. 수강생 .env 가 있으면 그 파일은 그대로 두고 .env.axlp 에."""
     lines = [ENV_HEADER] + [f"{k}={dotenv_quote(v)}" for k, v in usable_env(env).items()]
     path = managed_env_path(workdir)
     _atomic_write(path, "\n".join(lines) + "\n", private=True)
@@ -208,7 +208,7 @@ def write_env(workdir: Path, env: Mapping[str, str]) -> Path:
 
 
 def read_env(workdir: Path) -> Optional[dict[str, str]]:
-    """AXLP 가 쓴 .env(교육생 .env 가 있으면 .env.axlp)를 다시 읽는다 — 첫 줄이 관리 안내일 때만, 아니면 None"""
+    """AXLP 가 쓴 .env(수강생 .env 가 있으면 .env.axlp)를 다시 읽는다 — 첫 줄이 관리 안내일 때만, 아니면 None"""
     path = managed_env_path(workdir)
     try:
         if path.is_symlink():
@@ -233,7 +233,7 @@ def read_env(workdir: Path) -> Optional[dict[str, str]]:
 
 
 def scrub_env_files(workdir: Path) -> int:
-    """착석이 끝난 사람 폴더: 관리 .env·.env.axlp 를 지운다(교육생 .env 는 그대로). 지운 파일 수."""
+    """착석이 끝난 사람 폴더: 관리 .env·.env.axlp 를 지운다(수강생 .env 는 그대로). 지운 파일 수."""
     return sum(_unlink_managed(workdir / name) for name in (ENV_FILE, ENV_FALLBACK))
 
 
@@ -328,7 +328,7 @@ def _is_link(st: os.stat_result) -> bool:
 
 
 def _ensure_dirs(root: Path, parts: tuple[str, ...]) -> Optional[Path]:
-    """root 아래 parts 폴더들을 (없으면) 만든다. 가는 길에 파일·링크가 있으면 None(그 자리는 교육생 것)."""
+    """root 아래 parts 폴더들을 (없으면) 만든다. 가는 길에 파일·링크가 있으면 None(그 자리는 수강생 것)."""
     cur = root
     for p in parts:
         cur = cur / p
@@ -378,8 +378,8 @@ def extract_new_files(archive: Path, workdir: Path, stop: Optional[threading.Eve
     reserved = 0
     try:
         with tarfile.open(archive, "r:gz", encoding="utf-8", errors="strict") as tf:
-            # data_filter 는 realpath 로 본다 — 사람 폴더 안 교육생 링크를 따라가 묶음 전체를 거부하지 않게, 아무것도 없는(만들지 않는)
-            # 자리를 기준으로 이름만 검사한다. 교육생 링크·파일이 가는 길에 있으면 아래에서 그 파일만 건너뛴다.
+            # data_filter 는 realpath 로 본다 — 사람 폴더 안 수강생 링크를 따라가 묶음 전체를 거부하지 않게, 아무것도 없는(만들지 않는)
+            # 자리를 기준으로 이름만 검사한다. 수강생 링크·파일이 가는 길에 있으면 아래에서 그 파일만 건너뛴다.
             members = _scan(tf, str(root / ".axlp" / f"check-{secrets.token_hex(8)}"))
             for m, parts in members:
                 _check_stop(stop)
@@ -408,7 +408,7 @@ def extract_new_files(archive: Path, workdir: Path, stop: Optional[threading.Eve
                     res.skipped += 1
                     continue
                 except OSError:
-                    if os.path.lexists(target):  # 링크(O_NOFOLLOW → ELOOP)·폴더(Windows EACCES) — 그 자리는 교육생 것
+                    if os.path.lexists(target):  # 링크(O_NOFOLLOW → ELOOP)·폴더(Windows EACCES) — 그 자리는 수강생 것
                         res.skipped += 1
                     else:  # 경로가 너무 김·권한 등 — 이 파일만 실패
                         res.failed.append(rel)
@@ -554,7 +554,7 @@ async def apply_materials(
         workdir,
         {"version": info["version"], "sha256": info["sha256"], "extracted": res.extracted, "skipped": res.skipped, "failedCount": len(res.failed), "failed": res.failed[:MAX_FAILED_LISTED]},
     )
-    log.info("실습 자료 v%s 를 풀었어요 — 새 파일 %d개, 이미 있어 건너뛴 파일 %d개", info["version"], res.extracted, res.skipped)
+    log.info("실습 자료 v%s를 풀었어요 — 새 파일 %d개, 이미 있어 건너뛴 파일 %d개", info["version"], res.extracted, res.skipped)
     if res.failed:
         log.warning("실습 자료 중 %d개 파일은 만들지 못했어요(경로가 너무 길거나 권한 문제) — 예: %s", len(res.failed), ", ".join(res.failed[:5]))
     return MaterialsResult(info["version"], res.extracted, res.skipped, failed=len(res.failed))
@@ -590,10 +590,10 @@ class CourseSync:
             try:
                 path = await asyncio.to_thread(self._write_env, workdir, env)
                 if path is not None:
-                    log.info("%s 를 썼어요(변수 %d개)", path.name, len(env))
+                    log.info("%s를 썼어요(변수 %d개)", path.name, len(env))
             except OSError as e:
                 env_failed = True  # 다른 프로그램이 잡고 있음(Windows) 등 — 다시 해 본다
-                log.warning(".env 를 쓰지 못했어요(%s)", type(e).__name__)
+                log.warning(".env를 쓰지 못했어요(%s)", type(e).__name__)
         info = frame.get("materials")
         result = None
         if info is not None:

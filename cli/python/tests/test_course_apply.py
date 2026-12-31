@@ -119,7 +119,7 @@ def test_write_env_replaces_whole_file_and_empty_env_clears(tmp_path):
 
 @posix_only
 def test_write_env_leaves_learner_symlink_env_and_writes_fallback(tmp_path):
-    """.env 가 링크면 교육생 것 — 링크도 링크 너머도 건드리지 않고 .env.axlp 에"""
+    """.env 가 링크면 수강생 것 — 링크도 링크 너머도 건드리지 않고 .env.axlp 에"""
     outside = tmp_path / "outside.txt"
     outside.write_text("keep", encoding="utf-8")
     wd = tmp_path / "wd"
@@ -143,7 +143,7 @@ def test_learner_env_never_touched_managed_values_go_to_fallback(tmp_path):
     if os.name == "posix":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert read_env(tmp_path) == {"COURSE_SECRET": "course-value-1"}
-    # env {} 도 교육생 .env 는 그대로 — 빈 관리 파일은 .env.axlp 에
+    # env {} 도 수강생 .env 는 그대로 — 빈 관리 파일은 .env.axlp 에
     write_env(tmp_path, {})
     assert (tmp_path / ".env").read_text(encoding="utf-8") == mine
     assert (tmp_path / ENV_FALLBACK).read_text(encoding="utf-8") == ENV_HEADER + "\n"
@@ -160,7 +160,7 @@ def test_fallback_removed_once_managed_env_can_be_written_again(tmp_path):
     (tmp_path / ".env").write_text("MINE=1\n", encoding="utf-8")
     write_env(tmp_path, {"K": "secret-v"})
     assert (tmp_path / ENV_FALLBACK).exists()
-    (tmp_path / ".env").unlink()  # 교육생이 자기 .env 를 지움
+    (tmp_path / ".env").unlink()  # 수강생이 자기 .env 를 지움
     write_env(tmp_path, {"K": "secret-v"})
     assert read_env(tmp_path) == {"K": "secret-v"} and (tmp_path / ".env").read_text(encoding="utf-8").startswith(ENV_HEADER)
     assert not (tmp_path / ENV_FALLBACK).exists()  # 비밀값이 두 곳에 남지 않는다
@@ -294,12 +294,12 @@ async def test_materials_extracts_only_missing_files_and_never_overwrites(server
     req = server.materials_requests[-1]
     assert req.headers["Authorization"] == f"Bearer {dev.token}" and req.query["course"] == "course1"
 
-    (wd / "README.md").write_text("교육생이 고친 내용", encoding="utf-8")  # 교육생이 고침
+    (wd / "README.md").write_text("수강생이 고친 내용", encoding="utf-8")  # 수강생이 고침
     v2 = targz([("README.md", b"v2 readme"), ("week1/lab.ipynb", b"{v2}"), ("week2/new.py", b"print(2)")])
     server.materials = v2
     r = await apply_materials(wd, server.url, dev.token, info_of(v2, 2), course_id="course1")
     assert (r.version, r.extracted, r.skipped) == (2, 1, 2)
-    assert (wd / "README.md").read_text(encoding="utf-8") == "교육생이 고친 내용"  # 덮지 않는다
+    assert (wd / "README.md").read_text(encoding="utf-8") == "수강생이 고친 내용"  # 덮지 않는다
     assert (wd / "week1" / "lab.ipynb").read_bytes() == b"{}"
     assert (wd / "week2" / "new.py").read_bytes() == b"print(2)"
     assert read_state(wd)["version"] == 2
@@ -425,8 +425,8 @@ def test_extract_skips_paths_through_learner_links_or_files(tmp_path):
     wd.mkdir()
     outside = tmp_path / "outside"
     outside.mkdir()
-    (wd / "data").symlink_to(outside)  # 교육생이 만든 링크 — 그 너머로 쓰지 않는다
-    (wd / "notes").write_text("파일", encoding="utf-8")  # 폴더 자리에 교육생 파일
+    (wd / "data").symlink_to(outside)  # 수강생이 만든 링크 — 그 너머로 쓰지 않는다
+    (wd / "notes").write_text("파일", encoding="utf-8")  # 폴더 자리에 수강생 파일
     (wd / "dangling.txt").symlink_to(tmp_path / "nowhere")
     arc = tmp_path / "m.tar.gz"
     arc.write_bytes(targz([("data/x.csv", b"x"), ("notes/a.md", b"a"), ("dangling.txt", b"d"), ("fresh.txt", b"f")]))
@@ -511,7 +511,7 @@ def _kernel_spec(wd: Path) -> dict:
 @pytest.mark.parametrize("leave", ["seat-null", "seat-change", "close"])
 async def test_seat_end_scrubs_previous_persons_secret_files(server, tmp_path, leave):
     """착석이 끝나면(아무도 없음·사람 바뀜·client 종료) 앞사람의 관리 .env·.env.axlp 를 지우고 과정 커널 spec 의 env 를 뺀다.
-    교육생이 만든 .env 는 그대로. 다음 사람은 그 파일들에서 앞사람 키를 읽을 수 없다."""
+    수강생이 만든 .env 는 그대로. 다음 사람은 그 파일들에서 앞사람 키를 읽을 수 없다."""
     dev = register_device(server)
     sid = SeatIde(lambda: FakeIde(uuid.uuid4().hex), "lab1", root=tmp_path / "ws", course=CourseSync(server.url, lambda: dev.token), course_wait=5, settle=0.01, check_interval=0.1, ide_name="jupyter")
     key_a = "sk-or-v1-" + "a" * 40
@@ -535,7 +535,7 @@ async def test_seat_end_scrubs_previous_persons_secret_files(server, tmp_path, l
             await sid.close()
             closed = True
         await until(lambda: not (wa / ENV_FALLBACK).exists() and "env" not in _kernel_spec(wa))
-        assert (wa / ".env").read_text(encoding="utf-8") == "MY_OWN=1\n"  # 교육생 .env 는 그대로
+        assert (wa / ".env").read_text(encoding="utf-8") == "MY_OWN=1\n"  # 수강생 .env 는 그대로
         spec = _kernel_spec(wa)
         assert spec["display_name"] and spec["argv"]  # env 만 뺐다
         for f in [p_ for p_ in wa.rglob("*") if p_.is_file()]:
@@ -816,12 +816,12 @@ def test_case_colliding_names_never_overwrite(tmp_path):
 def test_learner_directory_where_archive_has_file_is_skipped(tmp_path):
     wd = tmp_path / "wd"
     (wd / "x").mkdir(parents=True)
-    (wd / "x" / "mine.txt").write_text("교육생", encoding="utf-8")
+    (wd / "x" / "mine.txt").write_text("수강생", encoding="utf-8")
     arc = tmp_path / "m.tar.gz"
     arc.write_bytes(targz([("x", b"file"), ("y.txt", b"y")]))
     r = extract_new_files(arc, wd)
     assert (r.extracted, r.skipped, r.failed) == (1, 1, [])
-    assert (wd / "x").is_dir() and (wd / "x" / "mine.txt").read_text(encoding="utf-8") == "교육생"
+    assert (wd / "x").is_dir() and (wd / "x" / "mine.txt").read_text(encoding="utf-8") == "수강생"
 
 
 def test_half_written_file_removed_on_write_failure(tmp_path, monkeypatch):

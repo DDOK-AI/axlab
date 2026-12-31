@@ -4,7 +4,7 @@ import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// GET ?page=N(0부터): 그 쪽의 공유 판서를 저장 순서대로 + 첫 획 기준 offsetMs. 소속 전원(학습자는 교안 기능이 켜져 있어야). 개인 필기는 들어가지 않는다.
+// GET ?page=N(0부터): 그 쪽의 공유 판서를 저장 순서대로 + 첫 획 기준 offsetMs. 소속 전원(수강생은 교안 기능이 켜져 있어야). 개인 필기는 들어가지 않는다.
 export async function GET(req: Request, { params }: Ctx) {
   const v = await getViewerOrNull();
   if (!v) return json({ error: 'Unauthorized' }, 401);

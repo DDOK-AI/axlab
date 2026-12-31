@@ -106,7 +106,7 @@ export default function ContentSection() {
                 <textarea id="cs-extra" className={'field mono' + (extraErr ? ' is-bad' : '')} rows={3} spellCheck={false} disabled={noInstall} readOnly={!canEdit} placeholder={'httpx==0.28.1\nopenai>=1.50'} value={extraText} onChange={(e) => setRuntimeDraft({ extra: e.target.value })} style={{ fontSize: 13, whiteSpace: 'pre' }}></textarea>
                 {extraErr
                   ? <span className="serr">{extraErr}</span>
-                  : <span className="shint" style={{ margin: 0 }}>{noInstall ? '설치 안 함을 고르면 패키지를 설치하지 않아요' : runpod ? '한 줄에 하나 · 패키지 이름과 버전 지정자만 적어요 · RunPod 실습 환경은 이 묶음으로 만든 pyproject 를 설치해요(pyproject.toml 을 올리면 그것을)' : '한 줄에 하나 · 패키지 이름과 버전 지정자만 적어요 · 교육생 PC가 과정 가상 환경에 설치해요'}</span>}
+                  : <span className="shint" style={{ margin: 0 }}>{noInstall ? '설치 안 함을 고르면 패키지를 설치하지 않아요' : runpod ? '한 줄에 하나 · 패키지 이름과 버전 지정자만 적어요 · RunPod 실습 환경은 이 묶음으로 만든 pyproject를 설치해요(pyproject.toml을 올리면 그것을)' : '한 줄에 하나 · 패키지 이름과 버전 지정자만 적어요 · 수강생 PC가 과정 가상 환경에 설치해요'}</span>}
                 {canEdit
                   ? (
                     <span style={{ display: 'flex', justifyContent: 'flex-end' }}>

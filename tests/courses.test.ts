@@ -60,7 +60,7 @@ test('만들기: 만든 사람은 instructor, 그 사람 목록에만 보이고 
   expect(chs.map((x) => [x.name, x.posting]).sort()).toEqual([['공지사항', 'staff'], ['자유', 'all'], ['질문-답변', 'all']].sort());
 });
 
-test('강사 계정이 아니면 과정을 만들 수 없다(403) — 함수와 POST 둘 다', async () => {
+test('강사 계정이 아니면 과정을 만들 수 없다(403). 함수와 POST 둘 다', async () => {
   expect(() => C.createCourse('s1', basic)).toThrowError(expect.objectContaining({ status: 403 }));
   as('anon1', 'anonymous');
   expect((await listRoute.POST(req('/api/courses', 'POST', basic))).status).toBe(403);
@@ -74,7 +74,7 @@ test('강사 계정이 아니면 과정을 만들 수 없다(403) — 함수와 
   expect(body.course).toMatchObject({ title: '딥러닝 입문', ide: 'VS Code', role: 'instructor' });
 });
 
-test('다른 사용자는 getCourseForViewer 가 null, API 는 403', async () => {
+test('다른 사용자는 getCourseForViewer가 null, API는 403', async () => {
   const c = C.createCourse('t1', basic);
   expect(C.getCourseForViewer(c.id, 't2')).toBeNull();
   expect(C.getCourseForViewer(c.id, 't1')?.role).toBe('instructor');
@@ -83,7 +83,7 @@ test('다른 사용자는 getCourseForViewer 가 null, API 는 403', async () =>
   expect((await oneRoute.PATCH(req(`/api/courses/${c.id}`, 'PATCH', { basic: { name: 'x' } }), ctx(c.id))).status).toBe(403);
 });
 
-test('같은 PIN 을 두 과정에 저장하면 409', async () => {
+test('같은 PIN을 두 과정에 저장하면 409', async () => {
   const a = C.createCourse('t1', basic);
   const b = C.createCourse('t1', { ...basic, name: '두 번째' });
   await C.updateCourse(a.id, { entry: { pin: '123456', password: '1234' } });
@@ -96,7 +96,7 @@ test('같은 PIN 을 두 과정에 저장하면 409', async () => {
   expect((await oneRoute.PATCH(req(`/api/courses/${b.id}`, 'PATCH', { entry: { password: '12a4' } }), ctx(b.id))).status).toBe(400);
 });
 
-test('입장 비밀번호는 해시로 저장하고 GET 으로 돌려주지 않는다', async () => {
+test('입장 비밀번호는 해시로 저장하고 GET으로 돌려주지 않는다', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '222333', password: '4321' } });
   const row = getDb().select().from(schema.courses).where(eq(schema.courses.id, c.id)).get()!;
@@ -115,7 +115,7 @@ test('입장 비밀번호는 해시로 저장하고 GET 으로 돌려주지 않�
   expect(JSON.parse(text).course).toMatchObject({ pin: '222333', hasEntryPassword: true });
 });
 
-test('새 PIN 생성(regenPin)은 겹치지 않는 6자리를 저장한다 — 입장 비밀번호가 없으면 400', async () => {
+test('새 PIN 생성(regenPin)은 겹치지 않는 6자리를 저장한다. 입장 비밀번호가 없으면 400', async () => {
   const c = C.createCourse('t1', basic);
   await expect(C.updateCourse(c.id, { entry: { regenPin: true } })).rejects.toThrowError(expect.objectContaining({ status: 400, message: C.ENTRY_PASSWORD_REQUIRED }));
   // 같은 요청에 비밀번호가 있으면 된다
@@ -125,7 +125,7 @@ test('새 PIN 생성(regenPin)은 겹치지 않는 6자리를 저장한다 — �
   expect((await C.updateCourse(c.id, { entry: { regenPin: true } })).pin).toMatch(/^\d{6}$/);
 });
 
-test('입장 비밀번호 없이 PIN 만 저장하면 400 (함수·API)', async () => {
+test('입장 비밀번호 없이 PIN만 저장하면 400 (함수·API)', async () => {
   const c = C.createCourse('t1', basic);
   await expect(C.updateCourse(c.id, { entry: { pin: '909090' } })).rejects.toThrowError(expect.objectContaining({ status: 400 }));
   as('t1');
@@ -137,7 +137,7 @@ test('입장 비밀번호 없이 PIN 만 저장하면 400 (함수·API)', async 
   expect(ok.status).toBe(200);
 });
 
-test('joinByPin 성공 → learner 로 목록에 보이고, 익명 사용자는 닉네임이 이름이 된다', async () => {
+test('joinByPin 성공 → learner로 목록에 보이고, 익명 사용자는 닉네임이 이름이 된다', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '555666', password: '0007' } });
   as('anon1', 'anonymous');
@@ -191,7 +191,7 @@ const joinAs = (userId: string, pin: string, password: string, headers: Record<s
   return join(pin, password, headers);
 };
 
-test('IP 를 모르면(AXLP_TRUST_PROXY 없음, 헤더를 바꿔 보내도 local) PIN·IP 한도는 쓰지 않고, 한 PIN 50회 실패 뒤 51회째 429, 10분 뒤 풀린다', async () => {
+test('IP를 모르면(AXLP_TRUST_PROXY 없음, 헤더를 바꿔 보내도 local) PIN·IP 한도는 쓰지 않고, 한 PIN 50회 실패 뒤 51회째 429, 10분 뒤 풀린다', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '313131', password: '9999' } });
   for (let i = 0; i < 50; i++) {
@@ -215,7 +215,7 @@ test('한 사용자가 PIN 21개를 돌아가며 실패하면 21회째는 429 (�
   expect((await join('121212', '3434')).status).toBe(200);
 });
 
-test('AXLP_TRUST_PROXY=true: 한 IP 에서 여러 사용자가 PIN 31개째 실패하면 429, 다른 IP 는 된다', async () => {
+test('AXLP_TRUST_PROXY=true: 한 IP에서 여러 사용자가 PIN 31개째 실패하면 429, 다른 IP는 된다', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '151515', password: '5656' } });
   await withTrustProxy(async () => {
@@ -227,7 +227,7 @@ test('AXLP_TRUST_PROXY=true: 한 IP 에서 여러 사용자가 PIN 31개째 실�
   });
 });
 
-test('AXLP_TRUST_PROXY=true: cf-connecting-ip 별로 따로 세지만, 한 PIN 에 50회 실패하면 51회째는 429(10분 잠금)', async () => {
+test('AXLP_TRUST_PROXY=true: cf-connecting-ip 별로 따로 세지만, 한 PIN에 50회 실패하면 51회째는 429(10분 잠금)', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '646464', password: '2468' } });
   await withTrustProxy(async () => {
@@ -250,7 +250,7 @@ test('AXLP_TRUST_PROXY=true: cf-connecting-ip 별로 따로 세지만, 한 PIN �
   });
 });
 
-test('AXLP_TRUST_PROXY=true: 한 IP 가 10회 실패해도 다른 IP 의 입장은 된다(한도 아래)', async () => {
+test('AXLP_TRUST_PROXY=true: 한 IP가 10회 실패해도 다른 IP의 입장은 된다(한도 아래)', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '868686', password: '3579' } });
   as('anon1', 'anonymous');
@@ -274,7 +274,7 @@ test('clientIp: 기본은 전달 헤더를 무시하고 local, AXLP_TRUST_PROXY=
   });
 });
 
-test('learner 가 과정을 고치면 403 (함수·API)', async () => {
+test('learner가 과정을 고치면 403 (함수·API)', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '424242', password: '1212' } });
   await C.joinByPin('s1', '424242', '1212', '', { ip: 'local' });
@@ -348,7 +348,7 @@ test('동시에 몰린 실패 입장도 한도를 넘지 않는다(한 사용자
   expect(statuses.filter((s) => s === 429)).toHaveLength(2);
 });
 
-test('POST /api/courses 응답의 course 는 목록(GET)의 같은 과정 항목과 같은 모양·값이다', async () => {
+test('POST /api/courses 응답의 course는 목록(GET)의 같은 과정 항목과 같은 모양·값이다', async () => {
   as('t2');
   const res = await listRoute.POST(req('/api/courses', 'POST', { ...basic, name: '모양 확인', ide: 'jupyter' }));
   expect(res.status).toBe(201);
@@ -360,7 +360,7 @@ test('POST /api/courses 응답의 course 는 목록(GET)의 같은 과정 항목
 });
 
 // 없는 PIN 도 scrypt 를 한 번 돌려, 응답 시간으로 PIN 이 있는지 알 수 없게 한다(2026-11-08 보안 점검 — 예전엔 없는 PIN 이 즉시 403).
-test('PIN 입장: 없는 PIN·꺼진 PIN·틀린 비밀번호는 모두 같은 403 이고, 없는 PIN 도 해시 비용을 치른다', async () => {
+test('PIN 입장: 없는 PIN·꺼진 PIN·틀린 비밀번호는 모두 같은 403 이고, 없는 PIN도 해시 비용을 치른다', async () => {
   const c = C.createCourse('t1', basic);
   await C.updateCourse(c.id, { entry: { pin: '314159', password: '2468' } });
   const fail = async (pin: string, pw: string) => {
@@ -384,7 +384,7 @@ test('PIN 입장: 없는 PIN·꺼진 PIN·틀린 비밀번호는 모두 같은 4
   expect(Math.min(...samples)).toBeGreaterThan(5);
 });
 
-test('만들기: PIN 을 비우면 6자리 무작위, 넣으면 그 번호, 잘못되거나 겹치면 400·409', () => {
+test('만들기: PIN을 비우면 6자리 무작위, 넣으면 그 번호, 잘못되거나 겹치면 400·409', () => {
   const auto = C.createCourse('t1', { ...basic, name: '자동 PIN 과정' });
   expect(auto.pin).toMatch(/^\d{6}$/);
   const chosen = C.createCourse('t1', { ...basic, name: '지정 PIN 과정', pin: '246810' });

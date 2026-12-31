@@ -277,7 +277,7 @@ test('과정 설정 저장 실패 → 문구(입장 비밀번호 먼저·PIN 중
   expect(toasts.at(-1)).toBe('저장하지 못했어요. 잠시 후 다시 시도해 주세요');
 });
 
-test('새 PIN: 입장 비밀번호 칸에 새 4자리가 있으면 같이 보내 첫 PIN 을 한 번에 정한다(QA 2026-11-02)', async () => {
+test('새 PIN: 입장 비밀번호 칸에 새 4자리가 있으면 같이 보내 첫 PIN을 한 번에 정한다(QA 2026-11-02)', async () => {
   const { store, toasts } = makeStore();
   reply = () => Response.json({ course: { name: '과정', startDate: '2026-11-02', endDate: '2026-11-20', pin: '654321', pinEnabled: true, accountEnabled: true, hasEntryPassword: true, features: {}, ide: 'jupyter' } });
   store.getState().setForm('entry', { pwDraft: '2468' });
@@ -296,7 +296,7 @@ test('명단 실패 → 문구(남의 아이디는 서버 문구 그대로), 연
   const cases: Array<[number, unknown, string]> = [
     [409, { error: '이미 다른 과정에서 쓰는 아이디예요' }, '이미 다른 과정에서 쓰는 아이디예요'],
     [409, { error: 'Already a member' }, '이미 이 과정에 등록된 사람이에요'],
-    [403, { error: 'Forbidden' }, '교육생을 관리할 권한이 없어요'],
+    [403, { error: 'Forbidden' }, '수강생을 관리할 권한이 없어요'],
     [400, { error: 'x' }, '입력한 내용을 확인해 주세요'],
     [500, { error: 'x' }, '저장하지 못했어요. 잠시 후 다시 시도해 주세요'],
   ];
@@ -325,7 +325,7 @@ test('명단 실패 → 문구(남의 아이디는 서버 문구 그대로), 연
   store.getState().askOk();
   await flush();
   expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: '/api/courses/c%201/members/u1' });
-  expect(toasts.at(-1)).toBe('교육생을 관리할 권한이 없어요');
+  expect(toasts.at(-1)).toBe('수강생을 관리할 권한이 없어요');
   expect(store.getState().csStudents).toHaveLength(1);
 });
 
@@ -353,11 +353,11 @@ test('퀴즈 관리 실패 → 문구, 연타는 한 번만 보낸다, 성공하
   release(Response.json({ quiz: { ...quiz, visible: true } }));
   await Promise.all([a, b]);
   expect(store.getState().quizzes[0].visible).toBe(true);
-  expect(toasts.at(-1)).toBe('학습자에게 공개했어요');
+  expect(toasts.at(-1)).toBe('수강생에게 공개했어요');
   expect(calls.at(-1)).toMatchObject({ method: 'PATCH', url: '/api/courses/c%201/quizzes/z1', body: { visible: true } });
 });
 
-test('교안 지우기: 404 는 이미 없는 것으로 보고 지운다, 403·그 밖은 문구만', async () => {
+test('교안 지우기: 404는 이미 없는 것으로 보고 지운다, 403·그 밖은 문구만', async () => {
   const { store, toasts } = makeStore();
   store.getState().patch({ uploads: [{ id: 'd1', name: '교안.pdf', folder: 'slides', kind: 'PDF', owner: '나', date: '', size: '1 KB' }] });
   reply = () => Response.json({ error: 'Forbidden' }, { status: 403 });
@@ -390,7 +390,7 @@ test('교안 지우기: 404 는 이미 없는 것으로 보고 지운다, 403·�
   expect(toasts.at(-1)).toBe('‘a.csv’ 파일을 삭제했어요');
 });
 
-test('관리 키: RunPod 카드는 /keys/runpod, OpenRouter 는 /keys 로 보내고, keysLoad 가 두 카드 상태를 채운다', async () => {
+test('관리 키: RunPod 카드는 /keys/runpod, OpenRouter는 /keys 로 보내고, keysLoad가 두 카드 상태를 채운다', async () => {
   const { store } = makeStore();
   reply = () => Response.json({ management: { hasKey: true, last4: 'OR00', savedAt: null, unreadable: false }, runpod: { hasKey: true, last4: 'RP00', savedAt: null, unreadable: false }, openaiCompat: false, learners: [] });
   await store.getState().keysLoad();

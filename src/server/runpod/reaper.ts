@@ -192,7 +192,7 @@ async function replaceNotReady(r: PodRow, now: number): Promise<boolean> {
   return true;
 }
 
-/** 다시 열어도 되나 — 아직 과정 소속이고, 실습이 시작됐거나 교육생이 직접 열 수 있다 */
+/** 다시 열어도 되나 — 아직 과정 소속이고, 실습이 시작됐거나 수강생이 직접 열 수 있다 */
 function mayReopen(r: PodRow): boolean {
   if (!memberRole(r.courseId, r.userId)) return false;
   try {

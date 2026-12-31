@@ -24,7 +24,7 @@ describe('THIRD_PARTY_NOTICES.md', () => {
     expect(checkNotices({ python: hasUv })).toEqual([]);
   }, 60_000);
 
-  test('목록에는 서버 의존성·client extra 가 들어 있다', () => {
+  test('목록에는 서버 의존성·client extra가 들어 있다', () => {
     const m = readManifest(readFileSync(join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8'));
     for (const name of ['next@', 'better-auth@', 'better-sqlite3@', 'socket.io@', 'pdfjs-dist@', 'js-yaml@']) expect(m.npm.some((k: string) => k.startsWith(name))).toBe(true);
     for (const name of ['jupyterlab==', 'psutil==', 'aiohttp==', 'websockets==', 'nodejs-wheel-binaries==']) expect(m.python.some((k: string) => k.startsWith(name))).toBe(true);
@@ -99,7 +99,7 @@ describe('배포 트리 규칙(scripts/prod-tree.mjs) — 고지 목록과 Docke
     return { root, a, b, c, p, q, store };
   }
 
-  test('선택 peer 와 그것으로만 닿는 패키지는 배포 트리 밖, 필수 dep·필수 peer 는 안', () => {
+  test('선택 peer와 그것으로만 닿는 패키지는 배포 트리 밖, 필수 dep·필수 peer는 안', () => {
     const t = fakeTree();
     try {
       const got = prodReachable(t.root) as Set<string>;
@@ -122,7 +122,7 @@ describe('배포 트리 규칙(scripts/prod-tree.mjs) — 고지 목록과 Docke
     }
   });
 
-  test('고지 목록에는 선택 peer·개발 도구가 없고, Docker 는 같은 규칙으로 지운 트리를 담는다', () => {
+  test('고지 목록에는 선택 peer·개발 도구가 없고, Docker는 같은 규칙으로 지운 트리를 담는다', () => {
     const m = readManifest(readFileSync(join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8'));
     for (const name of ['@playwright/test@', 'playwright@', 'playwright-core@', 'vitest@', 'drizzle-kit@', 'typescript@', 'eslint@', 'vite@']) {
       expect(m.npm.some((k: string) => k.startsWith(name))).toBe(false);

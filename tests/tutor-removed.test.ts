@@ -44,7 +44,7 @@ function oldCourse() {
   return c;
 }
 
-test('옛 기능 JSON 의 tutor:true 는 읽을 때 버린다 — 과정 응답·목록·서버 기능 판단 어디에도 없다', async () => {
+test('옛 기능 JSON의 tutor:true는 읽을 때 버린다. 과정 응답·목록·서버 기능 판단 어디에도 없다', async () => {
   const c = oldCourse();
   const one = await oneRoute.GET(req(`/api/courses/${c.id}`), ctx(c.id));
   expect(one.status).toBe(200);
@@ -57,7 +57,7 @@ test('옛 기능 JSON 의 tutor:true 는 읽을 때 버린다 — 과정 응답�
   expect(JSON.stringify(C.getCourseForViewer(c.id, 't1'))).not.toMatch(/tutor/i);
 });
 
-test('기능을 바꿔 저장하면 tutor 키가 DB 에서도 사라지고, tutor 를 켜려는 요청은 400', async () => {
+test('기능을 바꿔 저장하면 tutor 키가 DB 에서도 사라지고, tutor를 켜려는 요청은 400', async () => {
   const c = oldCourse();
   const r = await oneRoute.PATCH(req(`/api/courses/${c.id}`, 'PATCH', { features: { quiz: true } }), ctx(c.id));
   expect(r.status).toBe(200);
@@ -68,7 +68,7 @@ test('기능을 바꿔 저장하면 tutor 키가 DB 에서도 사라지고, tuto
   expect(rawFeatures(fresh.id)).not.toHaveProperty('tutor');
 });
 
-test('탭·기능 목록에 튜터가 없다 — /courses/<id>/tutor 는 없는 탭', () => {
+test('탭·기능 목록에 튜터가 없다. /courses/<id>/tutor 는 없는 탭', () => {
   expect(TABS).not.toContain('tutor' as never);
   expect(isTab('tutor')).toBe(false);
   expect(FEATURES.map((f) => f.id)).toEqual(['slides', 'practice', 'quiz', 'files', 'chat']);

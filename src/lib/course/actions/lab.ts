@@ -65,7 +65,7 @@ export function labActions(ctx: StoreCtx): LabActions {
   // 자리 열기(강사) 실패 문구
   const staffTicket = apiAction(ctx, (r) =>
     r.status === 403 ? '이 자리를 열 권한이 없어요'
-      : r.status === 503 ? '자리 PC 가 아직 연결되지 않았어요'
+      : r.status === 503 ? '실습 PC가 아직 연결되지 않았어요'
       : r.status === 429 ? '너무 자주 열었어요. 잠시 후 다시 시도해 주세요'
       : '실습 화면을 열지 못했어요. 잠시 후 다시 시도해 주세요');
   const guard = busyGuard();
@@ -184,7 +184,7 @@ export function labActions(ctx: StoreCtx): LabActions {
         if (origin) void reloadView(view.labId);
       }
     },
-    // 열기: 새 탭에서 편집(티켓 → 실습 출처). 열면 교육생 화면에 '강사가 보고 있음'(실습 프록시가 알린다)
+    // 열기: 새 탭에서 편집(티켓 → 실습 출처). 열면 수강생 화면에 '강사가 보고 있음'(실습 프록시가 알린다)
     openSeat: (labId) =>
       guard(async () => {
         const w = (typeof window !== 'undefined' ? window.open('about:blank', '_blank') : null) as WinLike | null;
@@ -209,7 +209,7 @@ export function labActions(ctx: StoreCtx): LabActions {
     // 자리 폐기: 확인 → DELETE. 성공(또는 이미 없는 자리 404)이면 목록에서 바로 뺀다(seats:update removed 도 곧 온다)
     revokeSeat: (seat) => get().askThen({
       title: '자리를 폐기할까요?',
-      text: '‘' + seat.name + '’ 자리에서 ' + (seat.userName || '교육생') + ' 님의 연결이 끊겨요. 다시 쓰려면 교육생 PC 에서 연결 명령을 다시 실행하고 자리에 앉아야 해요.',
+      text: '‘' + seat.name + '’ 자리에서 ' + (seat.userName || '수강생') + ' 님의 연결이 끊겨요. 다시 쓰려면 수강생 PC에서 연결 명령을 다시 실행하고 자리에 앉아야 해요.',
       okLabel: '폐기',
       danger: true,
       run: async () => {

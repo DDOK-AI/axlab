@@ -42,7 +42,7 @@ describe('환경 변수', () => {
     expect(st().toast).toBe('환경 변수를 저장했어요');
   });
 
-  test('값 보기: keep 행이면 reveal 로 값을 받아 채우고, 바뀐 것 없음은 그대로', async () => {
+  test('값 보기: keep 행이면 reveal로 값을 받아 채우고, 바뀐 것 없음은 그대로', async () => {
     const s = make({ env: [{ name: 'A', hasValue: true }] });
     const st = () => s.getState();
     const saved0 = st().envSaved;
@@ -66,7 +66,7 @@ describe('환경 변수', () => {
     expect(s.getState().envRows[0]).toMatchObject({ k: 'A2', keep: false, lost: true });
   });
 
-  test('저장된 값이 있는 행에 값을 적었다 모두 지우면 keep 으로 돌아간다(빈 값으로 덮지 않음)', async () => {
+  test('저장된 값이 있는 행에 값을 적었다 모두 지우면 keep으로 돌아간다(빈 값으로 덮지 않음)', async () => {
     const s = make({ env: [{ name: 'A', hasValue: true }] });
     const id = s.getState().envRows[0].id;
     s.getState().envSetRow(id, { v: 'x' });
@@ -158,10 +158,10 @@ describe('실습 패키지', () => {
     s.getState().setRuntimeDraft({ extra: 'ipykernel<6' });
     await s.getState().saveRuntime();
     expect(calls).toHaveLength(0);
-    expect(s.getState().toast).toBe('ipykernel 은 묶음의 고정 버전(7.4.0)을 써요. 직접 추가에서 빼 주세요');
+    expect(s.getState().toast).toBe('ipykernel은 묶음의 고정 버전(7.4.0)을 써요. 직접 추가에서 빼 주세요');
   });
 
-  test('IDE 는 과정 PATCH ide 로', async () => {
+  test('IDE는 과정 PATCH ide 로', async () => {
     const s = make();
     const calls = mockFetch(() => ({ body: { course: { name: '과정', startDate: '2026-11-02', endDate: '2026-11-20', pin: null, pinEnabled: true, accountEnabled: true, hasEntryPassword: false, features: {}, ide: 'vscode' } } }));
     await s.getState().setRuntimeIde('vscode');

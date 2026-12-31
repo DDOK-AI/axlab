@@ -5,7 +5,7 @@ import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// GET: 과정의 퀴즈 — 스태프는 정답 포함 + 응시 현황, 학습자는 공개된 퀴즈만(정답은 공개 조건이 맞을 때만).
+// GET: 과정의 퀴즈 — 스태프는 정답 포함 + 응시 현황, 수강생은 공개된 퀴즈만(정답은 공개 조건이 맞을 때만).
 export async function GET(_req: Request, { params }: Ctx) {
   const v = await getViewerOrNull();
   if (!v) return json({ error: 'Unauthorized' }, 401);

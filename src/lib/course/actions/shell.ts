@@ -86,7 +86,7 @@ export function shellActions(ctx: StoreCtx): ShellActions {
     }),
     toggleNav: () => set({ navOpen: !get().navOpen }),
     setMode: (m) => set({ mode: m }),
-    // 강사: 학습자에게 지금 쪽 공유 켬/끔 · 학습자: 강사 따라가기 켬/끔(켤 때 강사가 지금 공유 중이면 그 쪽으로 — src/lib/course/actions/ink.ts)
+    // 강사: 수강생에게 지금 쪽 공유 켬/끔 · 수강생: 강사 따라가기 켬/끔(켤 때 강사가 지금 공유 중이면 그 쪽으로 — src/lib/course/actions/ink.ts)
     toggleShare: () => {
       const v = !get().sharing;
       if (props.viewerRole !== 'staff') {
@@ -102,7 +102,7 @@ export function shellActions(ctx: StoreCtx): ShellActions {
         return;
       }
       set({ sharing: v });
-      get().showToast(v ? '학습자 교안을 지금 쪽(' + get().page + '쪽)에 맞췄어요' : '교안 공유를 멈췄어요');
+      get().showToast(v ? '수강생 교안을 지금 쪽(' + get().page + '쪽)에 맞췄어요' : '교안 공유를 멈췄어요');
     },
     setForm: (key, p) => set({ [key]: Object.assign({}, get()[key], p) } as Partial<CourseState>),
     askOk: () => { const r = get().ask && get().ask!.run; set({ ask: null }); if (r) r(); },

@@ -18,7 +18,7 @@ describe('재생 시각표', () => {
 });
 
 describe('진행률·시각 진행', () => {
-  test('획 진행률은 시작 전 0, 400ms 에 걸쳐 1', () => {
+  test('획 진행률은 시작 전 0, 400ms에 걸쳐 1', () => {
     expect(strokeProgress(1_000, 999)).toBe(0);
     expect(strokeProgress(1_000, 1_200)).toBeCloseTo(0.5);
     expect(strokeProgress(1_000, 1_400)).toBe(1);

@@ -6,7 +6,7 @@ import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string; fileId: string }> };
 
-// GET: 내려받기(소속 전원, 학습자는 남의 과제 제출 파일 404).
+// GET: 내려받기(소속 전원, 수강생은 남의 과제 제출 파일 404).
 // ?preview=1: 이미지(png·jpeg·gif·webp)·텍스트(≤1MB)만 inline 으로 보인다(sandbox CSP). 그 밖(PDF·SVG·HTML 포함)은 그대로 내려받기 — PDF 는 화면이 이 응답을 받아 pdf.js 로 그린다.
 export async function GET(req: Request, { params }: Ctx) {
   const v = await getViewerOrNull();

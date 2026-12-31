@@ -75,7 +75,7 @@ test('판서가 있으면 바꾸기는 409 + 개수, 아무것도 바뀌지 않�
   expect(a[0].targetId).toBe(first);
 });
 
-test('교안 지우기(slides DELETE)·파일 지우기(files DELETE) 도 판서가 있으면 409, 확인하면 지움 + 감사', async () => {
+test('교안 지우기(slides DELETE)·파일 지우기(files DELETE)도 판서가 있으면 409, 확인하면 지움 + 감사', async () => {
   const cid = setup();
   const d1 = (await upload(cid, 'a.pdf')).body.slide!.id;
   ink(cid, d1, null, 2);

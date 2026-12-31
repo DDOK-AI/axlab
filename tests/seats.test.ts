@@ -171,7 +171,7 @@ function seat(userId: string, courseId: string, name: string, online = true): st
 const getSeats = (courseId: string) => seatsRoute.GET(new Request(`${url}/api/courses/${courseId}/seats`), { params: Promise.resolve({ id: courseId }) });
 const as = (u: U | null) => (current = u ? { userId: u.id, name: u.id, kind: 'account' } : null);
 
-test('seats API: 로그인 없음 401 · 학습자 403 · 다른 과정 강사 403 · 강사·보조강사는 이 과정 자리만', async () => {
+test('seats API: 로그인 없음 401 · 수강생 403 · 다른 과정 강사 403 · 강사·보조강사는 이 과정 자리만', async () => {
   const la = seat(s1.id, courseA, '1번');
   const lb = seat(s2.id, courseB, '2번');
   hub.report(la, { cpu: 12.4, memPct: 48, gpu: [{ util: 30, memUsedMb: 100, memTotalMb: 8000 }], ide: 'running', secret: 'x' });
@@ -215,7 +215,7 @@ test('자원 보고 거르기: practice(알려진 상태·오류 한 줄 200자�
     materials: { version: 4, skipped: 2, failed: 1 },
   });
   expect(S.sanitizeStats({ practice: { state: 'ready', error: 'x' } })).toEqual({ practice: { state: 'ready' } }); // 오류는 실패일 때만
-  const long = '패키지를 설치하지 못했어요 — ' + 'a'.repeat(500);
+  const long = '패키지를 설치하지 못했어요. ' + 'a'.repeat(500);
   const failed = S.sanitizeStats({ practice: { state: 'failed', error: '첫 줄\n둘째\u0007 줄', extra: 1 } }).practice;
   expect(failed).toEqual({ state: 'failed', error: '첫 줄 둘째  줄' });
   expect(S.sanitizeStats({ practice: { state: 'failed', error: long } }).practice?.error).toHaveLength(200);
@@ -226,7 +226,7 @@ test('자원 보고 거르기: practice(알려진 상태·오류 한 줄 200자�
   expect(S.sanitizeStats({ materials: [1] })).toEqual({});
 });
 
-test('자원 보고 거르기: practice 경고 한 줄(ready 일 때만)·200 은 코드 포인트로', () => {
+test('자원 보고 거르기: practice 경고 한 줄(ready 일 때만)·200은 코드 포인트로', () => {
   expect(S.sanitizeStats({ practice: { state: 'ready', warning: 'VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요' } })).toEqual({
     practice: { state: 'ready', warning: 'VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요' },
   });
@@ -244,30 +244,30 @@ test('대시보드 실습 패키지·자료 줄', () => {
   expect(fmtSeatPractice({ practice: { state: 'ready' } })).toEqual({ text: '실습 패키지 준비됨', failed: false });
   expect(fmtSeatPractice({ practice: { state: 'none' } })).toEqual({ text: '실습 패키지 설치 안 함', failed: false });
   expect(fmtSeatPractice({ practice: { state: 'ready', warning: 'VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요' } })).toEqual({ text: 'VS Code 설정 파일을 읽지 못해 과정 환경을 연결하지 못했어요', failed: true });
-  expect(fmtSeatPractice({ practice: { state: 'failed', error: '패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요' } })).toEqual({ text: '패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요', failed: true });
+  expect(fmtSeatPractice({ practice: { state: 'failed', error: '패키지를 설치하지 못했어요. 인터넷 연결을 확인해 주세요' } })).toEqual({ text: '패키지를 설치하지 못했어요. 인터넷 연결을 확인해 주세요', failed: true });
   expect(fmtSeatPractice({ practice: { state: 'failed' } })).toEqual({ text: '패키지를 설치하지 못했어요', failed: true });
   expect(fmtSeatMaterials(null)).toBeNull();
   expect(fmtSeatMaterials({ materials: { version: 4, skipped: 0, failed: 0 } })).toBe('실습 자료 v4');
   expect(fmtSeatMaterials({ materials: { version: 4, skipped: 2, failed: 1 } })).toBe('실습 자료 v4 · 건너뜀 2 · 못 만듦 1');
 });
 
-test('교육생 .env 가 있어 .env.axlp 에 썼다는 줄 — 알려진 파일 이름만 받는다', () => {
+test('수강생 .env가 있어 .env.axlp에 썼다는 줄 — 알려진 파일 이름만 받는다', () => {
   expect(S.sanitizeStats({ env: { file: '.env.axlp' } })).toEqual({ env: { file: '.env.axlp' } });
   expect(S.sanitizeStats({ env: { file: '../x' } })).toEqual({});
   expect(S.sanitizeStats({ env: 'x' })).toEqual({});
-  expect(fmtSeatEnv({ env: { file: '.env.axlp' } })).toBe('내 .env 가 있어 과정 환경 변수는 .env.axlp 에 썼어요');
+  expect(fmtSeatEnv({ env: { file: '.env.axlp' } })).toBe('내 .env가 있어 과정 환경 변수는 .env.axlp에 썼어요');
   expect(fmtSeatEnv({ cpu: 1 })).toBeNull();
   expect(fmtSeatEnv(null)).toBeNull();
 });
 
-test('seats API: client 가 보낸 practice·materials 가 대시보드 자리에 실린다', async () => {
+test('seats API: client가 보낸 practice·materials가 대시보드 자리에 실린다', async () => {
   const lab = seat(s1.id, courseA, '7번');
-  hub.report(lab, { cpu: 5, practice: { state: 'failed', error: '패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요' }, materials: { version: 2, skipped: 1, failed: 0 } });
+  hub.report(lab, { cpu: 5, practice: { state: 'failed', error: '패키지를 설치하지 못했어요. 인터넷 연결을 확인해 주세요' }, materials: { version: 2, skipped: 1, failed: 0 } });
   as(t1);
   const { seats } = (await (await getSeats(courseA)).json()) as { seats: SeatDto[] };
   expect(seats.find((x) => x.labId === lab)?.stats).toEqual({
     cpu: 5,
-    practice: { state: 'failed', error: '패키지를 설치하지 못했어요 — 인터넷 연결을 확인해 주세요' },
+    practice: { state: 'failed', error: '패키지를 설치하지 못했어요. 인터넷 연결을 확인해 주세요' },
     materials: { version: 2, skipped: 1, failed: 0 },
   });
   D.endSeatsForUser(s1.id);
@@ -289,7 +289,7 @@ test('끝난 자리의 자원 기록은 지운다(오래 켜 둔 서버에서 �
   expect(S.hasSeatStats(lab)).toBe(false);
 });
 
-test('소켓: 학습자 seats:watch 403·seats:update 못 받음, 강사는 바뀐 자리 하나(델타)만, 자원 연타는 자리마다 묶는다', async () => {
+test('소켓: 수강생 seats:watch 403·seats:update 못 받음, 강사는 바뀐 자리 하나(델타)만, 자원 연타는 자리마다 묶는다', async () => {
   const st = connect(t1.cookie);
   const sl = connect(s1.cookie);
   const so = connect(t2.cookie);
@@ -298,7 +298,7 @@ test('소켓: 학습자 seats:watch 403·seats:update 못 받음, 강사는 바�
   const otherGot = collect(so, 'seats:update');
   expect(await emit(sl, 'seats:watch', { courseId: courseA })).toMatchObject({ error: 'Forbidden', status: 403 });
   expect(await emit(so, 'seats:watch', { courseId: courseA })).toMatchObject({ status: 403 });
-  // 학습자도 같은 과정 방(course:)에는 들어가 있다 — seats:update 는 거기로 가지 않는다
+  // 수강생도 같은 과정 방(course:)에는 들어가 있다 — seats:update 는 거기로 가지 않는다
   expect(await emit(sl, 'course:join', { courseId: courseA })).toMatchObject({ ok: true });
   const w = await emit(st, 'seats:watch', { courseId: courseA });
   expect(w).toMatchObject({ ok: true, seats: [] });
@@ -347,7 +347,7 @@ test('자리 폐기(DELETE /api/courses/<id>/seats/<labId>): 강사·보조강�
 
   as(null);
   expect((await del(courseA, la)).status).toBe(401);
-  as(s1); // 앉은 본인이라도 학습자는 대시보드에서 폐기할 수 없다(자기 자리는 client leave)
+  as(s1); // 앉은 본인이라도 수강생은 대시보드에서 폐기할 수 없다(자기 자리는 client leave)
   expect((await del(courseA, la)).status).toBe(403);
   as(t2); // 다른 과정 강사
   expect((await del(courseA, la)).status).toBe(403);
@@ -369,7 +369,7 @@ test('자리 폐기(DELETE /api/courses/<id>/seats/<labId>): 강사·보조강�
   await settle();
 });
 
-test('과정에서 내보낸 보조강사는 seats:update 를 더 받지 않는다', async () => {
+test('과정에서 내보낸 보조강사는 seats:update를 더 받지 않는다', async () => {
   const sa = connect(a1.cookie);
   await connected(sa);
   expect(await emit(sa, 'seats:watch', { courseId: courseA })).toMatchObject({ ok: true });
@@ -384,7 +384,7 @@ test('과정에서 내보낸 보조강사는 seats:update 를 더 받지 않는�
   await settle();
 });
 
-test('lab:mine: 앉으면 내 자리(연결·실습 출처), 옮기거나 끝나면 이전 자리 seated=false — 소켓 요청 lab:mine 도 같은 값', async () => {
+test('lab:mine: 앉으면 내 자리(연결·실습 출처), 옮기거나 끝나면 이전 자리 seated=false — 소켓 요청 lab:mine도 같은 값', async () => {
   const sl = connect(s1.cookie);
   await connected(sl);
   const got = collect<Record<string, unknown>>(sl, 'lab:mine');

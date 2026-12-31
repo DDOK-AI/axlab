@@ -1,4 +1,4 @@
-// 과정 설정(기능·기본 정보·입장·실습 환경·실습 자료)과 키·환경 변수·학습자 키(프로토타입 화면).
+// 과정 설정(기능·기본 정보·입장·실습 환경·실습 자료)과 키·환경 변수·수강생 키(프로토타입 화면).
 import { kstHm, kstMonthDay, kstStamp } from '@/lib/time';
 import { api, sendFilesWithProgress } from '@/lib/api';
 import { FEATURES, KEY_CARDS, fmtSize } from '../data';
@@ -52,7 +52,7 @@ function materialsErrorText(r: { status: number; data?: { error?: string } | nul
   if (/[가-힣]/.test(e)) return e;
   if (r.status === 403) return '실습 자료를 바꿀 권한이 없어요';
   if (e === 'Storage quota exceeded') return '과정 저장 공간이 모자라요. 쓰지 않는 자료를 지운 뒤 다시 올려 주세요';
-  if (r.status === 413) return '파일이 너무 커요. 한 번에 ' + maxMb + 'MB까지 올릴 수 있고, zip 은 풀었을 때 1GB까지예요';
+  if (r.status === 413) return '파일이 너무 커요. 한 번에 ' + maxMb + 'MB까지 올릴 수 있고, zip은 풀었을 때 1GB까지예요';
   if (e === 'Materials zip has an unsafe path') return 'zip 안에 쓸 수 없는 경로(../, 절대 경로, 링크)가 있어요';
   if (e === 'Too many files') return '파일은 5,000개까지 묶을 수 있어요';
   if (e === 'Not a valid zip file') return 'zip 파일을 열 수 없어요. 파일을 확인해 주세요';
@@ -63,7 +63,7 @@ function materialsErrorText(r: { status: number; data?: { error?: string } | nul
 
 /** 직접 추가에서 받을 수 없는 줄의 화면 문구 */
 export const requirementMessage = (line: string): string =>
-  requirementProblem(line) === 'kernel' ? 'ipykernel 은 묶음의 고정 버전(7.4.0)을 써요. 직접 추가에서 빼 주세요'
+  requirementProblem(line) === 'kernel' ? 'ipykernel은 묶음의 고정 버전(7.4.0)을 써요. 직접 추가에서 빼 주세요'
     : '"' + line + '" 줄은 쓸 수 없어요. 패키지 이름과 버전 지정자만 적어 주세요 (예: pandas>=2)';
 
 /** 직접 추가 textarea → 줄 목록(빈 줄 뺌) */
@@ -130,7 +130,7 @@ export function settingsActions(ctx: StoreCtx): SettingsActions {
   const revealCall = apiAction(ctx, (r) => (r.status === 403 ? '값을 볼 권한이 없어요' : '값을 불러오지 못했어요. 잠시 후 다시 시도해 주세요'));
   const practiceCall = apiAction(ctx, (r) =>
     r.status === 403 ? '실습 환경을 바꿀 권한이 없어요'
-      : r.status === 400 && r.data?.error === 'ipykernel is fixed by the preset' ? 'ipykernel 은 묶음의 고정 버전(7.4.0)을 써요. 직접 추가에서 빼 주세요'
+      : r.status === 400 && r.data?.error === 'ipykernel is fixed by the preset' ? 'ipykernel은 묶음의 고정 버전(7.4.0)을 써요. 직접 추가에서 빼 주세요'
       : r.status === 400 && r.data?.error?.startsWith('Invalid requirement') ? '직접 추가에는 패키지 이름과 버전 지정자만 적을 수 있어요'
         : '실습 패키지를 저장하지 못했어요. 잠시 후 다시 시도해 주세요');
   const practiceGuard = busyGuard();
@@ -226,7 +226,7 @@ export function settingsActions(ctx: StoreCtx): SettingsActions {
       get().setForm('entry', { pin: c.pin || '', pinDraft: c.pin || '', pw: pwChanged ? e2.pwDraft : e2.pw, pwSet: c.hasEntryPassword });
       get().showToast(msg);
     },
-    removePkg: () => get().askThen({ title: '실습 자료를 삭제할까요?', text: '이제 자리에 앉는 교육생은 실습 자료를 받지 않아요. 교육생 PC에 이미 풀린 파일은 그대로예요.', run: async () => {
+    removePkg: () => get().askThen({ title: '실습 자료를 삭제할까요?', text: '이제 자리에 앉는 수강생은 실습 자료를 받지 않아요. 수강생 PC에 이미 풀린 파일은 그대로예요.', run: async () => {
       const v = get().csPkg?.version;
       const ok = await materialsDel<{ ok?: boolean }, boolean>('DELETE', courseUrl + '/materials' + (v !== undefined ? '?version=' + v : ''), undefined, (d) => d.ok);
       if (!ok) return;
@@ -278,7 +278,7 @@ export function settingsActions(ctx: StoreCtx): SettingsActions {
       get().setKey(id, { hasKey: false, last4: '', editing: false, draft: '', test: null });
       get().showToast(KEY_CARDS[id].label + '를 삭제했어요');
     } }),
-    // 키 탭을 열 때: 관리 키 상태·호환 옵션·학습자별 키 상태(사용량은 서버가 30초 캐시)
+    // 키 탭을 열 때: 관리 키 상태·호환 옵션·수강생별 키 상태(사용량은 서버가 30초 캐시)
     keysLoad: async () => {
       const d = await keyCall<KeysDto>('GET', courseUrl + '/keys');
       if (!d) return;
@@ -332,7 +332,7 @@ export function settingsActions(ctx: StoreCtx): SettingsActions {
       get().showToast('환경 변수를 저장했어요');
     }),
 
-    // OpenRouter 학습자 키 — 발급·회수는 서버(OpenRouter 에 요청)가 하고, 끝나면 목록을 다시 받는다
+    // OpenRouter 수강생 키 — 발급·회수는 서버(OpenRouter 에 요청)가 하고, 끝나면 목록을 다시 받는다
     orIssue: (userIds) => keyGuard(async () => {
       const r = await keyCall<IssueDto>('POST', courseUrl + '/keys/learners', { userIds, limitUsd: Number(get().orLimit) });
       if (!r) return;
@@ -341,7 +341,7 @@ export function settingsActions(ctx: StoreCtx): SettingsActions {
     }),
     orIssueAll: () => get().orIssue('all'),
     orRevoke: (userId) => {
-      const name = get().orLearners.find((x) => x.userId === userId)?.name ?? '학습자';
+      const name = get().orLearners.find((x) => x.userId === userId)?.name ?? '수강생';
       get().askThen({ title: name + ' 님의 키를 회수할까요?', text: '바로 쓸 수 없게 돼요. 실습 코드에서 이 키를 쓰던 부분은 오류가 나요.', okLabel: '회수', run: async () => {
         const ok = await keyCall<{ ok?: boolean }, boolean>('DELETE', courseUrl + '/keys/learners/' + encodeURIComponent(userId), undefined, (d) => d.ok);
         if (!ok) return;

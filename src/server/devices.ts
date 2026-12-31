@@ -10,7 +10,7 @@ import { isCourseStaff, seatCourse, seatFrame } from './seat-access';
 import { getTunnelHub, type DeviceAuth } from './tunnel/hub';
 import { CLOSE, type Seat } from './tunnel/protocol';
 
-// 자리(device) 등록·페어링·착석. 교육생 PC 의 client 는 익명 "자리"로 등록해 device 토큰(터널용)을 받고,
+// 자리(device) 등록·페어링·착석. 수강생 PC 의 client 는 익명 "자리"로 등록해 device 토큰(터널용)을 받고,
 // 사람은 /pair 에서 로그인해 페어링한 동안만 그 자리에 앉는다(착석). 착석 조회·실습 열기 권한(canOpenLab)은 ./seat-access.ts, 제한기는 ./device-limiter.ts.
 //
 // 보안
@@ -19,7 +19,7 @@ import { CLOSE, type Seat } from './tunnel/protocol';
 //   페어링 안 된 자리 총수가 한도에 닿으면 거부하지 않고 가장 오래된 것을 지운다(등록을 쏟아부어 교육장 등록을 막지 못하게).
 // - 토큰(32B 랜덤)·페어 코드는 SHA-256 해시만 저장한다(엔트로피가 높아 느린 해시가 필요 없다). 해시로 찾은 뒤 상수 시간 비교.
 // - 페어 코드: 헷갈리는 글자 없는 8자, 한 번 쓰면 끝, 10분. 틀린 코드는 사용자마다(주) + IP 마다(넉넉히 — NAT 교육장) 센다.
-// - 강사·보조강사는 자기 과정에 앉은 자리를 폐기할 수 있다(revokeSeatAsStaff — 강의실 화면 '자리 폐기'). 교육생은 다시 join·페어링해야 한다.
+// - 강사·보조강사는 자기 과정에 앉은 자리를 폐기할 수 있다(revokeSeatAsStaff — 강의실 화면 '자리 폐기'). 수강생은 다시 join·페어링해야 한다.
 // - 착석이 바뀌면(페어링·로그아웃·과정 제외·자리 폐기) 허브로 client 에 알린다(seat 프레임) — client 가 IDE 를 바꾼다(Task 6).
 
 export const DEVICE_IDES: readonly DeviceIde[] = ['jupyter', 'code-server', 'vscode'];

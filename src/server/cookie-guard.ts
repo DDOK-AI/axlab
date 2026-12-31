@@ -2,7 +2,7 @@ import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:
 import { isIP } from 'node:net';
 
 // LMS 쿠키 던지기 방어(심층) — server.ts 가 Next 앞에서, socket.ts 가 핸드셰이크에서 쓴다.
-// 실습 화면(교육생 노트북 = 임의 스크립트)은 LMS 와 같은 사이트다(LAN: 같은 IP 의 다른 포트, 공개: 같은 상위 도메인의 하위 도메인).
+// 실습 화면(수강생 노트북 = 임의 스크립트)은 LMS 와 같은 사이트다(LAN: 같은 IP 의 다른 포트, 공개: 같은 상위 도메인의 하위 도메인).
 // 쿠키는 포트를 가리지 않고, 하위 도메인은 `Domain=<상위>` 로 LMS 에 가는 쿠키를 심을 수 있다. 그래서:
 // 1) LMS 인증 쿠키 이름(better-auth.* · __Secure-better-auth.* · __Host-better-auth.*)이 Cookie 에 두 번 이상 오면
 //    누군가 다른 Path·Domain 으로 끼워 넣은 것 → 그 이름을 요청 경로의 모든 상위 경로 × 도메인 변형(host-only + LMS 호스트의 상위 도메인들)으로
@@ -181,7 +181,7 @@ const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const resetPage = (reload: string | null) => `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width">${
   reload ? `<meta http-equiv="refresh" content="1;url=${esc(reload)}">` : ''
 }<title>쿠키 정리</title><body style="font-family:system-ui,sans-serif;margin:2rem;color:#333"><h1 style="font-size:1.1rem">브라우저 쿠키가 너무 많아 정리했어요</h1><p>${
-  reload ? '잠시 뒤 다시 열려요.' : '그래도 열리지 않으면 이 사이트의 쿠키를 브라우저 설정에서 지운 뒤 다시 열어 주세요.'
+  reload ? '잠시 후 다시 열려요.' : '그래도 열리지 않으면 이 사이트의 쿠키를 브라우저 설정에서 지운 뒤 다시 열어 주세요.'
 }</p></body></html>\n`;
 
 /**

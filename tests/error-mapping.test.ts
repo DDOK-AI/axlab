@@ -36,7 +36,7 @@ const { CourseError } = await import('@/server/courses');
 const { errorResponse } = await import('@/server/http');
 const { attachSocket } = await import('@/server/socket');
 
-test('HTTP: CourseError 는 { error } 와 그 상태, 그 밖의 오류는 그대로 다시 던진다', async () => {
+test('HTTP: CourseError는 { error } 와 그 상태, 그 밖의 오류는 그대로 다시 던진다', async () => {
   for (const status of [400, 403, 404, 409, 413, 429] as const) {
     const r = errorResponse(new CourseError(status, 'msg ' + status));
     expect(r.status).toBe(status);
@@ -63,7 +63,7 @@ afterAll(async () => {
   await new Promise((r) => http.close(r));
 });
 
-test('소켓: 도메인 오류는 그 상태·문구, 예상 못 한 오류는 Internal error·500 + 로그, 둘 다 chat:error 도 보낸다', async () => {
+test('소켓: 도메인 오류는 그 상태·문구, 예상 못 한 오류는 Internal error·500 + 로그, 둘 다 chat:error도 보낸다', async () => {
   const logFile = join(tmp.dir, 'logs', 'axlp.log');
   const { flushLog } = await import('@/server/log');
   const logged = async () => (await flushLog(), existsSync(logFile) ? readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);

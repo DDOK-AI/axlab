@@ -1,7 +1,7 @@
 'use client';
 
 // 원본: Main.dc.html 실습 환경 패널 (649–657행) + renderVals ideName/ideUrl/ideAria
-// 실습 방식 'client'(교육생 PC client): 내 착석의 실습 출처를 티켓으로 받아 띄운다. 착석이 없으면 client 실행 안내(원본에 없음 — docs/design-notes.md).
+// 실습 방식 'client'(수강생 PC client): 내 착석의 실습 출처를 티켓으로 받아 띄운다. 착석이 없으면 client 실행 안내(원본에 없음 — docs/design-notes.md).
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { selectLabPane } from '@/lib/course/store';
 import { useCourse } from '@/lib/course/CourseStoreContext';
@@ -60,7 +60,7 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
     return () => window.removeEventListener('message', onMessage);
   }, [src, labDenied]);
 
-  // 이 화면을 연 주소(교육생이 실제로 쓰는 서버 주소) — 서버 렌더에는 없어서 마운트 뒤에 채운다
+  // 이 화면을 연 주소(수강생이 실제로 쓰는 서버 주소) — 서버 렌더에는 없어서 마운트 뒤에 채운다
   const origin = useSyncExternalStore(noSubscribe, browserOrigin, () => '');
   // Windows 면 PowerShell 명령(irm …/join.ps1 | iex), 아니면 curl …/join | sh
   const windows = useSyncExternalStore(noSubscribe, isWindows, () => false);
@@ -97,9 +97,9 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
     body = <iframe key={labFrame} ref={frameRef} src={pinned.src} title={ideAria} sandbox={LAB_SANDBOX} allow="clipboard-read; clipboard-write" onLoad={labFrameLoaded} style={{ flex: 1, width: '100%', height: '100%', border: 0 }} />;
   } else if (view === 'join') {
     body = box(
-      '이 PC 를 자리로 연결해 주세요',
+      '실습할 PC를 연결해 주세요',
       <>
-        <span style={{ fontSize: 13 }}>{windows ? 'PowerShell' : '터미널'}에서 아래 명령을 실행하면 브라우저가 열려요. 그 화면에서 이 자리에 앉으면 실습 환경이 여기에 보여요.</span>
+        <span style={{ fontSize: 13 }}>{windows ? 'PowerShell' : '터미널'}에서 아래 명령을 실행하면 브라우저가 열려요. 그 화면에서 이 자리에 앉기를 누르면 여기에 실습 화면이 나와요.</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, maxWidth: '100%' }}>
           <code className="code-blk mono" style={{ margin: 0, fontSize: 12, overflowX: 'auto', whiteSpace: 'nowrap' }}>{cmd}</code>
           <button type="button" className="btn btn-sm" onClick={copy} disabled={!origin}>복사</button>
@@ -107,7 +107,7 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
       </>,
     );
   } else if (view === 'offline') {
-    body = box('자리 PC 가 아직 연결되지 않았어요', <span style={{ fontSize: 13 }}>자리 PC 에서 axlp client 가 켜져 있는지 확인해 주세요. 연결되면 저절로 열려요.</span>);
+    body = box('실습 PC가 아직 연결되지 않았어요', <span style={{ fontSize: 13 }}>실습 PC에서 명령을 실행한 터미널이 켜져 있는지 확인해 주세요. 연결되면 자동으로 열려요.</span>);
   } else if (view === 'error') {
     body = box(
       '실습 화면을 열지 못했어요',
@@ -127,17 +127,17 @@ export default function IdePane({ style, iframeUrl }: { style: CSSProperties; if
       {body}
       {webviewBlocked && (
         <p className="shint" role="note" style={{ flex: 'none', margin: 0, borderTop: '1px solid #E6E8EC', background: '#fff', padding: '6px 12px', fontSize: 12 }}>
-          http 주소에서는 VS Code 의 노트북 출력과 미리보기가 보이지 않아요. 노트북 실습은 Jupyter 로 연결하거나 https 주소로 열어 주세요.
+          http 주소에서는 VS Code의 노트북 출력과 미리보기가 보이지 않아요. 노트북 실습은 Jupyter로 연결하거나 https 주소로 열어 주세요.
         </p>
       )}
       {seated && (
         <div style={{ flex: 'none', borderTop: '1px solid #E6E8EC', background: '#fff', padding: '4px 12px', fontSize: 12 }}>
-          <button type="button" className="btn btn-sm" style={{ minHeight: 28, fontSize: 12 }} aria-expanded={labOpens.open} aria-controls="lab-opens" onClick={() => void toggleLabOpens()}>내 실습 칸을 연 기록</button>
+          <button type="button" className="btn btn-sm" style={{ minHeight: 28, fontSize: 12 }} aria-expanded={labOpens.open} aria-controls="lab-opens" onClick={() => void toggleLabOpens()}>내 실습 화면 열람 기록</button>
           {labOpens.open && (
-            <div id="lab-opens" role="region" aria-label="내 실습 칸을 연 기록" style={{ maxHeight: 160, overflowY: 'auto', padding: '6px 0' }}>
+            <div id="lab-opens" role="region" aria-label="내 실습 화면 열람 기록" style={{ maxHeight: 160, overflowY: 'auto', padding: '6px 0' }}>
               {labOpens.status === 'loading' && <p className="shint" role="status" style={{ margin: 0 }}>불러오는 중이에요…</p>}
               {labOpens.status === 'error' && <p className="shint" style={{ margin: 0 }}>기록을 불러오지 못했어요. 다시 눌러 주세요.</p>}
-              {labOpens.status === 'ready' && labOpens.items.length === 0 && <p className="shint" style={{ margin: 0 }}>강사·보조강사가 내 실습 칸을 연 기록이 없어요.</p>}
+              {labOpens.status === 'ready' && labOpens.items.length === 0 && <p className="shint" style={{ margin: 0 }}>강사나 보조강사가 내 실습 화면을 연 적이 없어요.</p>}
               {labOpens.status === 'ready' && labOpens.items.length > 0 && (
                 <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {labOpens.items.map((o, i) => (

@@ -37,10 +37,10 @@ export default function AdminRunpodVolumes() {
   return (
     <>
       <h3 className="ssec">기록에 없는 RunPod 볼륨</h3>
-      <p className="shint" style={{ margin: '0 0 8px' }}>RunPod 에 남아 저장 비용이 나오지만 AXLP 기록에 없는 이 서버의 네트워크 볼륨이에요. 저절로 지우지 않아요 — 필요 없으면 지워 주세요.</p>
+      <p className="shint" style={{ margin: '0 0 8px' }}>AXLP 기록에는 없지만 RunPod에 남아 저장 비용이 나오는 볼륨이에요. 자동으로 지워지지 않으니 필요 없으면 지워 주세요.</p>
       <section className="sc" aria-label="기록에 없는 RunPod 볼륨" style={{ overflowX: 'auto', marginBottom: 16 }}>
         <table className="ftable" style={{ minWidth: 640 }}>
-          <thead><tr><th scope="col">이름</th><th scope="col">과정 · 교육생(짐작)</th><th scope="col">데이터센터</th><th scope="col">크기</th><th scope="col">발견</th><th scope="col"><span className="sr">작업</span></th></tr></thead>
+          <thead><tr><th scope="col">이름</th><th scope="col">과정 · 수강생(짐작)</th><th scope="col">데이터센터</th><th scope="col">크기</th><th scope="col">발견</th><th scope="col"><span className="sr">작업</span></th></tr></thead>
           <tbody>
             {vols.map((v) => (
               <tr key={v.volumeId}>

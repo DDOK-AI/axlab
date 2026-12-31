@@ -155,7 +155,7 @@ export async function extractZipFiles(z: OpenedZip, dest: string, prefix: string
 }
 
 // ── 여러 OS 에서 풀 수 있는 이름 ───────────────────────────────────────────
-// 실습 자료는 Windows·macOS·Linux 교육생 PC 에 풀린다(spec F4). 서버가 올릴 때 거부해야 강사가 바로 안다.
+// 실습 자료는 Windows·macOS·Linux 수강생 PC 에 풀린다(spec F4). 서버가 올릴 때 거부해야 강사가 바로 안다.
 
 // Windows 가 경로 조각에 받지 않는 글자(제어 문자 포함)
 const WIN_BAD_CHAR = /[<>:"\\|?*\u0000-\u001f]/;

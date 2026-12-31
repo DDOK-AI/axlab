@@ -69,10 +69,10 @@ export const S3_REQUIRED = 'S3 보존은 주소·버킷·접근 키·비밀 키�
 export const BAD_S3 = 'S3 설정 형식을 확인해 주세요 (주소는 http(s)://호스트, 버킷은 영문 소문자·숫자·점·하이픈)';
 export const VOLUME_REQUIRED = '네트워크 볼륨 보존은 데이터센터를 골라 주세요';
 export const BAD_VOLUME = '데이터센터 이름 형식을 확인해 주세요 (예: EU-RO-1)';
-export const NVIDIA_ONLY = 'GPU 는 NVIDIA 만 고를 수 있어요 (실습 이미지가 CUDA 빌드예요)';
+export const NVIDIA_ONLY = 'GPU는 NVIDIA만 고를 수 있어요 (실습 이미지가 CUDA 빌드예요)';
 export const GPU_NOT_IN_LIST = 'RunPod 목록에 없는 GPU 종류가 있어요. 목록에서 다시 골라 주세요';
 export const VOLUME_DC_NO_STORAGE = '이 데이터센터는 네트워크 볼륨을 만들 수 없어요. 목록에서 골라 주세요';
-export const RUNPOD_NOT_READY = 'RunPod 으로 바꾸려면 먼저 RunPod 관리 키와 RunPod 실습 설정을 저장해 주세요';
+export const RUNPOD_NOT_READY = 'RunPod으로 바꾸려면 먼저 RunPod 관리 키와 RunPod 실습 설정을 저장해 주세요';
 
 const range = (label: string, unit: string, [lo, hi]: readonly [number, number]) => `${label}${josa(label, '은/는')} ${lo}~${hi}${unit} 사이로 적어 주세요`;
 
@@ -378,7 +378,7 @@ export async function saveRunpodSettings(viewer: Viewer, courseId: string, input
   if (next.persistence === 's3' && (JSON.stringify(cur.s3) !== JSON.stringify(next.s3) || cur.persistence !== 's3' || secretChanged))
     void import('./delivery').then((d) => d.kickDeliveryUpload(courseId)).catch(() => {});
   const changed = FIELDS.filter((k) => JSON.stringify(cur[k]) !== JSON.stringify(next[k]) || (k === 's3' && secretChanged));
-  // "교육생이 직접 열기"가 바뀌면 열려 있는 학습 화면이 "실습 열기"를 새로 고침 없이 켜고 끈다(runpod:started 를 받으면 내 상태를 다시 묻는다)
+  // "수강생이 직접 열기"가 바뀌면 열려 있는 학습 화면이 "실습 열기"를 새로 고침 없이 켜고 끈다(runpod:started 를 받으면 내 상태를 다시 묻는다)
   if (changed.includes('selfStart') && c.labBackend === 'runpod') emitToRoom('course:' + courseId, 'runpod:started', { courseId, started: next.started, selfStart: next.selfStart });
   if (changed.length || !row) {
     recordAudit({
@@ -402,10 +402,10 @@ export function setLabBackend(viewer: Viewer, courseId: string, backend: unknown
   getDb().update(courses).set({ labBackend: backend }).where(eq(courses.id, courseId)).run();
   recordAudit({
     actor: viewer, ip: opts.ip, courseId, action: 'course.settings', targetType: 'course', targetId: courseId,
-    summary: `실습 방식을 ${backend === 'runpod' ? 'RunPod 으로' : '교육생 PC 로'} 바꿨어요`, meta: { changed: ['labBackend'], labBackend: backend },
+    summary: `실습 방식을 ${backend === 'runpod' ? 'RunPod 으로' : '수강생 PC 로'} 바꿨어요`, meta: { changed: ['labBackend'], labBackend: backend },
   });
   notifyCourseChanged(courseId);
-  // 과정 방(교육생 포함) — 열려 있는 학습 화면이 새로 고침 없이 실습 칸을 바꾼다
+  // 과정 방(수강생 포함) — 열려 있는 학습 화면이 새로 고침 없이 실습 칸을 바꾼다
   emitToRoom('course:' + courseId, 'course:lab_backend', { courseId, labBackend: backend });
   return { labBackend: backend };
 }

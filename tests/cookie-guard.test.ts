@@ -73,7 +73,7 @@ test('겹친 인증 쿠키 이름 찾기 · 경로 상위 · 도메인 변형', 
   expect(lines).toHaveLength(3 * 3 - 1);
 });
 
-test('인증 쿠키 이름이 겹치면 이 요청은 로그아웃 상태(인증 쿠키를 빼고 넘김) + 끼워 넣은 자리를 지우는 Set-Cookie(앱 Set-Cookie 도 남는다)', async () => {
+test('인증 쿠키 이름이 겹치면 이 요청은 로그아웃 상태(인증 쿠키를 빼고 넘김) + 끼워 넣은 자리를 지우는 Set-Cookie(앱 Set-Cookie도 남는다)', async () => {
   for (const mode of ['setHeader', 'writeHead', 'writeHeadArray', 'writeHeadPairs'] as const) {
     const port = await lms(mode);
     const r = await get(port, '/courses/abc', { host: 'lms.example.com', cookie: 'better-auth.session_token=VICTIM; theme=x; better-auth.session_token=ATTACKER' });
@@ -90,7 +90,7 @@ test('인증 쿠키 이름이 겹치면 이 요청은 로그아웃 상태(인증
   }
 });
 
-test('Cookie 16KB 초과: 앱으로 넘기지 않고 LMS 소유가 아닌 이름을 지우는 431 화면(GET 은 한 번만 다시 열기) · 64KB 머리글까지 받는다', async () => {
+test('Cookie 16KB 초과: 앱으로 넘기지 않고 LMS 소유가 아닌 이름을 지우는 431 화면(GET은 한 번만 다시 열기) · 64KB 머리글까지 받는다', async () => {
   const port = await lms('setHeader');
   const junk = Array.from({ length: 40 }, (_, i) => `junk${i}=${'x'.repeat(500)}`).join('; ');
   const cookie = `better-auth.session_token=keep; ${junk}`;
@@ -166,7 +166,7 @@ test('https 공개 주소: Better Auth 쿠키 이름은 __Host- (Secure·Path=/�
 
 const headerBytes = (lines: string[]) => lines.reduce((n, l) => n + 'Set-Cookie: '.length + l.length + 2, 0);
 
-test('https: __Host- 세션은 겹친 다른 이름(better-auth.* — 하위 도메인이 던질 수 있다) 때문에 로그아웃되지 않는다 — 그 이름은 지우기만', async () => {
+test('https: __Host- 세션은 겹친 다른 이름(better-auth.* — 하위 도메인이 던질 수 있다) 때문에 로그아웃되지 않는다. 그 이름은 지우기만', async () => {
   process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
   expect(G.signOutDuplicates('__Host-better-auth.session_token=REAL; better-auth.session_token=a; better-auth.session_token=b')).toEqual([]);
   expect(G.signOutDuplicates('__Host-better-auth.session_token=REAL; __Host-better-auth.session_token=X')).toEqual(['__Host-better-auth.session_token']);
@@ -197,7 +197,7 @@ test('깊은 경로(8마디 넘게)에 끼워 넣은 쿠키도 그 경로에서 
   expect(Math.max(...huge.map((p) => p.length))).toBeLessThanOrEqual(1024);
 });
 
-test('지우는 Set-Cookie 는 머리글 바이트 예산 안(프록시 한도) — 깊은 경로·많은 이름에서도, 큰 쿠키부터', async () => {
+test('지우는 Set-Cookie는 머리글 바이트 예산 안(프록시 한도) — 깊은 경로·많은 이름에서도, 큰 쿠키부터', async () => {
   const deep = '/' + Array.from({ length: 40 }, (_, i) => `seg${i}`).join('/');
   const many = Array.from({ length: 50 }, (_, i) => `n${i}`);
   expect(headerBytes(G.expireLines(many, deep, ['a.b.lms.example.com'], false))).toBeLessThanOrEqual(G.SET_COOKIE_BUDGET);

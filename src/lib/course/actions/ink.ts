@@ -5,8 +5,8 @@
 // - 진행 중 획: 그리는 쪽은 캔버스 묶음을 createLiveSender 로 바꿔 휘발성 ink:live 로, 받는 쪽은 createLiveInk 에 모아 화면(InkLayer)이 rAF 로 그린다
 //   (스토어 상태에 두지 않는다 — 초당 수십 번 바뀐다). 확정 획(strokeId = sid)이 오면 같은 진행 중 획을 지운다.
 // - 강사 쪽: 공유 판서 작성자(inkCanWrite)가 쪽·공유를 바꾸면 slide:page 로 알리고, 서버가 기억해 늦게 온 사람의 ink:join 에 준다.
-//   받은 쪽은 instructorPage(“강사가 보는 쪽으로 이동”)를 바꾼다. 학습자의 sharing 은 학습자 자신의 “강사 따라가기” 켬/끔(처음 켬)이고
-//   강사 값으로 덮지 않는다 — 강사가 공유 중이고 학습자 따라가기가 켜져 있을 때만 그 쪽으로 옮긴다.
+//   받은 쪽은 instructorPage(“강사가 보는 쪽으로 이동”)를 바꾼다. 수강생의 sharing 은 수강생 자신의 “강사 따라가기” 켬/끔(처음 켬)이고
+//   강사 값으로 덮지 않는다 — 강사가 공유 중이고 수강생 따라가기가 켜져 있을 때만 그 쪽으로 옮긴다.
 // - 지우개로 문지르면 지우기를 모아(60ms·최대 200개) ink:erase 한 번으로 보낸다(한도·토스트 폭주 방지).
 // - 실행 취소/다시(쪽·층마다, inkHistory): 내가 한 일(add·erase·replace·clear)을 기록하고 같은 소켓 동작으로 되돌린다
 //   (add 취소 = 그 획 지우기, erase·clear 취소 = 같은 id 로 다시 저장, replace = 둘 다). 되살리는 획이 많으면 간격을 두고 보낸다(초당 한도).
@@ -60,7 +60,7 @@ export interface InkRuntime {
   sender: ReturnType<typeof createLiveSender>;
   /** ink:join 이 한 번이라도 성공했다 — 그 뒤로만 쪽이 바뀔 때 판서를 받는다(소켓 없는 화면·시험은 요청하지 않는다) */
   joined: boolean;
-  /** 지금 교안에서 받은 마지막 강사 쪽 알림이 "공유 중"이었다 — 학습자가 따라가기를 켤 때 그때만 강사 쪽으로 간다 */
+  /** 지금 교안에서 받은 마지막 강사 쪽 알림이 "공유 중"이었다 — 수강생이 따라가기를 켤 때 그때만 강사 쪽으로 간다 */
   instructorSharing: boolean;
 }
 
@@ -90,7 +90,7 @@ function wireStroke(st: Stroke): Stroke {
 function failText(r: ChatAck, what: 'save' | 'erase'): string {
   if (r.status === 0) return '연결이 끊겨 판서를 ' + (what === 'save' ? '저장하지' : '지우지') + ' 못했어요';
   if (r.status === 413) return '이 쪽에는 판서를 더 저장할 수 없어요';
-  if (r.status === 429) return '판서를 너무 빠르게 보내고 있어요. 잠시 뒤에 다시 해 주세요';
+  if (r.status === 429) return '판서를 너무 빠르게 보내고 있어요. 잠시 후에 다시 해 주세요';
   return what === 'save' ? '판서를 저장하지 못했어요' : '판서를 지우지 못했어요';
 }
 const NO_SOCKET: ChatAck = { error: 'Disconnected', status: 0 };
@@ -360,7 +360,7 @@ export function inkActions(ctx: StoreCtx): InkActions {
       ink.instructorSharing = e.sharing === true;
       const p = e.page + 1;
       const patch: Partial<CourseState> = { instructorPage: p };
-      // 학습자: 강사가 공유 중이고 내 따라가기(sharing)가 켜져 있을 때만 그 쪽으로(쪽 수를 알면 그 안으로). 내 sharing 은 덮지 않는다.
+      // 수강생: 강사가 공유 중이고 내 따라가기(sharing)가 켜져 있을 때만 그 쪽으로(쪽 수를 알면 그 안으로). 내 sharing 은 덮지 않는다.
       if (!isStaff && e.sharing && st.sharing) {
         patch.page = st.csSlide?.pages ? Math.min(Math.max(1, p), st.csSlide.pages) : Math.max(1, p);
       }
@@ -371,7 +371,7 @@ export function inkActions(ctx: StoreCtx): InkActions {
 
 /**
  * 쪽·교안·공유가 바뀔 때(스토어 구독 — createCourseStore): 진행 중 획·판서를 비우고 새 쪽 판서를 받는다.
- * 공유 판서 작성자는 쪽·공유 바뀜을 slide:page 로 알린다(학습자는 알리지 않는다).
+ * 공유 판서 작성자는 쪽·공유 바뀜을 slide:page 로 알린다(수강생은 알리지 않는다).
  */
 export function onInkStateChange(ctx: StoreCtx, s: CourseStore, prev: CourseStore): void {
   const deck = deckOf(s);

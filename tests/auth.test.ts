@@ -88,7 +88,7 @@ test('강사가 이미 있으면 가입은 닫힌다(403), AXLP_ALLOW_SIGNUP=tru
   });
 });
 
-test('가입 요청에 username 을 넣으면 400 (username 선점 방지)', async () => {
+test('가입 요청에 username을 넣으면 400 (username 선점 방지)', async () => {
   jar.clear();
   await withSignupAllowed(async () => {
     expect((await call('/sign-up/email', { email: 'sq@example.com', password: 'secret1', name: '선점', username: '홍길동' })).status).toBe(400);
@@ -154,7 +154,7 @@ test('HTTP 로는 admin 엔드포인트를 쓸 수 없다', async () => {
   expect((await call('/admin/list-users')).status).toBe(404);
 });
 
-test('계정 사용자는 이름·username 을 바꿀 수 없다, 이상한 이름은 500 이 아니라 400', async () => {
+test('계정 사용자는 이름·username을 바꿀 수 없다, 이상한 이름은 500이 아니라 400', async () => {
   jar.clear();
   expect((await call('/sign-in/username', { username: '홍길동', password: 'abc123' })).status).toBe(200);
   expect((await call('/update-user', { name: '김강사(강사)'.padEnd(5000, 'x') })).status).toBe(400);
@@ -172,7 +172,7 @@ test('계정 사용자는 이름·username 을 바꿀 수 없다, 이상한 이�
   expect((await call('/update-user', { name: '다른이름' })).status).toBe(400);
 });
 
-test('PIN 익명 사용자: username 은 못 정하고, 닉네임은 검증·trim 후 저장', async () => {
+test('PIN 익명 사용자: username은 못 정하고, 닉네임은 검증·trim 후 저장', async () => {
   jar.clear();
   expect((await call('/sign-in/anonymous', {})).status).toBe(200);
   expect((await call('/update-user', { username: '박민수' })).status).toBe(400);
@@ -193,7 +193,7 @@ test('PIN: 익명 로그인 → kind anonymous, 닉네임이 표시 이름', asy
   expect((await requireViewerWithUiRole()).uiRole).toBe('student');
 });
 
-test('공용 PC: A 로그인 → signOut → 같은 쿠키 jar 로 세션 없음', async () => {
+test('공용 PC: A 로그인 → signOut → 같은 쿠키 jar로 세션 없음', async () => {
   jar.clear();
   await call('/sign-in/email', { email: 'kim@example.com', password: 'secret1' });
   const before = cookieHeader();
@@ -218,7 +218,7 @@ test('세션 쿠키: http 공개 주소면 Secure 아님', async () => {
   expect(sc).not.toMatch(/__Secure-/);
 });
 
-test('AXLP_SECRET 이 없으면 데이터 폴더에 0600 으로 한 번 만들어 재사용한다', async () => {
+test('AXLP_SECRET이 없으면 데이터 폴더에 0600으로 한 번 만들어 재사용한다', async () => {
   const { statSync, readFileSync } = await import('node:fs');
   const { join } = await import('node:path');
   const { resolveSecret } = await import('@/server/auth');
@@ -230,7 +230,7 @@ test('AXLP_SECRET 이 없으면 데이터 폴더에 0600 으로 한 번 만들�
   expect(s1.length).toBeGreaterThanOrEqual(32);
 });
 
-test('교육장 IPv4 로 접속해도 같은 출처면 로그인되고, 다른 출처는 막힌다', async () => {
+test('교육장 IPv4로 접속해도 같은 출처면 로그인되고, 다른 출처는 막힌다', async () => {
   // 쿠키가 있는 요청(이미 로그인한 브라우저)에서 Better Auth 가 출처를 검사한다
   const signIn = (host: string, origin: string) =>
     route.POST(

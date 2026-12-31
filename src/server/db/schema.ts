@@ -37,9 +37,9 @@ export const courses = sqliteTable('courses', {
   // 실습 패키지(src/server/practice.ts): 묶음 이름 + 직접 추가한 PEP 508 요구사항 줄
   practicePreset: text('practice_preset').$type<PracticePreset>().notNull().default('base'),
   practiceExtra: text('practice_extra', { mode: 'json' }).$type<string[]>().notNull().default(sql`'[]'`),
-  // 학습자 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL 도 넣기(F2 옵션, 기본 끔) — 켜져 있으면 OPENAI_* 는 과정 환경 변수 예약 이름
+  // 수강생 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL 도 넣기(F2 옵션, 기본 끔) — 켜져 있으면 OPENAI_* 는 과정 환경 변수 예약 이름
   openaiCompat: integer('openai_compat', { mode: 'boolean' }).notNull().default(false),
-  // 실습 방식: 'client'(교육생 PC 터널) | 'runpod'(RunPod 파드 — src/server/runpod/settings.ts)
+  // 실습 방식: 'client'(수강생 PC 터널) | 'runpod'(RunPod 파드 — src/server/runpod/settings.ts)
   labBackend: text('lab_backend').$type<LabBackend>().notNull().default('client'),
   createdAt: createdAt(),
 });
@@ -128,7 +128,7 @@ export const courseRunpod = sqliteTable('course_runpod', {
   updatedAt: integer('updated_at').notNull(),
 });
 
-// 교육생 파드 기록(src/server/runpod/pods.ts). podId = RunPod 파드 id(만드는 중이면 null). name = RunPod 파드 이름 axlp-<서버 id>-<id>(고아 탐지).
+// 수강생 파드 기록(src/server/runpod/pods.ts). podId = RunPod 파드 id(만드는 중이면 null). name = RunPod 파드 이름 axlp-<서버 id>-<id>(고아 탐지).
 // status: creating · running · stopping(삭제 요청했지만 RunPod 가 아직 확인 안 함) · stopped · failed. 켜진 행 = stoppedAt 없음.
 // 정지 = 파드 삭제 — 행은 남기고 stoppedAt 을 채운다(비용 누적 추정). 파드 비밀은 없다(사용자 결정 2026-11-02 — 토큰·비밀번호 없이 직접 연결).
 export const runpodPods = sqliteTable(
@@ -165,7 +165,7 @@ export const runpodPods = sqliteTable(
   (t) => [index('runpod_pods_course_user_idx').on(t.courseId, t.userId), index('runpod_pods_pod_idx').on(t.podId)],
 );
 
-// 교육생 네트워크 볼륨(보존 방식 volume) — 교육생마다 하나, 강사가 지우기 전까지 남는다.
+// 수강생 네트워크 볼륨(보존 방식 volume) — 수강생마다 하나, 강사가 지우기 전까지 남는다.
 export const runpodVolumes = sqliteTable(
   'runpod_volumes',
   {
@@ -182,8 +182,8 @@ export const runpodVolumes = sqliteTable(
 );
 
 // RunPod 에 있는데 runpod_volumes 가 모르는 이 서버 이름(axlp-<서버 id>-vol-…)의 네트워크 볼륨 — 정리기 맞추기(runpod/volumes.ts)가 찾아 적는다.
-// 저절로 지우지 않는다(교육생 작업이 있을 수 있다): 강사(과정을 아는 것)·서버 관리자(/admin)가 보고 지운다.
-// courseId·userId = 이름으로 짐작한 과정·교육생(모르면 null). keyCourseId = 이 볼륨을 본 RunPod 키의 과정(지울 때 그 키로).
+// 저절로 지우지 않는다(수강생 작업이 있을 수 있다): 강사(과정을 아는 것)·서버 관리자(/admin)가 보고 지운다.
+// courseId·userId = 이름으로 짐작한 과정·수강생(모르면 null). keyCourseId = 이 볼륨을 본 RunPod 키의 과정(지울 때 그 키로).
 export const runpodOrphanVolumes = sqliteTable('runpod_orphan_volumes', {
   volumeId: text('volume_id').primaryKey(),
   name: text('name').notNull(),
@@ -209,7 +209,7 @@ export const runpodPyproject = sqliteTable('runpod_pyproject', {
   updatedAt: integer('updated_at').notNull(),
 });
 
-// 학습자별 OpenRouter 키. 암호문만(AAD = courseId:learner:userId) — hash 는 OpenRouter 쪽 키 식별자(조회·회수용, 비밀 아님).
+// 수강생별 OpenRouter 키. 암호문만(AAD = courseId:learner:userId) — hash 는 OpenRouter 쪽 키 식별자(조회·회수용, 비밀 아님).
 // state: active | revoked (회수한 뒤 다시 발급하면 같은 칸을 새 키로 바꾼다)
 export const learnerKeys = sqliteTable(
   'learner_keys',
@@ -399,7 +399,7 @@ export const users = sqliteTable('users', {
   banReason: text('ban_reason'),
   banExpires: ts('ban_expires'),
   accountKind: text('account_kind').$type<AccountKind>().notNull().default('learner'),
-  // 강사가 명단에서 만든 계정이면 만든 과정(소유 과정). 그 과정의 강사(·교육생 관리 보조강사)만 비밀번호를 초기화하고,
+  // 강사가 명단에서 만든 계정이면 만든 과정(소유 과정). 그 과정의 강사(·수강생 관리 보조강사)만 비밀번호를 초기화하고,
   // 그 과정의 강사만 이 아이디를 자기 다른 과정에 붙일 수 있다(src/server/roster.ts). 서버만 쓴다.
   createdByCourseId: text('created_by_course_id'),
   // 가입 동의(src/server/consent.ts) — 스스로 만든 계정(첫 설정·강사 가입·외부 로그인 첫 로그인)이고 axlp.yaml 에 약관·개인정보 주소나
@@ -467,7 +467,7 @@ export const verifications = sqliteTable(
 );
 
 // ── 자리(device) ───────────────────────────────────────────────────────────────
-// 교육생 PC 의 client 하나 = 자리 하나(익명). 사람은 로그인해 페어링한 동안만 그 자리에 앉는다(device_seats) — src/server/devices.ts.
+// 수강생 PC 의 client 하나 = 자리 하나(익명). 사람은 로그인해 페어링한 동안만 그 자리에 앉는다(device_seats) — src/server/devices.ts.
 // id 는 공개 식별자이자 labId([a-z0-9]{20}) — 실습 주소·쿠키 경로·허브 키에 쓴다. 토큰·페어 코드는 SHA-256 해시만 둔다.
 export type DeviceIde = 'jupyter' | 'code-server' | 'vscode';
 
@@ -551,7 +551,7 @@ export const auditEvents = sqliteTable(
   (t) => [
     index('audit_events_course_at_idx').on(t.courseId, t.at),
     index('audit_events_at_idx').on(t.at),
-    // 교육생의 "내 실습 칸을 연 기록"(action = lab.staff_open, targetId = 자리 주인)
+    // 수강생의 "내 실습 칸을 연 기록"(action = lab.staff_open, targetId = 자리 주인)
     index('audit_events_action_target_idx').on(t.action, t.targetId, t.at),
   ],
 );

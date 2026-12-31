@@ -8,7 +8,7 @@ import { CourseStoreProvider } from '@/lib/course/CourseStoreContext';
 import { createCourseStore, type CourseStoreApi } from '@/lib/course/store';
 import type { InkTool } from '@/lib/ink/strokes';
 
-// 학습 화면 판서 통합(실제 컴포넌트를 서버 렌더): 도구막대 구성(강사·학습자·보기만 스태프) ·
+// 학습 화면 판서 통합(실제 컴포넌트를 서버 렌더): 도구막대 구성(강사·수강생·보기만 스태프) ·
 // HTML 교안 위 판서 층은 판서 도구를 골랐고 그 층에 쓸 수 있을 때만 pointer-events:auto, 아니면 none(교안 클릭·스크롤).
 
 beforeEach(() => vi.stubGlobal('fetch', async () => Response.json({})));
@@ -46,7 +46,7 @@ test('공유 판서 작성자: 손잡이 · 선택·펜·형광펜·직선·네�
   expect(html).toMatch(/class="inkbar tip-below" style="left:50%;top:0%;transform:translate\(-50%, 0%\)"/);
 });
 
-test('학습자: 내 필기 도구(펜·형광펜·텍스트·지우개) + 색·굵기 + 강사 판서 보기·강사 따라가기 스위치(처음 켬) — 지우기·도형·선택 없음', () => {
+test('수강생: 내 필기 도구(펜·형광펜·텍스트·지우개) + 색·굵기 + 강사 판서 보기·강사 따라가기 스위치(처음 켬) — 지우기·도형·선택 없음', () => {
   const html = pane(make('student', false));
   expect(html).toContain('aria-label="내 필기 도구"');
   expect(tools(html)).toEqual(['pen', 'hl', 'text', 'eraser']);
@@ -83,7 +83,7 @@ test('판서 층 포인터 가로채기: 도구를 골랐고 그 층에 쓸 수 
   expect(deck(writer, 'pen', 'shared')).toContain('pointer-events:auto');
   expect(deck(writer, null, 'shared')).toContain('pointer-events:none');
   expect(deck(learner, 'pen', 'mine')).toContain('pointer-events:auto');
-  expect(deck(learner, 'pen', 'shared')).toContain('pointer-events:none'); // 학습자는 공유 층에 못 쓴다
+  expect(deck(learner, 'pen', 'shared')).toContain('pointer-events:none'); // 수강생은 공유 층에 못 쓴다
   expect(deck(learner, null, 'mine')).toContain('pointer-events:none');
   expect([inkEditing(null, 'mine', true), inkEditing('select', 'shared', true), inkEditing('eraser', 'shared', false), inkEditing('hl', 'mine', false)])
     .toEqual([false, true, false, true]);
@@ -119,7 +119,7 @@ test('판서 단축키 범위: 키 자리(e.code)로 — 한글 입력 상태에
   expect(k({ key: 'ㅋ', code: 'KeyZ', metaKey: true })).toEqual({ kind: 'undo' });
   expect(k({ key: 'Z', code: 'KeyZ', ctrlKey: true, shiftKey: true })).toEqual({ kind: 'redo' });
   expect(k({ key: 'Escape', code: 'Escape' })).toEqual({ kind: 'escape' });
-  // 학습자 도구에 없는 키(직선·선택)는 무시
+  // 수강생 도구에 없는 키(직선·선택)는 무시
   expect(k({ key: 'l', code: 'KeyL' }, { ...writer, tools: NOTE_TOOLS })).toBeNull();
   expect(k({ key: 'v', code: 'KeyV' }, { ...writer, tools: NOTE_TOOLS })).toBeNull();
   // 글 쓰는 칸: textarea·select·텍스트 input·contenteditable — 체크 상자(스위치)·라디오·단추는 아님
@@ -176,7 +176,7 @@ test('한 프레임 그리기(frameScheduler): 한 프레임에 한 번 · 취�
   expect(runs).toBe(2);
 });
 
-test('판서 캔버스는 크기를 재기 전에도 층 전체를 덮는다(width·height 100%) — 도구 고른 직후 획이 기본 300×150 상자로 잡히지 않게(QA 2026-11-02)', async () => {
+test('판서 캔버스는 크기를 재기 전에도 층 전체를 덮는다(width·height 100%). 도구 고른 직후 획이 기본 300×150 상자로 잡히지 않게(QA 2026-11-02)', async () => {
   const { InkCanvas } = await import('@/components/course/learn/ink/InkCanvas');
   const html = renderToString(createElement(InkCanvas, { strokes: [], tool: 'pen', color: '#112233', aspect: 0.5625, onCommit: () => {} }));
   const canvases = [...html.matchAll(/<canvas[^>]*style="([^"]*)"/g)].map((m) => m[1]);

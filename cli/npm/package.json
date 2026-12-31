@@ -1,6 +1,6 @@
 {
   "name": "@axlp/cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "AXLP(AX Learning Platform) — 실시간 강의·실습 학습 지원 플랫폼 CLI",
   "author": "DDOK Inc. <contact@ddok.ai>",

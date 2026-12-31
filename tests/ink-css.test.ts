@@ -14,7 +14,7 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const hasDesignSource = existsSync(join(root, 'design', 'source'));
 
 describe('판서 CSS 분리', () => {
-  it.skipIf(!hasDesignSource)('pnpm design:css 를 다시 돌려도 screens/*.css 는 모두 그대로(손으로 넣은 규칙 없음)이고 ink.css 는 쓰지 않는다', () => {
+  it.skipIf(!hasDesignSource)('pnpm design:css를 다시 돌려도 screens/*.css는 모두 그대로(손으로 넣은 규칙 없음)이고 ink.css는 쓰지 않는다', () => {
     const out = mkdtempSync(join(tmpdir(), 'axlp-design-css-'));
     try {
       execFileSync(process.execPath, [join(root, 'scripts/extract-design.mjs')], { env: { ...process.env, DESIGN_CSS_OUT: out }, stdio: 'ignore' });
@@ -24,7 +24,7 @@ describe('판서 CSS 분리', () => {
       rmSync(out, { recursive: true, force: true });
     }
   }, 30_000);
-  it('screens/main.css 에 판서 선택자가 없고, ink.css 가 main.css 다음에 불린다', () => {
+  it('screens/main.css에 판서 선택자가 없고, ink.css가 main.css 다음에 불린다', () => {
     expect(read('src/styles/screens/main.css')).not.toMatch(/\.(ink-|inkbar|replay-)/);
     const ink = read('src/styles/ink.css');
     expect(ink).toContain('손으로 관리');
@@ -32,7 +32,7 @@ describe('판서 CSS 분리', () => {
     const layout = read('src/app/layout.tsx');
     expect(layout.indexOf('@/styles/ink.css')).toBeGreaterThan(layout.indexOf('@/styles/screens/main.css'));
   });
-  it('로그인 외부 로그인 버튼(.btn-secondary)은 손으로 관리하는 login-extra.css 에 있고 screens/login.css 다음에 불린다', () => {
+  it('로그인 외부 로그인 버튼(.btn-secondary)은 손으로 관리하는 login-extra.css에 있고 screens/login.css 다음에 불린다', () => {
     expect(read('src/styles/screens/login.css')).not.toContain('btn-secondary');
     const extra = read('src/styles/login-extra.css');
     expect(extra).toContain('손으로 관리');

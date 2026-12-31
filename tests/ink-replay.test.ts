@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test, vi } from 'vitest';
 import { withTempDb } from './helpers/db';
 import { multipartRequest } from './helpers/upload';
 
-// 판서 다시보기: 공유 획만 저장(createdAt) 순서로 + offset, 학습자도 조회(개인 필기 제외), 비소속·교안 기능 꺼짐 403, 라이브 y 범위.
+// 판서 다시보기: 공유 획만 저장(createdAt) 순서로 + offset, 수강생도 조회(개인 필기 제외), 비소속·교안 기능 꺼짐 403, 라이브 y 범위.
 let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
 
@@ -45,7 +45,7 @@ const setAt = (cid: string, strokeId: string, at: number) =>
   getDb().update(schema.annotations).set({ createdAt: at }).where(eq(schema.annotations.strokeId, strokeId)).run();
 
 describe('다시보기 조회', () => {
-  test('공유 획을 저장 순서대로, 첫 획 기준 offsetMs 와 함께 준다', async () => {
+  test('공유 획을 저장 순서대로, 첫 획 기준 offsetMs와 함께 준다', async () => {
     const cid = await newCourse();
     add(cid, 't1', 'a', true);
     add(cid, 't1', 'b', true);
@@ -80,7 +80,7 @@ describe('다시보기 조회', () => {
     expect((await (await get(cid, 2)).json()).events).toEqual([]);
   });
 
-  test('학습자도 조회하지만 공유 획만 — 자기·남의 개인 필기는 들어가지 않는다', async () => {
+  test('수강생도 조회하지만 공유 획만 — 자기·남의 개인 필기는 들어가지 않는다', async () => {
     const cid = await newCourse();
     add(cid, 't1', 'pub', true);
     add(cid, 's1', 'note', false);
@@ -103,7 +103,7 @@ describe('다시보기 조회', () => {
     expect((await get(cid, -1)).status).toBe(400);
   });
 
-  test('교안 기능이 꺼지면 학습자 403, 강사는 그대로', async () => {
+  test('교안 기능이 꺼지면 수강생 403, 강사는 그대로', async () => {
     const cid = await newCourse();
     add(cid, 't1', 'pub', true);
     C.updateCourse(cid, { features: { slides: false } });
@@ -157,7 +157,7 @@ describe('진행 중 획 좌표(ink:live)', () => {
   const code = (fn: () => unknown): number => {
     try { fn(); return 200; } catch (e) { return (e as { status?: number }).status ?? 500; }
   };
-  test('y 도 확정 획처럼 1(+오차)까지 — 그 위는 400, 가장자리는 통과', () => {
+  test('y도 확정 획처럼 1(+오차)까지 — 그 위는 400, 가장자리는 통과', () => {
     expect(code(() => INK.validateLive(live([[0.5, 1.0], [0.5, 1.001]])))).toBe(200);
     expect(code(() => INK.validateLive(live([[0.5, 0.5], [0.5, 1.01]])))).toBe(400);
     expect(code(() => INK.validateLive(live([[0.5, 2.5]])))).toBe(400);

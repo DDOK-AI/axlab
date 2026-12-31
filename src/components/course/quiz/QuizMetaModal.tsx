@@ -56,7 +56,7 @@ export default function QuizMetaModal() {
             </div>
             <div className="fld">
               <label htmlFor="qm-desc" className="field-label">안내 문구 <span style={{ fontWeight: 400 }}>(선택)</span></label>
-              <textarea id="qm-desc" className="field" rows={2} maxLength={200} placeholder="응시 전에 학습자에게 보여 줄 안내를 적어 주세요" value={qm.desc} onChange={onText('desc')}></textarea>
+              <textarea id="qm-desc" className="field" rows={2} maxLength={200} placeholder="응시 전에 수강생에게 보여 줄 안내를 적어 주세요" value={qm.desc} onChange={onText('desc')}></textarea>
             </div>
           </div>
 
@@ -87,7 +87,7 @@ export default function QuizMetaModal() {
             {!!qmErr && (
               <p role="alert" style={{ margin: 0, fontSize: 13, color: '#A12D17' }}>{qmErr}</p>
             )}
-            <label className="check"><input type="checkbox" checked={!!qm.shuffleQ} onChange={onCheck('shuffleQ')} /><span>문제 순서 섞기<small>학습자마다 문제가 다른 순서로 나와요</small></span></label>
+            <label className="check"><input type="checkbox" checked={!!qm.shuffleQ} onChange={onCheck('shuffleQ')} /><span>문제 순서 섞기<small>수강생마다 문제가 다른 순서로 나와요</small></span></label>
             <label className="check"><input type="checkbox" checked={!!qm.shuffleO} onChange={onCheck('shuffleO')} /><span>보기 순서 섞기<small>객관식 보기의 순서를 섞어요</small></span></label>
           </div>
 
@@ -107,22 +107,22 @@ export default function QuizMetaModal() {
                 </select>
               </div>
             </div>
-            <label className="check"><input type="checkbox" checked={!!qm.showAnswers} onChange={onCheck('showAnswers')} /><span>정답과 해설 함께 보여 주기<small>끄면 학습자는 정답 여부와 점수만 볼 수 있어요</small></span></label>
+            <label className="check"><input type="checkbox" checked={!!qm.showAnswers} onChange={onCheck('showAnswers')} /><span>정답과 해설 함께 보여 주기<small>끄면 수강생은 정답 여부와 점수만 볼 수 있어요</small></span></label>
           </div>
 
           {qmCanPublish && (
             <div className="form-sec">
               <label className="switch-row">
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <strong style={{ fontSize: 14, fontWeight: 600 }}>학습자에게 공개</strong>
-                  <span className="muted" style={{ fontSize: 12 }}>끄면 학습자 목록에 보이지 않아요. 문제를 다 만든 뒤 켜 주세요.</span>
+                  <strong style={{ fontSize: 14, fontWeight: 600 }}>수강생에게 공개</strong>
+                  <span className="muted" style={{ fontSize: 12 }}>끄면 수강생 목록에 보이지 않아요. 문제를 다 만든 뒤 켜 주세요.</span>
                 </span>
                 <input type="checkbox" role="switch" className="switch" checked={!!qm.visible} onChange={onCheck('visible')} />
               </label>
             </div>
           )}
           {!qmCanPublish && (
-            <p className="muted" style={{ margin: 0, fontSize: 12 }}>퀴즈는 비공개로 만들어져요. 문제를 추가한 뒤 관리 화면에서 학습자에게 공개하세요.</p>
+            <p className="muted" style={{ margin: 0, fontSize: 12 }}>퀴즈는 비공개로 만들어져요. 문제를 추가한 뒤 관리 화면에서 수강생에게 공개하세요.</p>
           )}
         </div>
         <div className="modal-foot">

@@ -1,5 +1,5 @@
 // 수강생 한 줄 설치 스크립트(/join = sh, /join.ps1 = PowerShell). 강사 서버가 자기 주소·자기 버전을 박아 내려준다.
-// 교육생은 `curl -fsSL http://<강사IP>:<포트>/join | sh`(Windows `irm …/join.ps1 | iex`)만 실행 → uv(없으면 공식 설치 프로그램, 고정 버전)
+// 수강생은 `curl -fsSL http://<강사IP>:<포트>/join | sh`(Windows `irm …/join.ps1 | iex`)만 실행 → uv(없으면 공식 설치 프로그램, 고정 버전)
 // → `uvx --constraints <고정 목록> --from "axlp[client]==<서버 버전>" axlp join <서버주소>`.
 //
 // 서버 주소는 셸·PowerShell 코드에 들어간다 — 요청 Host 는 공격자가 고를 수 있으므로 허용 문자(호스트 이름·IPv4 + 포트)만 받고
@@ -82,12 +82,12 @@ function assertSafe(server: string, version: string): void {
 export function joinScriptSh(server: string, version: string = APP_VERSION): string {
   assertSafe(server, version);
   return `#!/bin/sh
-# AXLP 교육생 PC 연결 — 강사 서버 ${server} 가 만든 스크립트(서버 버전 ${version}).
-# 하는 일: uv 가 없으면 사용자 폴더에 설치(공식 설치 프로그램 ${UV_VERSION}) → 이 서버와 같은 버전의 client 로 이 PC 를 자리로 연결.
-# 관리자 권한이 필요 없고, 이 PC 에 들어오는 포트를 열지 않아요. client 의존성은 아래 고정 목록 그대로 설치해요.
+# AXLP 수강생 PC 연결 — 강사 서버 ${server} 가 만든 스크립트(서버 버전 ${version}).
+# 하는 일: uv가 없으면 사용자 폴더에 설치(공식 설치 프로그램 ${UV_VERSION}) → 이 서버와 같은 버전의 client로 이 PC를 자리로 연결.
+# 관리자 권한이 필요 없고, 이 PC에 들어오는 포트를 열지 않아요. client 의존성은 아래 고정 목록 그대로 설치해요.
 set -eu
 
-# uvx 가 하한 버전 이상인가($1 = uvx 경로)
+# uvx가 하한 버전 이상인가($1 = uvx 경로)
 axlp_uv_ok() {
   v=$("$1" --version 2>/dev/null | sed -n 's/^[^0-9]*\\([0-9][0-9]*\\.[0-9][0-9]*\\.[0-9][0-9]*\\).*/\\1/p' | head -n 1)
   [ -n "$v" ] || return 1
@@ -118,12 +118,12 @@ axlp_join() {
   uv_min='${UV_MIN_VERSION}'
   # AXLP_CLIENT_SPEC: 개발 전용(로컬 wheel 시험 — 예: 'axlp[client] @ file:///…/axlp-${version}-py3-none-any.whl')
   spec="\${AXLP_CLIENT_SPEC:-axlp[client]==$version}"
-  # AXLP_IDE: IDE 고르기(jupyter·vscode·code-server — 예: curl … | AXLP_IDE=vscode sh). 비우면 client 가 자동 감지
+  # AXLP_IDE: IDE 고르기(jupyter·vscode·code-server — 예: curl … | AXLP_IDE=vscode sh). 비우면 client가 자동 감지
   set --
   case "\${AXLP_IDE:-}" in
     '') ;;
     jupyter|vscode|code-server) set -- --ide "$AXLP_IDE" ;;
-    *) echo "AXLP_IDE 는 jupyter·vscode·code-server 중 하나여야 해요." >&2; return 1 ;;
+    *) echo "AXLP_IDE는 jupyter·vscode·code-server 중 하나여야 해요." >&2; return 1 ;;
   esac
 
   uvx=''
@@ -134,21 +134,21 @@ axlp_join() {
   fi
   if [ -z "$uvx" ]; then
     if command -v uvx >/dev/null 2>&1; then
-      echo "uv 가 오래됐어요(최소 $uv_min) — 고정 버전 $uv_version 을 사용자 폴더에 설치해요..."
+      echo "uv가 오래됐어요(최소 $uv_min). 고정 버전 $uv_version 을 사용자 폴더에 설치해요..."
     else
-      echo "uv 를 사용자 폴더에 설치해요(관리자 권한 필요 없음)..."
+      echo "uv를 사용자 폴더에 설치해요(관리자 권한 필요 없음)..."
     fi
     if command -v curl >/dev/null 2>&1; then
       curl -LsSf "https://astral.sh/uv/$uv_version/install.sh" | sh
     elif command -v wget >/dev/null 2>&1; then
       wget -qO- "https://astral.sh/uv/$uv_version/install.sh" | sh
     else
-      echo "curl 또는 wget 이 필요해요." >&2
+      echo "curl 또는 wget이 필요해요." >&2
       return 1
     fi
     uvx=$(axlp_find_uvx)
     if [ -z "$uvx" ]; then
-      echo "uv 를 설치했지만 쓸 수 있는 uvx 를 찾지 못했어요. 새 터미널에서 이 명령을 다시 실행하세요." >&2
+      echo "uv를 설치했지만 쓸 수 있는 uvx를 찾지 못했어요. 새 터미널에서 이 명령을 다시 실행하세요." >&2
       return 1
     fi
   fi
@@ -162,7 +162,7 @@ AXLP_CONSTRAINTS
 
   echo "AXLP client $version 로 $server 에 연결해요..."
   echo '${SEAT_REMOTE_ACCESS_NOTICE}'
-  # --python: 고정 목록이 덮는 Python 만(CLIENT_PYTHON) — 맞는 것이 없으면 uv 가 사용자 폴더에 받아 쓴다
+  # --python: 고정 목록이 덮는 Python 만(CLIENT_PYTHON) — 맞는 것이 없으면 uv가 사용자 폴더에 받아 쓴다
   "$uvx" --python '${CLIENT_PYTHON}' --constraints "$constraints" --from "$spec" axlp join "$server" "$@"
 }
 
@@ -173,9 +173,9 @@ axlp_join
 /** Windows: `irm <서버>/join.ps1 | iex` — iex 는 지금 창에서 돈다: exit 대신 스크립트 블록 안에서 throw(창이 닫히지 않게) */
 export function joinScriptPs1(server: string, version: string = APP_VERSION): string {
   assertSafe(server, version);
-  return `# AXLP 교육생 PC 연결 — 강사 서버 ${server} 가 만든 스크립트(서버 버전 ${version}).
-# 하는 일: uv 가 없으면 사용자 폴더에 설치(공식 설치 프로그램 ${UV_VERSION}) -> 이 서버와 같은 버전의 client 로 이 PC 를 자리로 연결.
-# 관리자 권한이 필요 없고, 이 PC 에 들어오는 포트를 열지 않아요. client 의존성은 아래 고정 목록 그대로 설치해요.
+  return `# AXLP 수강생 PC 연결 — 강사 서버 ${server} 가 만든 스크립트(서버 버전 ${version}).
+# 하는 일: uv가 없으면 사용자 폴더에 설치(공식 설치 프로그램 ${UV_VERSION}) -> 이 서버와 같은 버전의 client로 이 PC를 자리로 연결.
+# 관리자 권한이 필요 없고, 이 PC에 들어오는 포트를 열지 않아요. client 의존성은 아래 고정 목록 그대로 설치해요.
 & {
   $ErrorActionPreference = 'Stop'
   $server = '${server}'
@@ -185,14 +185,14 @@ export function joinScriptPs1(server: string, version: string = APP_VERSION): st
   $python = '${CLIENT_PYTHON}'
   # AXLP_CLIENT_SPEC: 개발 전용(로컬 wheel 시험)
   $spec = if ($env:AXLP_CLIENT_SPEC) { $env:AXLP_CLIENT_SPEC } else { "axlp[client]==$version" }
-  # AXLP_IDE: IDE 고르기(jupyter·vscode·code-server — 예: $env:AXLP_IDE='vscode'; irm … | iex). 비우면 client 가 자동 감지
+  # AXLP_IDE: IDE 고르기(jupyter·vscode·code-server — 예: $env:AXLP_IDE='vscode'; irm … | iex). 비우면 client가 자동 감지
   $ide = @()
   if ($env:AXLP_IDE) {
-    if ($env:AXLP_IDE -cnotin @('jupyter', 'vscode', 'code-server')) { throw 'AXLP_IDE 는 jupyter·vscode·code-server 중 하나여야 해요.' }
+    if ($env:AXLP_IDE -cnotin @('jupyter', 'vscode', 'code-server')) { throw 'AXLP_IDE는 jupyter·vscode·code-server 중 하나여야 해요.' }
     $ide = @('--ide', $env:AXLP_IDE)
   }
 
-  # uvx 가 하한 버전 이상인가(옛 uv 는 아래 옵션을 모른다)
+  # uvx가 하한 버전 이상인가(옛 uv는 아래 옵션을 모른다)
   function Test-Uvx($p) {
     try { $out = (& $p --version 2>$null) -join ' ' } catch { return $false }
     if ($out -match '(\\d+)\\.(\\d+)\\.(\\d+)') { return ([version]"$($Matches[1]).$($Matches[2]).$($Matches[3])") -ge ([version]$uvMin) }
@@ -210,17 +210,17 @@ export function joinScriptPs1(server: string, version: string = APP_VERSION): st
 
   $uvx = Get-Command uvx -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
   if ($uvx -and -not (Test-Uvx $uvx)) {
-    Write-Host "uv 가 오래됐어요(최소 $uvMin) - 고정 버전 $uvVersion 을 사용자 폴더에 설치해요..."
+    Write-Host "uv가 오래됐어요(최소 $uvMin) - 고정 버전 $uvVersion 을 사용자 폴더에 설치해요..."
     $uvx = $null
   }
   if (-not $uvx) { $uvx = Find-Uvx }
   if (-not $uvx) {
-    Write-Host 'uv 를 사용자 폴더에 설치해요(관리자 권한 필요 없음)...'
+    Write-Host 'uv를 사용자 폴더에 설치해요(관리자 권한 필요 없음)...'
     powershell -NoProfile -ExecutionPolicy ByPass -Command "irm https://astral.sh/uv/$uvVersion/install.ps1 | iex"
     if ($LASTEXITCODE) { throw 'uv 설치에 실패했어요.' }
-    # 설치 프로그램은 이 창의 PATH 를 바꾸지 않는다 — 설치 위치에서 직접 찾는다
+    # 설치 프로그램은 이 창의 PATH를 바꾸지 않는다. 설치 위치에서 직접 찾는다
     $uvx = Find-Uvx
-    if (-not $uvx) { throw 'uv 를 설치했지만 쓸 수 있는 uvx 를 찾지 못했어요. 새 PowerShell 창에서 이 명령을 다시 실행하세요.' }
+    if (-not $uvx) { throw 'uv를 설치했지만 쓸 수 있는 uvx를 찾지 못했어요. 새 PowerShell 창에서 이 명령을 다시 실행하세요.' }
   }
 
   $constraints = [System.IO.Path]::GetTempFileName()
@@ -230,7 +230,7 @@ ${constraintLines().join('\n')}
 '@)
     Write-Host "AXLP client $version 로 $server 에 연결해요..."
     Write-Host '${SEAT_REMOTE_ACCESS_NOTICE}'
-    # --python: 고정 목록이 덮는 Python 만 — 맞는 것이 없으면 uv 가 사용자 폴더에 받아 쓴다
+    # --python: 고정 목록이 덮는 Python만 — 맞는 것이 없으면 uv가 사용자 폴더에 받아 쓴다
     & $uvx --python $python --constraints $constraints --from $spec axlp join $server @ide
   } finally {
     Remove-Item -LiteralPath $constraints -Force -ErrorAction SilentlyContinue

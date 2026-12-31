@@ -11,7 +11,7 @@ interface InkLossInfo { sharedStrokes: number; personalStrokes: number; personal
 const hasInk = (l: InkLossInfo | null | undefined): l is InkLossInfo => !!l && l.sharedStrokes + l.personalStrokes > 0;
 const inkLossText = (l: InkLossInfo, what: '바꾸기' | '지우기') =>
   (what === '바꾸기' ? '새 교안을 올리면 지금 교안의 판서가 모두 지워져요' : '교안을 삭제하면 지금 교안의 판서가 모두 지워져요')
-  + ' — 공유 판서 ' + l.sharedStrokes + '획, 교육생 개인 필기 ' + l.personalPeople + '명. 되돌릴 수 없어요.';
+  + '. 공유 판서 ' + l.sharedStrokes + '획, 수강생 개인 필기 ' + l.personalPeople + '명. 되돌릴 수 없어요.';
 
 export type FilesActions = Pick<CourseActions, 'addPending' | 'doUpload' | 'openFile' | 'removeFile' | 'downloadFile' | 'previewFile' | 'sortBy' | 'addPdf' | 'removeSlide'>;
 
@@ -99,7 +99,7 @@ export function filesActions(ctx: StoreCtx): FilesActions {
         get().showToast('‘' + f.name + '’ 파일을 삭제했어요');
       };
       get().askThen({
-        title: '파일을 삭제할까요?', text: '‘' + f.name + '’ 파일이 자료에서 사라지고, 학습자도 더 이상 내려받을 수 없어요.',
+        title: '파일을 삭제할까요?', text: '‘' + f.name + '’ 파일이 자료에서 사라지고, 수강생도 더 이상 내려받을 수 없어요.',
         // 지금 교안 파일이면 판서가 사라지는 것도 한 번 더 확인
         run: async () => {
           const sl = get().csSlide;
@@ -149,7 +149,7 @@ export function filesActions(ctx: StoreCtx): FilesActions {
               return;
             }
             get().showToast(r.status === 413 ? tooLargeToast(r, get().maxUploadMb)
-              : err === 'Deck zip needs index.html at the top or in one top-level folder' ? 'ZIP 맨 위(또는 맨 위 폴더 하나 안)에 index.html 이 있어야 해요'
+              : err === 'Deck zip needs index.html at the top or in one top-level folder' ? 'ZIP 맨 위(또는 맨 위 폴더 하나 안)에 index.html이 있어야 해요'
               : err === 'Deck zip has an unsafe path' ? 'ZIP 안에 쓸 수 없는 경로가 있어요'
               : err === 'Deck zip has too many files' ? 'ZIP 안 파일이 너무 많아요'
               : r.status === 400 ? (kind === 'pdf' ? 'PDF 파일만 올릴 수 있어요' : '교안 파일을 읽지 못했어요')

@@ -94,7 +94,7 @@ export function closeLabStreamsForMember(courseId: string, userId: string): void
 }
 
 /**
- * 강사가 실습을 볼 때 교육생에게 알릴 내용: 지금 앉은 사람(알림 받을 사람)과 보는 사람 이름.
+ * 강사가 실습을 볼 때 수강생에게 알릴 내용: 지금 앉은 사람(알림 받을 사람)과 보는 사람 이름.
  * 착석이 없으면 null. 실습 프록시가 보는 사람마다 30초에 한 번만 부른다.
  */
 export function labObservation(labId: string, viewerUserId: string): { ownerUserId: string; viewerName: string } | null {
@@ -104,7 +104,7 @@ export function labObservation(labId: string, viewerUserId: string): { ownerUser
   return { ownerUserId: seat.userId, viewerName: v?.name ?? '' };
 }
 
-// ── 강사·보조강사가 교육생 실습 칸을 연 기록(감사 lab.staff_open) ──────────────
+// ── 강사·보조강사가 수강생 실습 칸을 연 기록(감사 lab.staff_open) ──────────────
 
 /** 같은 사람이 같은 자리(같은 착석)를 이 시간 안에 다시 열면 기록을 더하지 않는다 */
 export const STAFF_OPEN_DEDUPE_MS = 10 * 60 * 1000;
@@ -113,7 +113,7 @@ const staffOpens = (gs.__axlpStaffOpens ??= new Map<string, number>());
 
 /**
  * staff 가 자리(labId)의 실습 칸을 여는 순간(실습 티켓을 받을 때 — 실습 열기의 유일한 입구)에 부른다.
- * 대상 = 지금 앉은 교육생(targetId = 그 사람 id — "내 실습 칸을 연 기록"이 이것으로 찾는다). 자기 자리·착석 없음은 기록하지 않는다.
+ * 대상 = 지금 앉은 수강생(targetId = 그 사람 id — "내 실습 칸을 연 기록"이 이것으로 찾는다). 자기 자리·착석 없음은 기록하지 않는다.
  * 같은 (연 사람, 자리, 앉은 사람)은 STAFF_OPEN_DEDUPE_MS 에 한 번(메모리 — 단일 프로세스). 기록했으면 true.
  */
 export function recordStaffLabOpen(by: AuditBy, labId: string, now: number = Date.now()): boolean {

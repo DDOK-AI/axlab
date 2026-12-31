@@ -35,8 +35,8 @@ export interface RunpodImageInfo {
 }
 
 const IMAGE_FACTS: Record<RunpodFlavor, { desc: string; imageGb: number }> = {
-  cpu: { desc: 'JupyterLab 과 브라우저 VS Code(code-server)를 함께 — 화면에서 탭으로 오가요 · 한국어팩 · Python 확장 · torch 2.11.0 CPU 빌드', imageGb: 2.83 },
-  gpu: { desc: 'JupyterLab 과 브라우저 VS Code(code-server)를 함께 — 화면에서 탭으로 오가요 · torch 2.11.0 + CUDA 12.8 · NVIDIA GPU', imageGb: 13 },
+  cpu: { desc: 'JupyterLab과 브라우저 VS Code(code-server)를 함께 — 화면에서 탭으로 오가요 · 한국어팩 · Python 확장 · torch 2.11.0 CPU 빌드', imageGb: 2.83 },
+  gpu: { desc: 'JupyterLab과 브라우저 VS Code(code-server)를 함께 — 화면에서 탭으로 오가요 · torch 2.11.0 + CUDA 12.8 · NVIDIA GPU', imageGb: 13 },
 };
 
 export const RUNPOD_IMAGES: readonly RunpodImageInfo[] = (['cpu', 'gpu'] as const).map((flavor) => ({
@@ -95,7 +95,7 @@ export const RUNPOD_READY_LIMITS = {
 } as const;
 
 // 예약 실습 시간(과정 설정) — 한 번: startAt·endAt 'YYYY-MM-DDTHH:mm'(KST), 매주: days(1=월 … 7=일)·start·end 'HH:mm'(KST, 같은 날 안).
-// prewarm = 시작 10분 전에 교육생 모두의 파드를 미리 만든다(아니면 시작 시각에 "실습 시작"만 — 교육생이 열 때 만든다). 끝 시각에 모두 정지.
+// prewarm = 시작 10분 전에 수강생 모두의 파드를 미리 만든다(아니면 시작 시각에 "실습 시작"만 — 수강생이 열 때 만든다). 끝 시각에 모두 정지.
 export type RunpodScheduleEntry =
   | { startAt: string; endAt: string; prewarm: boolean }
   | { days: number[]; start: string; end: string; prewarm: boolean };

@@ -116,7 +116,7 @@ def main(argv: list[str]) -> int:
     try:
         child = subprocess.Popen(cmd, stdin=subprocess.DEVNULL)
     except OSError as e:
-        print(f"IDE 를 실행하지 못했어요: {e}", file=sys.stderr)
+        print(f"IDE를 실행하지 못했어요: {e}", file=sys.stderr)
         return 127
     done = threading.Event()
     finished = threading.Event()

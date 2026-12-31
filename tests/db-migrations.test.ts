@@ -23,7 +23,7 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-test('cwd 가 다른 폴더여도 AXLP_APP_ROOT 의 drizzle/ 로 마이그레이션한다', () => {
+test('cwd가 다른 폴더여도 AXLP_APP_ROOT의 drizzle/ 로 마이그레이션한다', () => {
   process.chdir(temp('axlp-cwd-'));
   process.env.AXLP_APP_ROOT = REPO;
   resetDbForTests(temp('axlp-data-'));
@@ -31,7 +31,7 @@ test('cwd 가 다른 폴더여도 AXLP_APP_ROOT 의 drizzle/ 로 마이그레이
   expect(getDb().select().from(courses).all()).toEqual([]);
 });
 
-test('AXLP_MIGRATIONS_DIR 이 가장 먼저', () => {
+test('AXLP_MIGRATIONS_DIR이 가장 먼저', () => {
   process.chdir(temp('axlp-cwd-'));
   process.env.AXLP_APP_ROOT = '/nonexistent';
   process.env.AXLP_MIGRATIONS_DIR = join(REPO, 'drizzle');
@@ -47,7 +47,7 @@ test('둘 다 없으면 cwd/drizzle (없으면 열 때 실패)', () => {
   expect(() => getDb()).toThrow();
 });
 
-test('0016_runpod: 기존 OpenRouter 관리 키가 provider openrouter 로 남고, 과정은 실습 방식 client', async () => {
+test('0016_runpod: 기존 OpenRouter 관리 키가 provider openrouter로 남고, 과정은 실습 방식 client', async () => {
   const { cpSync, readFileSync: rf, writeFileSync } = await import('node:fs');
   const Database = (await import('better-sqlite3')).default;
   // 0015 까지만 있는 마이그레이션 폴더로 옛 DB 를 만든다

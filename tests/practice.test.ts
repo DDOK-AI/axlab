@@ -126,7 +126,7 @@ describe('resolvePackages — 묶음별(Global Constraints 고정 버전)', () =
     expect(P.resolvePackages({ preset: 'web', extra: ['beautifulsoup4==4.15.0'] })).toEqual(['ipykernel==7.4.0', 'requests==2.34.2', 'beautifulsoup4==4.15.0']);
   });
 
-  test('ipykernel 은 직접 추가로 바뀌지 않는다(늘 7.4.0), 문구 구분', () => {
+  test('ipykernel은 직접 추가로 바뀌지 않는다(늘 7.4.0), 문구 구분', () => {
     expect(P.resolvePackages({ preset: 'base', extra: ['ipykernel<6', 'httpx'] })).toEqual(['ipykernel==7.4.0', 'httpx']);
     const { requirementProblem } = PL;
     expect(requirementProblem('ipykernel>=6')).toBe('kernel');
@@ -134,7 +134,7 @@ describe('resolvePackages — 묶음별(Global Constraints 고정 버전)', () =
     expect(requirementProblem('pandas')).toBeNull();
   });
 
-  test('none 은 직접 추가가 있어도 설치 안 함', () => {
+  test('none은 직접 추가가 있어도 설치 안 함', () => {
     expect(P.resolvePackages({ preset: 'none', extra: ['pandas'] })).toEqual([]);
   });
 });
@@ -158,7 +158,7 @@ describe('getPractice / savePractice', () => {
     expect(P.getPractice('c1')).toEqual({ ide: 'jupyter', preset: 'web', extra: ['httpx', 'rich'] });
   });
 
-  test('IDE 는 과정 PATCH 한 길만 — savePractice 로 오면 400, PATCH 는 course.practice_saved {ide} + 알림(바뀔 때만)', async () => {
+  test('IDE는 과정 PATCH 한 길만 — savePractice로 오면 400, PATCH는 course.practice_saved {ide} + 알림(바뀔 때만)', async () => {
     expect(status(() => P.savePractice(T1, 'c1', { ide: 'vscode' }))).toBe(400);
     expect(P.getPractice('c1').ide).toBe('jupyter');
     const by = A.auditBy(T1, new Headers());
@@ -176,7 +176,7 @@ describe('getPractice / savePractice', () => {
     getDb().update(schema.courses).set({ name: 'c1' }).run();
   });
 
-  test('getPracticeFor: 강사·보조강사, 교육생 403', () => {
+  test('getPracticeFor: 강사·보조강사, 수강생 403', () => {
     expect(P.getPracticeFor(V('a1'), 'c1').preset).toBe('base');
     expect(status(() => P.getPracticeFor(V('s1'), 'c1'))).toBe(403);
   });

@@ -1,15 +1,15 @@
-// 교육생 RunPod 파드 수명(spec "파드 수명"·"iframe 허용"). 정리기(유휴·최대 수명·예산·고아)는 ./reaper.ts, 과정 단위(실습 시작·모두 시작·모두 정지·목록·볼륨 지우기)는 ./bulk.ts.
-// - 열기(openPod): 과정 소속 본인만. 교육생은 강사 "실습 시작"(started) 또는 "교육생이 직접 열기"(selfStart)일 때만(강사·보조강사는 준비용으로 언제든).
+// 수강생 RunPod 파드 수명(spec "파드 수명"·"iframe 허용"). 정리기(유휴·최대 수명·예산·고아)는 ./reaper.ts, 과정 단위(실습 시작·모두 시작·모두 정지·목록·볼륨 지우기)는 ./bulk.ts.
+// - 열기(openPod): 과정 소속 본인만. 수강생은 강사 "실습 시작"(started) 또는 "수강생이 직접 열기"(selfStart)일 때만(강사·보조강사는 준비용으로 언제든).
 //   순서: 이미 켜진 파드 → 그대로 · 예산(추정 누적 ≥ 한도 → 거부 + 강사 알림) · 동시 수 · 키 → 행 먼저 기록(creating — 자리 차지·고아 탐지) →
-//   볼륨 확보(보존 volume: 교육생마다 하나, 첫 열기에 만들고 그 데이터센터에만 파드) → 자료 주소(delivery.ts) → env 조립 → 배포
+//   볼륨 확보(보존 volume: 수강생마다 하나, 첫 열기에 만들고 그 데이터센터에만 파드) → 자료 주소(delivery.ts) → env 조립 → 배포
 //   (GPU 는 설정 순서대로 재고 시도, 재고 없음이면 다음) → running.
-//   env: 과정 환경 변수 + 학습자 키 + WS_* + LMS_ORIGIN/CS_TRUSTED_ORIGINS(교육생이 연 AXLP 출처 — AXLP_PUBLIC_URL 이 있으면 그것).
+//   env: 과정 환경 변수 + 수강생 키 + WS_* + LMS_ORIGIN/CS_TRUSTED_ORIGINS(수강생이 연 AXLP 출처 — AXLP_PUBLIC_URL 이 있으면 그것).
 //   토큰·비밀번호(JUPYTER_TOKEN·PASSWORD)는 넣지 않는다(사용자 결정 2026-11-02 — 파드 주소를 실습 칸에 직접, 주소가 새도 상관없음).
 // - 같은 사람이 동시에 두 번 열면 같은 요청을 기다린다(한 파드). 배포가 시간 초과·연결 오류면 파드가 생겼을 수 있어 행을 creating 으로 남긴다
 //   — 정리기가 이름(axlp-<서버 id>-<행 id>)으로 RunPod 목록에서 찾아 붙이거나 실패로 닫는다.
 // - 정지 = 파드 삭제. 먼저 행을 stopping 으로(배포 중이어도 — 배포가 끝나면 바로 끈다, 결과를 모르면 정리기가 이름으로 찾아 끈다).
 //   RunPod 가 삭제를 확인하기 전까지 행은 켜진 채(stopping)로 남고 정리기가 다시 시도한다 — 파드를 잃어버리지 않는다.
-//   명단에서 빠지면 그 사람 파드도 끈다(stopPodsForMember — 파드에는 인증이 없다). 보조강사는 교육생 파드만 끈다.
+//   명단에서 빠지면 그 사람 파드도 끈다(stopPodsForMember — 파드에는 인증이 없다). 보조강사는 수강생 파드만 끈다.
 // - 감사: 열기·열기 실패(까닭 종류만)·정지(까닭)·볼륨 만들기.
 // - 비용 추정 = 배포 응답의 시간당 가격 × 켜져 있던 시간(행마다, 정지한 것 포함). 실제 청구액은 RunPod 대시보드가 정본.
 // - 응답: 본인에게는 상태·주소(비용 없음), staff 목록에는 상태·비용(주소 없음 — staff 열기는 감사가 붙는 Task 4 경로).
@@ -44,16 +44,16 @@ export type StopReason = 'user' | 'staff' | 'removed' | 'stop_all' | 'idle' | 'm
 export const NOT_RUNPOD_COURSE = '이 과정은 RunPod 실습 과정이 아니에요';
 export const NOT_STARTED = '강사가 실습을 시작하면 열 수 있어요';
 export const BUDGET_EXCEEDED = '과정 예산을 다 써서 새 실습 환경을 열 수 없어요. 강사에게 알려 주세요';
-export const TOO_MANY_PODS = '동시에 켤 수 있는 실습 환경 수가 꽉 찼어요. 잠시 뒤 다시 시도해 주세요';
-export const NO_STOCK = 'RunPod 에 지금 쓸 수 있는 자리가 없어요. 잠시 뒤 다시 시도하거나 강사에게 알려 주세요';
-export const NO_STOCK_VOLUME = '작업이 보관된 데이터센터에 지금 쓸 수 있는 자리가 없어요. 잠시 뒤 다시 시도하거나 강사에게 알려 주세요';
+export const TOO_MANY_PODS = '동시에 켤 수 있는 실습 환경 수가 꽉 찼어요. 잠시 후 다시 시도해 주세요';
+export const NO_STOCK = 'RunPod에 지금 쓸 수 있는 자리가 없어요. 잠시 후 다시 시도하거나 강사에게 알려 주세요';
+export const NO_STOCK_VOLUME = '작업이 보관된 데이터센터에 지금 쓸 수 있는 자리가 없어요. 잠시 후 다시 시도하거나 강사에게 알려 주세요';
 export const RUNPOD_QUOTA = 'RunPod 계정의 한도나 잔액이 부족해요. 강사에게 알려 주세요';
-export const POD_STOPPING = '실습 환경을 끄는 중이에요. 잠시 뒤 다시 열어 주세요';
+export const POD_STOPPING = '실습 환경을 끄는 중이에요. 잠시 후 다시 열어 주세요';
 export const POD_CANCELLED = '실습 환경을 여는 중에 정지했어요';
-export const POD_PENDING = '실습 환경 상태를 RunPod 에서 확인하는 중이에요. 잠시 뒤 다시 열어 주세요';
+export const POD_PENDING = '실습 환경 상태를 RunPod에서 확인하는 중이에요. 잠시 후 다시 열어 주세요';
 export const NO_POD = '켜진 실습 환경이 없어요';
 /** 학습 화면 — 준비 감시가 다시 연 것도 준비되지 않아 껐다 */
-export const POD_NOT_READY = '실습 환경이 준비되지 않았어요 — 다시 열어 주세요';
+export const POD_NOT_READY = '실습 환경이 준비되지 않았어요. 다시 열어 주세요';
 export const BAD_ORIGIN = 'Invalid origin';
 
 /** 정리기가 creating 행을 RunPod 목록으로 확인하기 전 기다리는 시간(배포 요청 20초 + 여유) */
@@ -86,7 +86,7 @@ const podName = (rowId: string) => podNamePrefix() + rowId;
 export const rowIdFromName = (name: string): string | null => (name.startsWith(podNamePrefix()) ? name.slice(podNamePrefix().length) || null : null);
 /** 이 서버 네트워크 볼륨 이름 접두사 — 맞추기가 기록에 없는 볼륨을 찾는다 */
 export const volumeNamePrefix = () => `axlp-${runpodServerId()}-vol-`;
-/** 교육생 볼륨 이름(과정·교육생에서 정해진다 — 맞추기가 이름으로 주인을 짐작한다) */
+/** 수강생 볼륨 이름(과정·수강생에서 정해진다 — 맞추기가 이름으로 주인을 짐작한다) */
 export const volumeName = (courseId: string, userId: string) =>
   volumeNamePrefix() + createHash('sha256').update(`${courseId}\n${userId}`).digest('hex').slice(0, 12);
 
@@ -222,7 +222,7 @@ export function emitPod(rowId: string): void {
 }
 
 /** 강사 알림(강의실 화면 runpod:alert) — kind: budget(예산 초과) · orphan(DB 에 없는 파드를 지움) · stop_failed(삭제가 안 됨, 다시 시도 중) · schedule(예약 시작·종료) ·
- *  not_ready(준비 감시) · key_problem(켜진 파드가 있는데 키를 쓸 수 없음) · volume_orphan(과정에서 빠진 교육생·기록에 없는 볼륨) */
+ *  not_ready(준비 감시) · key_problem(켜진 파드가 있는데 키를 쓸 수 없음) · volume_orphan(과정에서 빠진 수강생·기록에 없는 볼륨) */
 export function alertStaff(courseId: string, alert: { kind: 'budget' | 'orphan' | 'stop_failed' | 'schedule' | 'not_ready' | 'key_problem' | 'volume_orphan'; [k: string]: unknown }): void {
   emitToRoom(seatsRoom(courseId), 'runpod:alert', { courseId, ...alert });
 }
@@ -270,7 +270,7 @@ export function openOrigin(req: Request): string | null {
 
 // ── env ──────────────────────────────────────────────────────────────────────
 
-/** 파드 env(권한 확인 없음). 과정 환경 변수(예약 이름은 courseEnvValues 가 뺀다) → 학습자 키 → WS_* → 출처 — 시스템 값이 늘 이긴다 */
+/** 파드 env(권한 확인 없음). 과정 환경 변수(예약 이름은 courseEnvValues 가 뺀다) → 수강생 키 → WS_* → 출처 — 시스템 값이 늘 이긴다 */
 export function podEnv(courseId: string, userId: string, origin: string, delivery: DeliveryEnv): Record<string, string> {
   const env: Record<string, string> = {};
   Object.assign(env, courseEnvValues(courseId));
@@ -323,7 +323,7 @@ function noStockError(tried: DeployAttempt[], volumeDc: string | null, gpu: bool
   if (!gpu) return new NoStockError(volumeDc ? NO_STOCK_VOLUME : NO_STOCK, tried);
   const where = volumeDc ? `작업이 보관된 데이터센터(${volumeDc})에` : 'RunPod 에';
   const list = tried.map((t) => `${t.gpuTypeId!.replace(/^NVIDIA (GeForce )?/, '')} · ${CLOUD_LABEL[t.cloudType]}`).join(', ');
-  return new NoStockError(`${where} 지금 쓸 수 있는 GPU 가 없어요 (시도한 것: ${list}). 잠시 뒤 다시 시도하거나 강사에게 알려 주세요`, tried);
+  return new NoStockError(`${where} 지금 쓸 수 있는 GPU가 없어요 (시도한 것: ${list}). 잠시 후 다시 시도하거나 강사에게 알려 주세요`, tried);
 }
 
 /** RunPod 배포 오류 → 화면 문구 */
@@ -335,7 +335,7 @@ function deployError(e: unknown, volume: boolean): CourseError {
   return runpodCourseError(e);
 }
 
-/** 볼륨 확보 — 교육생마다 하나(있으면 그것, 데이터센터는 그 볼륨의 것). 처음이면 과정 설정 데이터센터에 만든다 */
+/** 볼륨 확보 — 수강생마다 하나(있으면 그것, 데이터센터는 그 볼륨의 것). 처음이면 과정 설정 데이터센터에 만든다 */
 async function ensureVolume(api: RunpodApi, courseId: string, userId: string, s: RunpodSettings, ctx: OpenCtx): Promise<{ volumeId: string; dataCenterId: string }> {
   const have = db().select().from(runpodVolumes).where(and(eq(runpodVolumes.courseId, courseId), eq(runpodVolumes.userId, userId))).get();
   if (have) return { volumeId: have.volumeId, dataCenterId: have.dataCenterId };
@@ -356,13 +356,13 @@ async function ensureVolume(api: RunpodApi, courseId: string, userId: string, s:
   log.info('runpod volume created', { courseId, userId, dataCenterId: v.dataCenterId });
   recordAudit({
     actor: ctx.actor, ip: ctx.ip, courseId, action: 'runpod.volume_create', targetType: 'user', targetId: userId,
-    summary: `교육생 네트워크 볼륨을 만들었어요 (${v.dataCenterId}, ${v.sizeGb}GB)`, meta: { dataCenterId: v.dataCenterId, sizeGb: v.sizeGb },
+    summary: `수강생 네트워크 볼륨을 만들었어요 (${v.dataCenterId}, ${v.sizeGb}GB)`, meta: { dataCenterId: v.dataCenterId, sizeGb: v.sizeGb },
   });
   return { volumeId: v.id, dataCenterId: v.dataCenterId };
 }
 
 /**
- * 내 파드 열기(이미 켜져 있으면 그것). origin = 교육생이 연 AXLP 출처(openOrigin — 형식 검사는 여기서).
+ * 내 파드 열기(이미 켜져 있으면 그것). origin = 수강생이 연 AXLP 출처(openOrigin — 형식 검사는 여기서).
  * 오류: 409(과정·시작 전·예산·동시 수·재고·한도·키), 400(출처·S3 비밀 키), 502(RunPod 연결).
  */
 export async function openPod(viewer: Viewer, courseId: string, origin: unknown, opts: Opts = {}): Promise<MyPod> {
@@ -375,7 +375,7 @@ export interface OpenCtx {
   userId: string;
   /** 감사의 사람(본인 · 모두 시작한 강사 · 예약 = system) */
   actor: Viewer | 'system';
-  /** 시작 전이면 막기(교육생 본인 열기) */
+  /** 시작 전이면 막기(수강생 본인 열기) */
   gate: boolean;
   origin: unknown;
   ip?: string;
@@ -512,7 +512,7 @@ async function openPodOnce(courseId: string, ctx: OpenCtx): Promise<MyPod> {
   state.deploying.delete(rowId);
   recordAudit({
     actor, ip: ctx.ip, courseId, action: 'runpod.pod_open', targetType: 'user', targetId: userId,
-    summary: ctx.attempt ? '준비되지 않는 실습 환경 대신 다른 자리에서 다시 열었어요' : actor !== 'system' && actor.userId === userId ? '실습 환경을 열었어요' : '교육생 실습 환경을 미리 열었어요',
+    summary: ctx.attempt ? '준비되지 않는 실습 환경 대신 다른 자리에서 다시 열었어요' : actor !== 'system' && actor.userId === userId ? '실습 환경을 열었어요' : '수강생 실습 환경을 미리 열었어요',
     meta: { image: s.image, gpuType: deployed.gpuType, cloudType: deployed.cloudType, tried: tried.length, costPerHr: deployed.costPerHr, persistence: s.persistence, attempt: ctx.attempt ?? 0 },
   });
   log.info('runpod pod opened', { courseId, rowId, gpuType: deployed.gpuType, cloudType: deployed.cloudType, tried: tried.length, costPerHr: deployed.costPerHr });
@@ -530,14 +530,14 @@ async function openPodOnce(courseId: string, ctx: OpenCtx): Promise<MyPod> {
 
 const STOP_LABEL: Record<StopReason, string> = {
   user: '실습 환경을 껐어요',
-  staff: '교육생 실습 환경을 껐어요',
+  staff: '수강생 실습 환경을 껐어요',
   removed: '과정에서 빠져 실습 환경을 껐어요',
   stop_all: '모두 정지로 실습 환경을 껐어요',
   idle: '오래 쓰지 않아 실습 환경을 껐어요',
   max_hours: '최대 사용 시간이 지나 실습 환경을 껐어요',
   exited: '멈춘 실습 환경을 지웠어요',
   orphan: '기록에 없는 실습 환경을 지웠어요',
-  gone: 'RunPod 에서 사라진 실습 환경의 기록을 닫았어요',
+  gone: 'RunPod에서 사라진 실습 환경의 기록을 닫았어요',
   not_ready: '준비되지 않는 실습 환경을 껐어요',
 };
 
@@ -624,7 +624,7 @@ async function terminateRow(cur: PodRow, reason: StopReason): Promise<boolean> {
 export const memberRole = (courseId: string, userId: string): CourseRole | undefined =>
   db().select({ role: courseMembers.role }).from(courseMembers).where(and(eq(courseMembers.courseId, courseId), eq(courseMembers.userId, userId))).get()?.role;
 
-/** 내 파드(또는 staff 가 교육생 파드) 끄기. userId 를 주면 그 사람 — 강사는 누구든, 보조강사는 교육생 것만 */
+/** 내 파드(또는 staff 가 수강생 파드) 끄기. userId 를 주면 그 사람 — 강사는 누구든, 보조강사는 수강생 것만 */
 export async function stopPod(viewer: Viewer, courseId: string, userId?: unknown, opts: Opts = {}): Promise<{ status: 'stopped' | 'stopping' }> {
   const target = userId === undefined || userId === null || userId === '' ? viewer.userId : userId;
   if (typeof target !== 'string') throw new CourseError(400, 'Invalid user');
@@ -666,8 +666,8 @@ export function resetStaffPodOpensForTests(): void {
 }
 
 /**
- * staff(강사·보조강사)가 교육생 파드 주소를 받는다 — 켜진(running) 파드만. 보조강사는 교육생 파드만, 자기 것은 /me 로.
- * 감사 lab.staff_open(targetId = 교육생 — 교육생이 "내 실습 칸을 연 기록"으로 본다), 같은 (연 사람·파드)는 10분에 한 번.
+ * staff(강사·보조강사)가 수강생 파드 주소를 받는다 — 켜진(running) 파드만. 보조강사는 수강생 파드만, 자기 것은 /me 로.
+ * 감사 lab.staff_open(targetId = 수강생 — 수강생이 "내 실습 칸을 연 기록"으로 본다), 같은 (연 사람·파드)는 10분에 한 번.
  */
 export function staffPodAccess(by: AuditBy, courseId: string, targetUserId: unknown, now = Date.now()): MyPod {
   const viewer = by.actor;

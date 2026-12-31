@@ -20,7 +20,7 @@ course 프레임(.env·실습 자료 — course_apply.CourseSync):
   새 프레임·착석이 오면 그것부터. 다시 해도 같은 결과일 실패(묶음 검사·해시 불일치·404)는 새 프레임을 기다린다.
 - IDE 시작 전 한 번: 그 사람의 첫 적용이 끝나기를 course_wait 초까지 기다리고(자료가 크거나 느려도 IDE 는 연다),
   IDE 환경 변수 = 그 사람 프레임의 env(None 이면 그 사람 폴더의 관리 .env). 새 어댑터라 앞사람 변수는 없다.
-- 교육생이 만든 .env 가 있으면 관리 값은 .env.axlp 에(course_apply) — 자리 카드에 한 줄(course_report env.file).
+- 수강생이 만든 .env 가 있으면 관리 값은 .env.axlp 에(course_apply) — 자리 카드에 한 줄(course_report env.file).
 - 착석이 끝나면(사람 바뀜·아무도 없음·close) 앞사람의 관리 .env·.env.axlp 를 지우고 과정 커널 spec 의 env 를 뺀다(_scrub).
   WriteGate 는 지금 앉은 사람 폴더에만 열려 있어, 취소된 앞사람 적용의 늦은 쓰기 스레드가 지운 비밀 파일을 되살리지 못한다.
 - 이후 갱신: .env·자료는 바로 반영. 떠 있는 IDE 의 환경은 바꿀 수 없어(다시 띄우면 커널을 잃는다) 그대로 두고 로그로 알린다 —
@@ -113,7 +113,7 @@ class SeatIde:
         self._gate = WriteGate()  # 비밀 파일(.env·커널 spec)은 지금 앉은 사람 폴더에만 쓴다
         if isinstance(course, CourseSync):
             course.gate = self._gate
-        self._env_fallback = False  # 지금 앉은 사람 폴더에 교육생 .env 가 있어 .env.axlp 에 썼다(자리 카드 한 줄)
+        self._env_fallback = False  # 지금 앉은 사람 폴더에 수강생 .env 가 있어 .env.axlp 에 썼다(자리 카드 한 줄)
         # course_report 가 바뀔 만한 일(설치 시작·끝, 자료·.env 반영)이 생기면 부른다 — TunnelClient 가 stats 를 바로 보낸다
         self.report_listener: Optional[Callable[[], None]] = None
         self._scrub_tasks: set[asyncio.Future] = set()  # 끝난 착석의 비밀 파일 정리
@@ -257,7 +257,7 @@ class SeatIde:
                 log.warning("작업 폴더를 쓸 수 없어 과정 설정을 반영하지 못했어요(%s)", e)
             except MaterialsError as e:
                 transient = e.transient
-                log.warning("실습 자료·.env 를 반영하지 못했어요(%s)%s — IDE 는 그대로 써요", e, " — 잠시 뒤 다시 해 봐요" if transient else "")
+                log.warning("실습 자료·.env를 반영하지 못했어요(%s)%s — IDE는 그대로 써요", e, " — 잠시 뒤 다시 해 봐요" if transient else "")
             except Exception:
                 transient = True
                 log.warning("과정 설정을 반영하지 못했어요 — 잠시 뒤 다시 해 봐요", exc_info=True)
@@ -274,9 +274,9 @@ class SeatIde:
             r = self.running
             if ok and r is not None and workdir is not None and r.workdir == workdir and frame_env(frame, workdir) != r.env:
                 if self.ide_name == "jupyter":
-                    log.info("환경 변수가 바뀌었어요 — .env 와 과정 커널에는 반영했어요(새로 띄우거나 다시 시작한 커널부터), 터미널에는 다음에 IDE 를 열 때 들어가요")
+                    log.info("환경 변수가 바뀌었어요 — .env와 과정 커널에는 반영했어요(새로 띄우거나 다시 시작한 커널부터), 터미널에는 다음에 IDE를 열 때 들어가요")
                 else:
-                    log.info("환경 변수가 바뀌었어요 — .env 에는 반영했고, 열린 IDE 에는 다음에 IDE 를 열 때 들어가요")
+                    log.info("환경 변수가 바뀌었어요 — .env에는 반영했고, 열린 IDE에는 다음에 IDE를 열 때 들어가요")
 
     # ── 실습 패키지(과정 venv) ──
 
@@ -299,7 +299,7 @@ class SeatIde:
         except asyncio.CancelledError:
             raise
         except Exception:
-            log.warning("과정 실습 환경을 준비하지 못했어요 — IDE 는 기본 Python 으로 써요", exc_info=True)
+            log.warning("과정 실습 환경을 준비하지 못했어요 — IDE는 기본 Python으로 써요", exc_info=True)
             return
         if seat_key(self.seat) == key:
             self._link_warning = warning
@@ -432,7 +432,7 @@ class SeatIde:
 
     @staticmethod
     def _env_diverted(workdir: Path) -> bool:
-        """(스레드) 교육생 .env 가 있어 관리 값이 .env.axlp 에 있다"""
+        """(스레드) 수강생 .env 가 있어 관리 값이 .env.axlp 에 있다"""
         return learner_env(workdir) and (workdir / ENV_FALLBACK).is_file()
 
     def _spawn_scrub(self, old: dict[str, str]) -> None:
@@ -588,7 +588,7 @@ class SeatIde:
             self.running = Running(want, adapter, task.result(), workdir, dict(getattr(adapter, "course_env", {}) or {}))
             self.error = None
             self._failures = 0
-            log.info("IDE(%s)를 %s 에서 띄웠어요", getattr(adapter, "name", "ide"), workdir)
+            log.info("IDE(%s)를 %s에서 띄웠어요", getattr(adapter, "name", "ide"), workdir)
             return
         self.error = str(e)
         if isinstance(e, IdeUnavailable):
@@ -596,7 +596,7 @@ class SeatIde:
             log.error("%s", e)
         else:
             self._failures += 1
-            log.warning("IDE 를 띄우지 못했어요(%s) — 잠시 뒤 다시 시도해요", e)
+            log.warning("IDE를 띄우지 못했어요(%s) — 잠시 뒤 다시 시도해요", e)
 
     async def _start_adapter(self, adapter: IdeAdapter, seat: dict, workdir: Path, want: Want) -> IdeTarget:
         if self.course is not None:
@@ -605,7 +605,7 @@ class SeatIde:
             try:
                 await asyncio.wait_for(ready.wait(), self.course_wait)
             except asyncio.TimeoutError:
-                log.info("과정 설정(.env·실습 자료)을 아직 다 받지 못했어요 — IDE 를 먼저 열어요")
+                log.info("과정 설정(.env·실습 자료)을 아직 다 받지 못했어요 — IDE를 먼저 열어요")
             frame = self._frame[1] if self._frame is not None and self._frame[0] == key else None
             # 이 사람 프레임의 env 만(없으면 빈 값) — 어댑터는 착석마다 새로 만든다(앞사람 값이 남아 있지 않다)
             adapter.course_env = frame_env(frame, workdir) if frame is not None else {}

@@ -10,11 +10,11 @@ import type { Viewer } from '../viewer';
 import { RunpodError, runpodApi } from './api';
 
 export const NO_RUNPOD_KEY = 'RunPod 관리 키를 먼저 저장해 주세요';
-export const BAD_RUNPOD_KEY = 'RunPod 가 이 키를 받아 주지 않았어요. API 키가 맞는지 확인해 주세요';
+export const BAD_RUNPOD_KEY = 'RunPod가 이 키를 받아 주지 않았어요. API 키가 맞는지 확인해 주세요';
 export const UNREADABLE_RUNPOD_KEY = '저장된 RunPod 관리 키를 읽을 수 없어요. 다시 저장해 주세요';
-export const RUNPOD_UNREACHABLE = 'RunPod 에 연결하지 못했어요. 잠시 후 다시 시도해 주세요';
-export const RUNPOD_FAILED = 'RunPod 가 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요';
-export const RUNPOD_CONFLICT = 'RunPod 가 아직 받아 주지 않아요. 방금 만든 볼륨은 5분이 지나야 지울 수 있어요 — 잠시 뒤 다시 시도해 주세요';
+export const RUNPOD_UNREACHABLE = 'RunPod에 연결하지 못했어요. 잠시 후 다시 시도해 주세요';
+export const RUNPOD_FAILED = 'RunPod가 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요';
+export const RUNPOD_CONFLICT = 'RunPod가 아직 받아 주지 않아요. 방금 만든 볼륨은 5분이 지나야 지울 수 있어요. 잠시 후 다시 시도해 주세요';
 export const PODS_STILL_RUNNING = '켜진 실습 환경이 있어서 키를 지울 수 없어요. 강의실 화면에서 "모두 정지"로 실습 환경을 모두 끈 뒤 다시 지워 주세요';
 export const OTHER_ACCOUNT_WHILE_RUNNING =
   '켜진 실습 환경이 있는 동안에는 다른 RunPod 계정의 키로 바꿀 수 없어요. 지금 파드는 원래 계정에 있어서 새 키로는 끌 수 없어요. 강의실 화면에서 "모두 정지"로 모두 끈 뒤 바꿔 주세요';

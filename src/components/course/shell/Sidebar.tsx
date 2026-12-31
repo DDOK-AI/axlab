@@ -49,7 +49,7 @@ export default function Sidebar() {
   const me = useCourse((s) => s.me);
   const meName = me.name;
   const meInit = me.init;
-  const roleLabel = isStaff ? '강사' : '학습자';
+  const roleLabel = isStaff ? '강사' : '수강생';
   // 원본 coursesHref: CoursesStaff.dc.html / Courses.dc.html → /courses
   const coursesHref = '/courses';
   const coursesLabel = '내 과정 목록';
@@ -102,7 +102,7 @@ export default function Sidebar() {
         {isStaff && (
           <>
             <div style={{ height: 1, background: '#F1F2F5', margin: '6px 4px' }}></div>
-            {/* 자리(원본에 없음 — docs/design-notes.md): 교육생 PC 강의실 화면 */}
+            {/* 자리(원본에 없음 — docs/design-notes.md): 수강생 PC 강의실 화면 */}
             <button type="button" className={nav.seats.cls} onClick={nav.seats.go} aria-current={nav.seats.current} aria-label="강의실" title="강의실">
               <span className="nav-ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></span>
               {navOpen && <span>강의실</span>}

@@ -27,7 +27,7 @@ export interface InkLayerProps {
   width?: number;
   /** 그리는 층: 공유 판서 또는 내 개인 필기 */
   layer: InkLayerId;
-  /** 강사 판서 보기(학습자 토글) */
+  /** 강사 판서 보기(수강생 토글) */
   showShared?: boolean;
   /** 다시보기 중(로딩·준비) — 지금 공유 판서·진행 중 획은 숨기고, 준비되면 재생 판서를 그 자리에 그린다 */
   replay?: ReplaySession | null;

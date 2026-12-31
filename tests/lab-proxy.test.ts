@@ -219,7 +219,7 @@ describe('티켓 발급(LMS 출처)', () => {
     expect((await ticketFor(labId, 't1', lms)).status).toBe(200);
   });
 
-  test('감사: 강사·보조강사가 교육생 자리 티켓을 받으면 lab.staff_open 한 건(같은 사람·자리 10분에 한 번), 본인은 안 남고, 교육생은 내 기록으로 본다', async () => {
+  test('감사: 강사·보조강사가 수강생 자리 티켓을 받으면 lab.staff_open 한 건(같은 사람·자리 10분에 한 번), 본인은 안 남고, 수강생은 내 기록으로 본다', async () => {
     const SA = await import('@/server/seat-access');
     const labOpensRoute = await import('@/app/api/me/lab-opens/route');
     SA.resetStaffLabOpens();
@@ -250,7 +250,7 @@ describe('티켓 발급(LMS 출처)', () => {
     expect(SA.recordStaffLabOpen({ actor: viewer }, labId, t0 + SA.STAFF_OPEN_DEDUPE_MS - 1000)).toBe(false);
     expect(SA.recordStaffLabOpen({ actor: viewer }, labId, t0 + SA.STAFF_OPEN_DEDUPE_MS + 1000)).toBe(true);
     expect(opens()).toHaveLength(3);
-    // 교육생: 내 자리에 대한 것만, 누가·언제(IP·meta 없음). 다른 교육생은 빈 목록
+    // 수강생: 내 자리에 대한 것만, 누가·언제(IP·meta 없음). 다른 수강생은 빈 목록
     const mine = async (userId: string, courseId = c1) => {
       current = { userId, name: userId, kind: 'account' };
       const res = await labOpensRoute.GET(new Request(`http://${lms}/api/me/lab-opens?courseId=${courseId}`));
@@ -371,7 +371,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect((await enter(port, url2)).res.status).toBe(403);
   });
 
-  test('두 자리는 다른 포트(출처) · A 의 쿠키·티켓은 B 에서 403 · 경로가 그 자리 것이 아니면 404', async () => {
+  test('두 자리는 다른 포트(출처) · A의 쿠키·티켓은 B에서 403 · 경로가 그 자리 것이 아니면 404', async () => {
     const ctx = await start(lanMode());
     const a = await seatClient(ctx, 's1');
     const b = await seatClient(ctx, 's2');
@@ -395,7 +395,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect(cfgs.at(-1)).toMatchObject({ labOrigin: `http://127.0.0.1:${ea.port}` });
   });
 
-  test('보조강사가 과정에서 빠지면 그 쿠키는 바로 403(자리는 그대로) · 착석이 끝나면 포트가 닫히고 cfg 에 출처 없음', async () => {
+  test('보조강사가 과정에서 빠지면 그 쿠키는 바로 403(자리는 그대로) · 착석이 끝나면 포트가 닫히고 cfg에 출처 없음', async () => {
     const ctx = await start(lanMode());
     const { labId, client } = await seatClient(ctx, 's1');
     const s = await lanEnter(ctx, labId, 's1');
@@ -428,7 +428,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect((await get(ctx.port, `/lab/${labId}/`, { ...host, cookie: tc })).status).toBe(403);
   });
 
-  test('페어링 안 된 익명 자리는 붙어 있어도 포트가 없다 · 앉으면 열리고 cfg 로 알림 · 착석 끝나면 닫힘', async () => {
+  test('페어링 안 된 익명 자리는 붙어 있어도 포트가 없다 · 앉으면 열리고 cfg로 알림 · 착석 끝나면 닫힘', async () => {
     const ctx = await start(lanMode());
     const r = D.registerDevice({ name: '자리', hostname: 'PC', os: 'linux', ide: 'jupyter' }, { ip: 'local' });
     const ws = new WebSocket(`ws://127.0.0.1:${ctx.port}${TUNNEL_PATH}`, { headers: { authorization: `Bearer ${r.token}` }, perMessageDeflate: false });
@@ -445,7 +445,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect(ctx.labs.portOf(r.labId)).toBeNull();
   });
 
-  test('client 로 가는 요청에 LMS 쿠키·실습 쿠키·Authorization 이 없다(IDE 쿠키는 간다)', async () => {
+  test('client로 가는 요청에 LMS 쿠키·실습 쿠키·Authorization이 없다(IDE 쿠키는 간다)', async () => {
     const ctx = await start(lanMode());
     const { labId, client } = await seatClient(ctx, 's1');
     const { port, cookie } = await lanEnter(ctx, labId, 's1');
@@ -460,7 +460,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect(JSON.stringify(h)).not.toContain(cookie.split('=')[1]);
   });
 
-  test('응답 머리글: X-Frame-Options 제거, IDE CSP 의 frame-ancestors 를 LMS 출처로, nosniff · no-referrer, LMS 쿠키 이름 Set-Cookie 는 버림', async () => {
+  test('응답 머리글: X-Frame-Options 제거, IDE CSP의 frame-ancestors를 LMS 출처로, nosniff · no-referrer, LMS 쿠키 이름 Set-Cookie는 버림', async () => {
     process.env.AXLP_PUBLIC_URL = 'http://10.0.0.5:3000';
     const ctx = await start(lanMode());
     const { labId, client } = await seatClient(ctx, 's1');
@@ -526,7 +526,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect(f.headers.cookie).toBeUndefined();
   });
 
-  test('열린 WS: 착석이 끝나면 1008 로 닫히고 client 에도 ws-close · 보조강사가 빠지면 그 사람 WS 만 닫힌다', async () => {
+  test('열린 WS: 착석이 끝나면 1008로 닫히고 client에도 ws-close · 보조강사가 빠지면 그 사람 WS만 닫힌다', async () => {
     const ctx = await start(lanMode());
     const { labId, client } = await seatClient(ctx, 's1');
     const s = await lanEnter(ctx, labId, 's1');
@@ -544,7 +544,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect(client.controls.filter((f) => f.t === 'ws-close').map((f) => (f as { code: number }).code)).toEqual([1008, 1008]);
   });
 
-  test('훅을 거치지 않은 권한 변화(역할 행 직접 삭제)도 주기 재확인으로 WS 를 닫는다', async () => {
+  test('훅을 거치지 않은 권한 변화(역할 행 직접 삭제)도 주기 재확인으로 WS를 닫는다', async () => {
     const ctx = await start(lanMode(), { recheckIntervalMs: 20 });
     const { labId } = await seatClient(ctx, 's1');
     const a = await lanEnter(ctx, labId, 'a1');
@@ -569,7 +569,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect((await ticketFor(labId, 's1', `127.0.0.1:${ctx.port}`)).status).toBe(503);
   });
 
-  test('실습 출처가 바뀌면 알린다(onOriginChange) — 포트가 열려 받을 수 있게 된 뒤·닫힌 뒤', async () => {
+  test('실습 출처가 바뀌면 알린다(onOriginChange). 포트가 열려 받을 수 있게 된 뒤·닫힌 뒤', async () => {
     const ctx = await start(lanMode());
     const seen: Array<[string, string | null]> = [];
     ctx.labs.onOriginChange((id) => seen.push([id, ctx.labs.labOrigin(id)]));
@@ -582,7 +582,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect(seen.at(-1)).toEqual([labId, null]);
   });
 
-  test('고른 포트를 다른 프로그램이 쓰고 있으면 다음 포트로 옮기고 cfg 를 다시 보낸다', async () => {
+  test('고른 포트를 다른 프로그램이 쓰고 있으면 다음 포트로 옮기고 cfg를 다시 보낸다', async () => {
     const mode = lanMode() as Extract<LabMode, { kind: 'lan' }>;
     const ctx = await start(mode);
     const r = D.registerDevice({ name: '자리', hostname: 'PC', os: 'linux', ide: 'jupyter' }, { ip: 'local' });
@@ -627,7 +627,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect(labs.portOf(labId)).toBe(port);
   });
 
-  test('강사가 보면 교육생에게 lab:observed {labId, by} — 보는 사람마다 30초에 한 번, 본인은 알리지 않음', async () => {
+  test('강사가 보면 수강생에게 lab:observed {labId, by} — 보는 사람마다 30초에 한 번, 본인은 알리지 않음', async () => {
     let now = Date.now();
     const ctx = await start(lanMode(), { now: () => now });
     const { labId } = await seatClient(ctx, 's1');
@@ -643,7 +643,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
     expect(emitted).toHaveLength(2);
   });
 
-  test('다 보면 lab:observed-end {labId, by} — 열린 WS 가 있는 동안은 유지, 닫고 30초 지나면 한 번, 다시 열면 바로 lab:observed', async () => {
+  test('다 보면 lab:observed-end {labId, by} — 열린 WS가 있는 동안은 유지, 닫고 30초 지나면 한 번, 다시 열면 바로 lab:observed', async () => {
     let now = Date.now();
     const ctx = await start(lanMode(), { now: () => now });
     const { labId } = await seatClient(ctx, 's1');
@@ -680,7 +680,7 @@ describe('실습 출처 — LAN(자리마다 포트)', () => {
 // ── 실습 출처(공개: 하위 도메인) ──
 
 describe('실습 출처 — 공개(자리마다 하위 도메인)', () => {
-  test('Host 로 가른다: 자리마다 다른 Host, 틀린 Host 는 404, 실습 도메인 밖 Host 는 LMS 로', async () => {
+  test('Host로 가른다: 자리마다 다른 Host, 틀린 Host는 404, 실습 도메인 밖 Host는 LMS 로', async () => {
     process.env.AXLP_PUBLIC_URL = 'https://lms.test';
     const ctx = await start(PUBLIC);
     const a = await seatClient(ctx, 's1');
@@ -762,7 +762,7 @@ describe('남용 막기', () => {
 });
 
 describe('기타', () => {
-  test('labResponseHeaders: 여러 CSP 줄의 frame-ancestors 를 모두 빼고 우리 것 하나', () => {
+  test('labResponseHeaders: 여러 CSP 줄의 frame-ancestors를 모두 빼고 우리 것 하나', () => {
     const h = labResponseHeaders({ 'content-security-policy': ["frame-ancestors 'none'", "script-src 'self'; frame-ancestors *"], 'x-frame-options': 'SAMEORIGIN', etag: 'x' }, 'https://lms.test');
     expect(h).toEqual({ etag: 'x', 'content-security-policy': ["script-src 'self'", 'frame-ancestors https://lms.test'], 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
   });
@@ -772,9 +772,9 @@ describe('기타', () => {
     expect(r.headers.get('cache-control')).toBe('public, max-age=60');
     const body = (await r.json()) as Record<string, unknown>;
     expect(body).toEqual({ version: expect.stringMatching(/^\d+\.\d+\.\d+/), protocol: PROTOCOL_VERSION, minClient: expect.any(String) });
-    // 규약 2(course 프레임)부터 minClient = 서버 버전(릴리즈 때 함께 1.0.0) — 낮은 빌드는 규약 오류 대신 버전 안내를 받는다
+    // 규약이 그대로인 동안 1.0.0 client 도 붙는다 — 그보다 낮은 빌드는 규약 오류 대신 버전 안내를 받는다
     expect(PROTOCOL_VERSION).toBe(3);
-    expect(body.minClient).toBe(body.version);
+    expect(body.minClient).toBe('1.0.0');
   });
 });
 
@@ -834,7 +834,7 @@ describe('LAN 포트 장부 — 출처를 자리끼리 다시 쓰지 않는다(�
 });
 
 describe('끝 / 없는 실습 주소', () => {
-  test('다른 프로그램이 쓰는 포트를 골랐으면 옆 포트로 옮기고, ready 는 옮긴 포트를 준다', async () => {
+  test('다른 프로그램이 쓰는 포트를 골랐으면 옆 포트로 옮기고, ready는 옮긴 포트를 준다', async () => {
     // 잇닿은 두 포트를 잡아 하나만 놓는다 — 어느 쪽을 먼저 고르든 남은 하나로 가야 한다
     const hold = (port: number) => new Promise<Server | null>((res) => {
       const s = createServer();
@@ -878,7 +878,7 @@ describe('끝 / 없는 실습 주소', () => {
     expect((await get(port, `/lab/other-lab-id`)).status).toBe(404);
   });
 
-  test('client 응답의 Clear-Site-Data·Service-Worker-Allowed 는 브라우저에 가지 않는다', async () => {
+  test('client 응답의 Clear-Site-Data·Service-Worker-Allowed는 브라우저에 가지 않는다', async () => {
     const ctx = await start(lanMode());
     const { labId, client } = await seatClient(ctx, 's1');
     client.respond = () => ({ status: 200, headers: { 'content-type': 'text/plain', 'clear-site-data': '"cookies"', 'service-worker-allowed': '/' }, body: 'ide' });

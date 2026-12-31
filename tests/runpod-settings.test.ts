@@ -99,7 +99,7 @@ beforeEach(() => {
 });
 
 describe('설정 기본값·검증', () => {
-  test('저장 전에는 기본값(CPU Jupyter, 디스크 20, 유휴 30분, 예산 $50, 동시 50, 8시간, 직접 열기 꺼짐, 교육생 PC)', () => {
+  test('저장 전에는 기본값(CPU Jupyter, 디스크 20, 유휴 30분, 예산 $50, 동시 50, 8시간, 직접 열기 꺼짐, 수강생 PC)', () => {
     expect(S.getRunpodSettings(T1, 'c1')).toEqual({
       labBackend: 'client', image: CPU, gpuTypes: [], cloudType: 'SECURE', communityFallback: false, diskGb: 20, persistence: 'none', s3: null, volume: null,
       idleMinutes: 30, budgetUsd: 50, maxPods: 50, maxHours: 8, selfStart: false, started: false, schedule: [], saved: false,
@@ -117,7 +117,7 @@ describe('설정 기본값·검증', () => {
     expect((await S.saveRunpodSettings(T1, 'c1', { image: CPU })).diskGb).toBe(20);
   });
 
-  test('GPU 목록 순서 = 재고 시도 우선순위(그대로 저장), 커뮤니티도 시도는 GPU 만·boolean', async () => {
+  test('GPU 목록 순서 = 재고 시도 우선순위(그대로 저장), 커뮤니티도 시도는 GPU만·boolean', async () => {
     await RK.saveRunpodKey(T1, 'c1', KEY);
     const s = await S.saveRunpodSettings(T1, 'c1', { image: GPU, gpuTypes: ['NVIDIA GeForce RTX 4090', 'NVIDIA A40'], communityFallback: true });
     expect(s).toMatchObject({ gpuTypes: ['NVIDIA GeForce RTX 4090', 'NVIDIA A40'], communityFallback: true });
@@ -152,7 +152,7 @@ describe('설정 기본값·검증', () => {
     expect(await statusOf(() => S.listRunpodGpuTypes(S1, 'c1'))).toBe(403);
   });
 
-  test('첫 클라우드는 늘 SECURE(COMMUNITY 를 보내도) — 커뮤니티는 넘어가기로만, 볼륨 보존이면 넘어가기도 꺼짐으로 저장', async () => {
+  test('첫 클라우드는 늘 SECURE(COMMUNITY를 보내도) — 커뮤니티는 넘어가기로만, 볼륨 보존이면 넘어가기도 꺼짐으로 저장', async () => {
     expect((await S.saveRunpodSettings(T1, 'c1', { image: CPU, cloudType: 'COMMUNITY' })).cloudType).toBe('SECURE');
     await RK.saveRunpodKey(T1, 'c1', KEY);
     const g = await S.saveRunpodSettings(T1, 'c1', { image: GPU, gpuTypes: ['NVIDIA A40'], cloudType: 'COMMUNITY', communityFallback: true });
@@ -240,7 +240,7 @@ describe('보존 방식별 필수 칸', () => {
 });
 
 describe('권한·감사', () => {
-  test('강사만 저장·방식 바꾸기, 보조강사는 읽기, 학습자·다른 과정 강사 403', async () => {
+  test('강사만 저장·방식 바꾸기, 보조강사는 읽기, 수강생·다른 과정 강사 403', async () => {
     expect(S.getRunpodSettings(A1, 'c1').saved).toBe(false);
     expect(await statusOf(() => S.saveRunpodSettings(A1, 'c1', { idleMinutes: 10 }))).toBe(403);
     expect(await statusOf(() => S.setLabBackend(A1, 'c1', 'runpod'))).toBe(403);
@@ -252,7 +252,7 @@ describe('권한·감사', () => {
     expect(getDb().select().from(schema.courseRunpod).all()).toHaveLength(0);
   });
 
-  test('보조강사에게는 S3 접근 키 id 도 끝 4자리만(강사는 전체)', async () => {
+  test('보조강사에게는 S3 접근 키 id도 끝 4자리만(강사는 전체)', async () => {
     await S.saveRunpodSettings(T1, 'c1', { persistence: 's3', s3: { endpoint: 'https://s3.example.com', bucket: 'axlp-ws', accessKeyId: 'AKIAEXAMPLE1234', secretAccessKey: S3_SECRET } });
     expect(S.getRunpodSettings(T1, 'c1').s3?.accessKeyId).toBe('AKIAEXAMPLE1234');
     const a = S.getRunpodSettings(A1, 'c1');
@@ -308,7 +308,7 @@ describe('권한·감사', () => {
 });
 
 describe('RunPod 관리 키', () => {
-  test('계정 조회로 확인한 뒤 암호문 저장, 응답·감사·로그·DB 에 평문 없음', async () => {
+  test('계정 조회로 확인한 뒤 암호문 저장, 응답·감사·로그·DB에 평문 없음', async () => {
     expect(await err(() => RK.saveRunpodKey(T1, 'c1', 'rpa_WRONGWRONGWRONGWRONGWRONG'))).toEqual({ status: 400, message: RK.BAD_RUNPOD_KEY });
     expect(getDb().select().from(schema.courseKeys).all()).toHaveLength(0);
     const st = await RK.saveRunpodKey(T1, 'c1', ` ${KEY} `);
@@ -369,7 +369,7 @@ describe('RunPod 관리 키', () => {
     expect(getDb().select().from(schema.courseKeys).get()!.accountId).toBe('user-2');
   });
 
-  test('켜진 파드가 있으면 키를 지우지 않는다(정리기가 끌 수 있게) — 문구에 "모두 정지" 안내', async () => {
+  test('켜진 파드가 있으면 키를 지우지 않는다(정리기가 끌 수 있게). 문구에 "모두 정지" 안내', async () => {
     await RK.saveRunpodKey(T1, 'c1', KEY);
     getDb().insert(schema.runpodPods).values({ courseId: 'c1', userId: 's1', podId: 'p1', name: 'axlp-x-1', status: 'RUNNING', image: CPU, startedAt: 1, lastActivityAt: 1 }).run();
     expect(await err(() => RK.removeRunpodKey(T1, 'c1'))).toEqual({ status: 409, message: RK.PODS_STILL_RUNNING });
@@ -379,7 +379,7 @@ describe('RunPod 관리 키', () => {
     expect(RK.getRunpodKeyState(T1, 'c1').hasKey).toBe(false);
   });
 
-  test('권한: 강사만 저장·확인·삭제, 보조강사 상태만, 학습자·다른 과정 403', async () => {
+  test('권한: 강사만 저장·확인·삭제, 보조강사 상태만, 수강생·다른 과정 403', async () => {
     for (const who of [A1, S1, T2]) {
       expect(await statusOf(() => RK.saveRunpodKey(who, 'c1', KEY))).toBe(403);
       expect(await statusOf(() => RK.testRunpodKey(who, 'c1', KEY))).toBe(403);
@@ -449,7 +449,7 @@ describe('화면 왕복(Task 5) — 설정 화면이 보내는 본문 그대로 
     expect(V2.RP_GPU_TYPES_REQUIRED).toBe(S.GPU_TYPES_REQUIRED);
   });
 
-  test('GPU 종류·데이터센터 목록: 강사·보조강사는 받고(NVIDIA 만 · 볼륨 되는 곳만) 교육생은 403', async () => {
+  test('GPU 종류·데이터센터 목록: 강사·보조강사는 받고(NVIDIA만 · 볼륨 되는 곳만) 수강생은 403', async () => {
     await RK.saveRunpodKey(T1, 'c1', KEY);
     current = { userId: 'a1', name: 'a1', kind: 'account' };
     const g = await (await gpuRoute.GET(req('GET'), ctx('c1'))).json();

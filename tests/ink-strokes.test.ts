@@ -14,7 +14,7 @@ describe('quantize', () => {
       expect(Math.abs(dequantize(quantize(v)) - v)).toBeLessThanOrEqual(1 / QUANT);
     }
   });
-  it('0 과 1 은 정확히 보존', () => {
+  it('0과 1은 정확히 보존', () => {
     expect(dequantize(quantize(0))).toBe(0);
     expect(dequantize(quantize(1))).toBe(1);
   });
@@ -35,7 +35,7 @@ describe('delta encoding', () => {
     const flat = encodeDelta([[0.1, 0.1], [0.1, 0.1], [0.1001, 0.1]]);
     expect(flat.slice(2)).toEqual([0, 0, 0, 0]);
   });
-  it('origin 으로 이어 보낸 묶음이 한 번에 보낸 것과 같다', () => {
+  it('origin으로 이어 보낸 묶음이 한 번에 보낸 것과 같다', () => {
     const first = pts.slice(0, 2), rest = pts.slice(2);
     const joined = [...decodeDelta(encodeDelta(first)), ...decodeDelta(encodeDelta(rest, lastQuantized(first)), lastQuantized(first))];
     expect(joined).toEqual(decodeDelta(encodeDelta(pts)));
@@ -95,7 +95,7 @@ describe('simplifyPts', () => {
     const two: Pt[] = [[0, 0], [1, 1]];
     expect(simplifyPts(two, 0.1)).toBe(two);
   });
-  it('simplifyStroke 는 path 만 줄인다', () => {
+  it('simplifyStroke는 path만 줄인다', () => {
     const path: Stroke = { tool: 'pen', kind: 'path', color: '#000', pts: line };
     const rect: Stroke = { tool: 'rect', kind: 'rect', color: '#000', pts: [[0, 0], [1, 1]] };
     expect(simplifyStroke(path).pts.length).toBe(2);
@@ -105,7 +105,7 @@ describe('simplifyPts', () => {
 
 describe('distSeg / hitStroke', () => {
   const pen = (pts: Pt[]): Stroke => ({ tool: 'pen', kind: 'path', color: '#000', pts });
-  it('distSeg: 끝점 밖은 끝점까지 거리, aspect 로 y 보정', () => {
+  it('distSeg: 끝점 밖은 끝점까지 거리, aspect로 y 보정', () => {
     expect(distSeg([0.5, 0], [0, 0], [0.25, 0], A)).toBeCloseTo(0.25, 10);
     expect(distSeg([0.1, 0.2], [0, 0], [1, 0], A)).toBeCloseTo(0.2 * A, 10);
   });
@@ -133,7 +133,7 @@ describe('distSeg / hitStroke', () => {
     expect(hitStroke(t, [b.x1 + 0.011, b.y0], A)).toBe(true);
     expect(hitStroke(t, [b.x1 + 0.013, b.y0], A)).toBe(false);
   });
-  it('textBox: 한글은 라틴보다 넓고 size·줄 수·aspect 에 비례', () => {
+  it('textBox: 한글은 라틴보다 넓고 size·줄 수·aspect에 비례', () => {
     const base = { pts: [[0, 0]] as Pt[] };
     const ko = textBox({ ...base, text: '가나' }, A), en = textBox({ ...base, text: 'ab' }, A);
     expect(ko.x1).toBeGreaterThan(en.x1);
@@ -143,7 +143,7 @@ describe('distSeg / hitStroke', () => {
     expect(two.y1).toBeCloseTo(ko.y1 * 2, 10);
     expect(textBox({ ...base, text: '가나' }, 0.5).y1).toBeGreaterThan(ko.y1); // 납작한 교안일수록 y 정규화 높이가 커진다
   });
-  it('hitIndex 는 위(뒤)에 있는 획을 먼저, accept 로 거른다', () => {
+  it('hitIndex는 위(뒤)에 있는 획을 먼저, accept로 거른다', () => {
     const a = { ...pen([[0, 0.5], [1, 0.5]]), id: 'a' }, b = { ...pen([[0, 0.5], [1, 0.5]]), id: 'b' };
     expect(hitIndex([a, b], [0.5, 0.5], A)).toBe(1);
     expect(hitIndex([a, b], [0.5, 0.5], A, (s) => s.id === 'a')).toBe(0);
@@ -156,7 +156,7 @@ describe('bbox / translate / smooth', () => {
     expect(bbox([])).toBeNull();
     expect(bbox([{ pts: [[0.2, 0.9], [0.4, 0.1]] }, { pts: [[0.8, 0.5]] }])).toEqual({ x0: 0.2, y0: 0.1, x1: 0.8, y1: 0.9 });
   });
-  it('translateStroke 는 원본을 바꾸지 않는다', () => {
+  it('translateStroke는 원본을 바꾸지 않는다', () => {
     const s: Stroke = { tool: 'pen', kind: 'path', color: '#000', pts: [[0.1, 0.1]] };
     expect(translateStroke(s, 0.1, 0.2).pts).toEqual([[0.2, 0.30000000000000004]]);
     expect(s.pts).toEqual([[0.1, 0.1]]);

@@ -1,7 +1,7 @@
 'use client';
 
 // 과정 설정 · 실습 환경 · 예약 실습 시간(KST) — 한 번(시작·끝 날짜와 시각) · 매주(요일·시작·끝 시각). 시작 시각에 "실습 시작",
-// 미리 열기를 켜면 10분 전에 교육생 모두의 실습 환경을 만들고, 끝 시각에 모두 종료. 검사는 서버(겹침·12시간·20개) — 안내를 그대로 보인다.
+// 미리 열기를 켜면 10분 전에 수강생 모두의 실습 환경을 만들고, 끝 시각에 모두 종료. 검사는 서버(겹침·12시간·20개) — 안내를 그대로 보인다.
 import { useCourse } from '@/lib/course/CourseStoreContext';
 import { RUNPOD_SCHEDULE_LIMITS } from '@/lib/runpod';
 import { WEEK_DAYS, newOnceRow, newWeeklyRow, type RpScheduleRow } from '@/lib/course/runpod-view';
@@ -19,7 +19,7 @@ export default function RunpodSchedule({ readOnly }: { readOnly: boolean }) {
     <>
       <h3 className="ssec" style={{ marginTop: 8 }}>예약 실습 시간</h3>
       <section className="sc">
-        <div className="srow"><span className="shint" style={{ margin: 0, gridColumn: '1 / -1' }}>시각은 모두 한국 시간이에요. 시작 시각에 실습을 시작하고 끝 시각에 모두 종료해요. 미리 열기를 켜면 시작 {RUNPOD_SCHEDULE_LIMITS.prewarmLeadMinutes}분 전에 교육생 모두의 실습 환경을 만들어 둬요(그만큼 비용이 나와요).</span></div>
+        <div className="srow"><span className="shint" style={{ margin: 0, gridColumn: '1 / -1' }}>시각은 모두 한국 시간이에요. 시작 시각에 실습을 시작하고 끝 시각에 모두 종료해요. 미리 열기를 켜면 시작 {RUNPOD_SCHEDULE_LIMITS.prewarmLeadMinutes}분 전에 수강생 모두의 실습 환경을 만들어 둬요(그만큼 비용이 나와요).</span></div>
         {rows.length === 0 && <div className="srow"><span className="muted" style={{ fontSize: 13, gridColumn: '1 / -1' }}>예약이 없어요</span></div>}
         {rows.map((r, i) => (
           <div key={r.id} className="srow" style={{ alignItems: 'flex-start' }}>

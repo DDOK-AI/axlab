@@ -29,7 +29,7 @@ export interface Course {
   hasEntryPassword: boolean;
   features: Features;
   ide: Ide;
-  /** 실습 방식 — 'client'(교육생 PC) | 'runpod'. 바꾸기는 runpod/settings.ts setLabBackend */
+  /** 실습 방식 — 'client'(수강생 PC) | 'runpod'. 바꾸기는 runpod/settings.ts setLabBackend */
   labBackend: LabBackend;
 }
 
@@ -165,7 +165,7 @@ function listItems(userId: string, now: Date, onlyCourseId?: string): CourseList
     .all();
   if (!rows.length) return [];
   const ids = rows.map((r) => r.course.id);
-  // 담당 강사 이름(과정마다 첫 instructor)·학습자 수
+  // 담당 강사 이름(과정마다 첫 instructor)·수강생 수
   const teachers = new Map<string, string>();
   for (const t of db
     .select({ courseId: courseMembers.courseId, name: users.name })
@@ -319,7 +319,7 @@ function changedFields(cur: Row, set: Partial<typeof courses.$inferInsert>): str
 function auditCoursePatch(by: AuditBy | undefined, cur: Row, set: Partial<typeof courses.$inferInsert>): void {
   if (!by) return;
   const base = { courseId: cur.id, targetType: 'course', targetId: cur.id } as const;
-  if (set.pin !== undefined && set.pin !== cur.pin) auditIf(by, { ...base, action: 'course.pin_reissue', summary: 'PIN 을 새로 정했어요' });
+  if (set.pin !== undefined && set.pin !== cur.pin) auditIf(by, { ...base, action: 'course.pin_reissue', summary: 'PIN을 새로 정했어요' });
   if (set.entryPasswordHash !== undefined) auditIf(by, { ...base, action: 'course.entry_password', summary: '입장 비밀번호를 바꿨어요' });
   const changed = changedFields(cur, set);
   if (changed.length) auditIf(by, { ...base, action: 'course.settings', summary: `과정 설정을 바꿨어요 (${changed.length}개 항목)`, meta: { changed } });
@@ -489,7 +489,7 @@ function auditPinFailed(by: AuditBy | undefined, ip: string, courseId: string | 
   if (pinFailAudit.size > 1000) for (const [k, t] of pinFailAudit) if (now - t >= PIN_FAIL_AUDIT_MS) pinFailAudit.delete(k);
   pinFailAudit.set(ip, now);
   // 입력한 PIN·비밀번호는 남기지 않는다
-  auditIf(by, { courseId, action: 'auth.pin_failed', targetType: 'course', targetId: courseId, summary: courseId ? 'PIN 입장에 실패했어요(입장 비밀번호 틀림 또는 PIN 입장 꺼짐)' : '없는 PIN 으로 입장에 실패했어요' });
+  auditIf(by, { courseId, action: 'auth.pin_failed', targetType: 'course', targetId: courseId, summary: courseId ? 'PIN 입장에 실패했어요(입장 비밀번호 틀림 또는 PIN 입장 꺼짐)' : '없는 PIN으로 입장에 실패했어요' });
 }
 /** 테스트용: PIN 실패 감사 묶음을 비운다 */
 export function resetPinFailAudit(): void {
@@ -544,7 +544,7 @@ export async function joinByPin(
     // 이름은 방금 정한 닉네임(없으면 지금 이름)
     if (opts.by) {
       const actor = { ...opts.by.actor, name: name ?? opts.by.actor.name };
-      auditIf({ ...opts.by, actor }, { courseId: c.id, action: 'auth.pin_join', targetType: 'course', targetId: c.id, summary: 'PIN 으로 입장했어요' });
+      auditIf({ ...opts.by, actor }, { courseId: c.id, action: 'auth.pin_join', targetType: 'course', targetId: c.id, summary: 'PIN으로 입장했어요' });
     }
     return { courseId: c.id };
   });

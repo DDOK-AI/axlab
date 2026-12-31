@@ -5,14 +5,14 @@ import { BodyTooLargeError, capRequestBody, JSON_BODY_MAX, JSON_BODY_MAX_PUBLIC,
 const post = (body: BodyInit, headers: Record<string, string> = {}) =>
   new Request('http://localhost/x', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body, duplex: 'half' } as RequestInit);
 
-test('작은 JSON 은 읽고, 객체가 아니거나 깨진 것은 null', async () => {
+test('작은 JSON은 읽고, 객체가 아니거나 깨진 것은 null', async () => {
   expect(await readJson(post('{"a":1}'))).toEqual({ a: 1 });
   expect(await readJson(post('[1]'))).toBeNull();
   expect(await readJson(post('nope'))).toBeNull();
   expect(await readJson(post(''))).toBeNull();
 });
 
-test('선언된 Content-Length 가 상한을 넘으면 본문을 읽지 않는다', async () => {
+test('선언된 Content-Length가 상한을 넘으면 본문을 읽지 않는다', async () => {
   const big = JSON.stringify({ pad: 'x'.repeat(JSON_BODY_MAX_PUBLIC + 10) });
   expect(await readJson(post(big), JSON_BODY_MAX_PUBLIC)).toBeNull();
   // 같은 본문이 일반 상한(1MB)에서는 통과
@@ -54,7 +54,7 @@ test('capRequestBody: 선언 길이가 숫자가 아니거나 크면 읽기 전�
   expect(await (ok as Request).json()).toEqual({ a: 1 });
 });
 
-test('capRequestBody: Content-Length 없는 chunked 도 읽은 만큼 세어 끊는다(외부 핸들러가 본문을 읽다가 오류) — 메모리가 상한 근처에서 멈춘다', async () => {
+test('capRequestBody: Content-Length 없는 chunked도 읽은 만큼 세어 끊는다(외부 핸들러가 본문을 읽다가 오류). 메모리가 상한 근처에서 멈춘다', async () => {
   const chunk = new TextEncoder().encode('x'.repeat(4096));
   let sent = 0;
   const stream = new ReadableStream<Uint8Array>({

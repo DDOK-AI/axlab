@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { ChatAck, ChatHandlers } from '@/lib/socket-client';
 
 // 판서 실행 취소/다시(쪽·층마다): add·erase·replace·clear 를 같은 소켓 동작(ink:stroke 같은 id · ink:erase · ink:clear)으로 되돌린다.
-// 학습자 "강사 따라가기" 켬/끔(toggleShare) — 켤 때 강사 쪽을 알면 그 쪽으로.
+// 수강생 "강사 따라가기" 켬/끔(toggleShare) — 켤 때 강사 쪽을 알면 그 쪽으로.
 type Sent = { event: string; body: Record<string, unknown> };
 let sent: Sent[];
 let handlers: ChatHandlers;
@@ -64,7 +64,7 @@ const hist = (store: Store, layer: 'shared' | 'mine') => {
 };
 const A = 0.5625;
 
-test('add 취소 = 그 획 지우기(ink:erase) · 다시 = 같은 id 로 ink:stroke', async () => {
+test('add 취소 = 그 획 지우기(ink:erase) · 다시 = 같은 id로 ink:stroke', async () => {
   const store = make('staff');
   await connect(store, true);
   const id = store.getState().inkCommit(pen(), 'shared', A);
@@ -82,7 +82,7 @@ test('add 취소 = 그 획 지우기(ink:erase) · 다시 = 같은 id 로 ink:st
   expect(hist(store, 'shared')).toEqual([['add'], []]);
 });
 
-test('erase 취소 = 같은 id 로 다시 저장 · 다시 = 지우기 — 새로 한 일은 다시 실행 기록을 비운다', async () => {
+test('erase 취소 = 같은 id로 다시 저장 · 다시 = 지우기 — 새로 한 일은 다시 실행 기록을 비운다', async () => {
   const store = make('staff');
   await connect(store, true);
   const a = store.getState().inkCommit(pen(0.1), 'shared', A);
@@ -130,7 +130,7 @@ test('replace(텍스트 고치기·옮기기) 취소 = 새 획 지우고 옛 획
   expect(store.getState().ink.shared.map((x) => [x.strokeId, x.stroke.text])).toEqual([[t2, '나']]);
 });
 
-test('전체 지우기 취소 = 전부 같은 id 로 되살림 — 많으면 간격을 두고 하나씩, 거절된 획만 빠지고 토스트 한 번', async () => {
+test('전체 지우기 취소 = 전부 같은 id로 되살림 — 많으면 간격을 두고 하나씩, 거절된 획만 빠지고 토스트 한 번', async () => {
   const store = make('staff');
   await connect(store, true);
   const made = Array.from({ length: 10 }, (_, i) => store.getState().inkCommit(pen(i / 20), 'shared', A));
@@ -150,7 +150,7 @@ test('전체 지우기 취소 = 전부 같은 id 로 되살림 — 많으면 간
   expect(sentOf('ink:stroke').map((b) => b.strokeId)).toEqual(made);
   expect(Date.now() - t0).toBeGreaterThanOrEqual(9 * 50 - 5);
   expect(ids(store, 'shared')).toEqual(made.filter((x) => x !== made[3]));
-  expect(toasts).toEqual(['판서를 너무 빠르게 보내고 있어요. 잠시 뒤에 다시 해 주세요']);
+  expect(toasts).toEqual(['판서를 너무 빠르게 보내고 있어요. 잠시 후에 다시 해 주세요']);
   // 다시 = 지금 쪽 전부 지우기
   store.getState().inkRedo('shared', A);
   await flush();
@@ -159,7 +159,7 @@ test('전체 지우기 취소 = 전부 같은 id 로 되살림 — 많으면 간
   expect(hist(store, 'shared')).toEqual([['add', 'add', 'add', 'add', 'add', 'add', 'add', 'add', 'add', 'add', 'clear'], []]);
 });
 
-test('실행 취소 기록은 쪽·층마다 — 쪽을 넘기면 그 쪽 기록, 돌아오면 이어서', async () => {
+test('실행 취소 기록은 쪽·층마다. 쪽을 넘기면 그 쪽 기록, 돌아오면 이어서', async () => {
   const store = make('student');
   await connect(store, false);
   const m = store.getState().inkCommit(pen(), 'mine', A);
@@ -182,7 +182,7 @@ test('실행 취소 기록은 쪽·층마다 — 쪽을 넘기면 그 쪽 기록
   expect(sentOf('ink:erase')).toEqual([{ courseId: 'c1', page: 0, shared: false, strokeIds: [m] }]);
 });
 
-test('학습자 강사 따라가기: 끄면 강사가 공유해도 그대로, 켜면 강사가 지금 공유 중일 때만 그 쪽으로', async () => {
+test('수강생 강사 따라가기: 끄면 강사가 공유해도 그대로, 켜면 강사가 지금 공유 중일 때만 그 쪽으로', async () => {
   const store = make('student');
   await connect(store, false);
   // 아직 강사 쪽을 모른다 — 켜도 쪽은 그대로
@@ -202,7 +202,7 @@ test('학습자 강사 따라가기: 끄면 강사가 공유해도 그대로, �
   store.getState().toggleShare(); // 켬 → 공유 중인 7쪽
   expect([store.getState().sharing, store.getState().page]).toEqual([true, 7]);
   expect(store.getState().toast).toBe('강사 따라가기를 켰어요 · 강사가 공유하는 쪽으로 넘어가요');
-  // 학습자는 slide:page 를 보내지 않는다
+  // 수강생은 slide:page 를 보내지 않는다
   await flush();
   expect(sentOf('slide:page')).toEqual([]);
 });
@@ -255,7 +255,7 @@ test('지우기 취소로 되살리는 중(간격) 다시 지운 획은 보내�
   expect(store.getState().inkHistory).toEqual({});
 });
 
-test('쪽 밖으로 나간 점은 가장자리로 붙여 보낸다 — 서버가 범위 밖 획을 통째로 거절하지 않게(QA 2026-11-02)', async () => {
+test('쪽 밖으로 나간 점은 가장자리로 붙여 보낸다. 서버가 범위 밖 획을 통째로 거절하지 않게(QA 2026-11-02)', async () => {
   const store = make('staff');
   await connect(store, true);
   const out = { tool: 'pen' as const, kind: 'path' as const, color: '#112233', size: 1, pts: [[0.4, 0.5], [1.4099, 0.58], [-0.2, 1.3]] as [number, number][] };

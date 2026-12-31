@@ -5,7 +5,7 @@ import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// GET: 과정 자료 목록(소속 전원 — 학습자는 남의 과제 제출 파일을 보지 않는다).
+// GET: 과정 자료 목록(소속 전원 — 수강생은 남의 과제 제출 파일을 보지 않는다).
 export async function GET(_req: Request, { params }: Ctx) {
   const v = await getViewerOrNull();
   if (!v) return json({ error: 'Unauthorized' }, 401);

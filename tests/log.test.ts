@@ -25,10 +25,10 @@ describe('redact', () => {
   it('자유 문장 속 password=… 조각과 설정 코드 글자표', () => {
     const s = (v: string) => (redact({ msg: v }) as { msg: string }).msg;
     expect(s('login password=hunter2 token=abc, ok')).toBe(`login password=${R} token=${R}, ok`);
-    expect(s('주문 ABCD-1234 와 OI01-IL00 그리고 2026-1101')).toBe('주문 ABCD-1234 와 OI01-IL00 그리고 2026-1101');
+    expect(s('주문 ABCD-1234와 OI01-IL00 그리고 2026-1101')).toBe('주문 ABCD-1234와 OI01-IL00 그리고 2026-1101');
     expect(s('코드 ABCD-2345')).toBe(`코드 ${R}`);
   });
-  it('UUID 안의 숫자 4-4 조각은 설정 코드로 보지 않는다(기록이 망가지지 않게), 따로 선 ABCD-2345 는 가린다', () => {
+  it('UUID 안의 숫자 4-4 조각은 설정 코드로 보지 않는다(기록이 망가지지 않게), 따로 선 ABCD-2345는 가린다', () => {
     const s = (v: string) => (redact({ msg: v }) as { msg: string }).msg;
     const uuid = '123e4567-6765-4724-a456-426614174000';
     expect(s(uuid)).toBe(uuid);
@@ -98,12 +98,12 @@ describe('log 파일 싱크', () => {
     expect(b.level).toBe('error');
   });
 
-  it('withRequest 는 reqId 를 모든 줄에 붙인다', async () => {
+  it('withRequest는 reqId를 모든 줄에 붙인다', async () => {
     withRequest('req-1', { ip: '1.2.3.4' }).warn('느려요', { ms: 5 });
     expect((await lines())[0]).toMatchObject({ level: 'warn', fields: { reqId: 'req-1', ip: '1.2.3.4', ms: 5 } });
   });
 
-  it('수준 필터: 기본 info, AXLP_LOG_LEVEL 로 바꾼다', async () => {
+  it('수준 필터: 기본 info, AXLP_LOG_LEVEL로 바꾼다', async () => {
     log.debug('d1');
     log.info('i1');
     expect((await lines()).map((l) => l.msg)).toEqual(['i1']);

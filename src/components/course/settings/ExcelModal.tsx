@@ -1,6 +1,6 @@
 'use client';
 
-// 교육생 엑셀 등록 모달 — 초기 비밀번호는 모두 같은 값(강사 입력)만
+// 수강생 엑셀 등록 모달 — 초기 비밀번호는 모두 같은 값(강사 입력)만
 // 이번 단계는 CSV(UTF-8, 헤더 `이름,이메일`)만. 행 확인은 서버가 한다(POST …/members/import dryRun).
 import { useCourse } from '@/lib/course/CourseStoreContext';
 import { MIN_PW } from '@/lib/course/data';
@@ -24,7 +24,7 @@ function downloadTemplate() {
   const url = URL.createObjectURL(new Blob(['\uFEFF이름,이메일\r\n'], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = '교육생_등록_양식.csv';
+  a.download = '수강생_등록_양식.csv';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -59,7 +59,7 @@ export default function ExcelModal() {
     <div className="scrim">
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="xl-title" onKeyDown={modalKey} style={{ maxWidth: 600 }}>
         <div className="modal-head">
-          <h2 id="xl-title" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>CSV로 교육생 등록</h2>
+          <h2 id="xl-title" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>CSV로 수강생 등록</h2>
           <button type="button" className="icon-btn" onClick={closeCsModal} aria-label="닫기">
             <CloseIcon />
           </button>
@@ -67,7 +67,7 @@ export default function ExcelModal() {
         <div className="modal-body">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
             <span className="muted">이름 또는 이메일 필수</span>
-            <button type="button" className="btn" style={{ minHeight: 34, fontSize: 13 }} onClick={() => { downloadTemplate(); showToast('교육생_등록_양식.csv 내려받기를 시작했어요'); }}>양식 내려받기</button>
+            <button type="button" className="btn" style={{ minHeight: 34, fontSize: 13 }} onClick={() => { downloadTemplate(); showToast('수강생_등록_양식.csv 내려받기를 시작했어요'); }}>양식 내려받기</button>
           </div>
           <label htmlFor="xl-file" className="drop" style={{ cursor: 'pointer', padding: '20px 16px' }}>
             <span style={{ fontSize: 14, fontWeight: 500 }}>{xlLabel}</span>

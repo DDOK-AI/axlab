@@ -42,14 +42,14 @@ timestamp: 2026-11-02
 
 # 파일
 
-- 디스크 이름은 서버 UUID, `files/` 밖으로 나가는 경로 거부. 크기 상한 `AXLP_MAX_UPLOAD_MB`(기본 200), 스트리밍 쓰기·실패 시 부분 파일 삭제. 저장 공간 한도(`files-quota.ts`): 학습자(PIN 익명 포함)는 과정마다 사람당 합계 `AXLP_UPLOAD_QUOTA_MB`(기본 500), 과정 전체 합계 `AXLP_COURSE_QUOTA_MB`(기본 5120 — 스태프 업로드·교안은 이것만 셈). 남은 공간에서 흘려 쓰다 끊고, DB 에 넣기 직전 같은 트랜잭션에서 다시 확인(동시 업로드) → 413 `Storage quota exceeded`(화면 '저장 공간 한도를 넘었어요'). 풀어 둔 HTML 교안 폴더는 원본 zip 크기로만 센다. 실습 자료 묶음(`course_materials.size` — tar.gz)도 과정 합계에 센다.
+- 디스크 이름은 서버 UUID, `files/` 밖으로 나가는 경로 거부. 크기 상한 `AXLP_MAX_UPLOAD_MB`(기본 200), 스트리밍 쓰기·실패 시 부분 파일 삭제. 저장 공간 한도(`files-quota.ts`): 수강생(PIN 익명 포함)는 과정마다 사람당 합계 `AXLP_UPLOAD_QUOTA_MB`(기본 500), 과정 전체 합계 `AXLP_COURSE_QUOTA_MB`(기본 5120 — 스태프 업로드·교안은 이것만 셈). 남은 공간에서 흘려 쓰다 끊고, DB 에 넣기 직전 같은 트랜잭션에서 다시 확인(동시 업로드) → 413 `Storage quota exceeded`(화면 '저장 공간 한도를 넘었어요'). 풀어 둔 HTML 교안 폴더는 원본 zip 크기로만 센다. 실습 자료 묶음(`course_materials.size` — tar.gz)도 과정 합계에 센다.
 - 내려받기는 항상 `attachment` + `application/octet-stream` + `nosniff`(업로드 HTML 이 앱 출처에서 실행되지 않게). 교안 PDF 만 inline, `%PDF-` 확인.
-- 학습자는 다른 학습자의 제출(`submit`) 파일을 볼 수 없다. 채팅 첨부는 보낸 사람이 볼 수 있는 같은 과정 파일만.
+- 수강생은 다른 수강생의 제출(`submit`) 파일을 볼 수 없다. 채팅 첨부는 보낸 사람이 볼 수 있는 같은 과정 파일만.
 - HTML 교안(후속 보강): `CSP: sandbox allow-scripts` + `<iframe sandbox>`(allow-same-origin 없음)로 앱 쿠키·API 접근 차단.
 
 # 퀴즈
 
-정답·해설은 공개 조건(`reveal`) 전 학습자에게 보내지 않는다. 채점·강제 제출은 서버. 퀴즈 관리 권한 없는 보조강사는 학습자와 같은 데이터만 받는다.
+정답·해설은 공개 조건(`reveal`) 전 수강생에게 보내지 않는다. 채점·강제 제출은 서버. 퀴즈 관리 권한 없는 보조강사는 수강생과 같은 데이터만 받는다.
 
 # 소켓
 
@@ -57,18 +57,18 @@ timestamp: 2026-11-02
 
 # 실습 터널 (`src/server/tunnel/`)
 
-교육생 PC client 가 `/tunnel` 로 연 WebSocket 하나에 실습 화면의 HTTP·WebSocket 을 싣는다(프레임 규약 `protocol.ts`, 골든 픽스처 `tests/fixtures/tunnel-frames.json`).
+수강생 PC client 가 `/tunnel` 로 연 WebSocket 하나에 실습 화면의 HTTP·WebSocket 을 싣는다(프레임 규약 `protocol.ts`, 골든 픽스처 `tests/fixtures/tunnel-frames.json`).
 
 | 위협 | 대책 |
 |---|---|
 | 등록 안 된 client·폐기 토큰 | `Authorization: Bearer` 만(URL `?token=` 은 접속 로그에 남아 거부) → 주입된 `authenticate`(자리 등록 전까지 기본 전부 거부) → 401. `Origin` 이 붙은(브라우저) 연결은 403 |
 | 다른 자리로 응답 주입 | 스트림 id 는 server 가 연결마다 발급, 스트림 표는 연결별. 모르는·닫힌 id 프레임은 무시하고 센다(`hub.counters.ignoredFrames`) |
 | 형식 위반·방향 위반(client 가 `req`·`seat` 등) | 연결을 1002 로 닫음(`counters.protocolErrors`). 프레임 상한 1MB(넘으면 1009). 1MB 를 넘는 WebSocket 메시지는 256KB 조각으로(규약 3), 메시지 전체 32MB 까지 |
-| 큰·잦은 제어 프레임으로 강사 PC 의 Node 이벤트 루프 붙잡기(1MB JSON 해석 ≈ 40ms — 등록은 인증 없이 열려 있고 미페어 자리도 터널을 연다) | 텍스트 프레임은 **해석 전에** 크기 검사: 128KB(`MAX_CONTROL_BYTES`), 앉지 않았고 열린 스트림 없는 자리는 8KB — 넘으면 1009. `stats` 는 8KB(`MAX_STATS_BYTES`, 넘으면 1009)·앉은 자리만·자리마다 5초(`STATS_MIN_INTERVAL_MS`)에 하나(다시 붙어도 이어 셈) — 사이에 온 것은 마지막 하나만 들고 있다가 간격이 차면 반영, 나머지는 버림(`counters.ignoredFrames`). 측정(M 시리즈 맥, Node 22): 프레임 하나 최악 4.3ms(128KB·키가 빽빽한 JSON, 이전 1MB 40ms), 8KB stats 0.34ms, 128KB 머리글 res 0.55ms. **남은 것**: 앉은 자리(로그인한 교육생)가 128KB 프레임을 쉬지 않고 보내면 키가 빽빽한 JSON 기준 MB 당 ~35ms 는 그대로 — 자리 이름이 대시보드에 보이고 과정에서 빼면 끊긴다. client 는 같은 상수(골든 픽스처)로 보내기 전에 막는다(넘는 res 는 브라우저에 502, 넘는 stats 는 안 보냄, GPU 8개까지) |
-| LMS 세션이 교육생 PC 로 새기(쿠키는 포트를 안 가림 — LAN 모드) | `tunnel/headers.ts` 가 유일한 관문: 요청에서 `authorization`·`proxy-*`·`x-axlp-*`·`forwarded`·`x-forwarded-*`·`x-real-ip`·`x-client-ip`·`x-cluster-client-ip`·`true-client-ip`·`x-original-forwarded-for`·`cf-*` 제거, `Cookie` 에서 서버 소유 이름(`better-auth.*`·`__Secure-better-auth.*`·`__Host-*`·`__Secure-*`·`axlp_lab*`) 제거 — IDE 쿠키(`_xsrf`·`username-*`)만 넘김 |
-| 교육생 IDE 가 LMS 세션·실습 쿠키를 심기·덮어쓰기 | 응답 `Set-Cookie` 중 서버 소유 이름과 **이름 없는 쿠키**(`=better-auth.session_token=X` — 브라우저가 값을 `이름=값` 으로 보냄)는 버리고, 나머지는 `Domain` 을 지워 host-only |
+| 큰·잦은 제어 프레임으로 강사 PC 의 Node 이벤트 루프 붙잡기(1MB JSON 해석 ≈ 40ms — 등록은 인증 없이 열려 있고 미페어 자리도 터널을 연다) | 텍스트 프레임은 **해석 전에** 크기 검사: 128KB(`MAX_CONTROL_BYTES`), 앉지 않았고 열린 스트림 없는 자리는 8KB — 넘으면 1009. `stats` 는 8KB(`MAX_STATS_BYTES`, 넘으면 1009)·앉은 자리만·자리마다 5초(`STATS_MIN_INTERVAL_MS`)에 하나(다시 붙어도 이어 셈) — 사이에 온 것은 마지막 하나만 들고 있다가 간격이 차면 반영, 나머지는 버림(`counters.ignoredFrames`). 측정(M 시리즈 맥, Node 22): 프레임 하나 최악 4.3ms(128KB·키가 빽빽한 JSON, 이전 1MB 40ms), 8KB stats 0.34ms, 128KB 머리글 res 0.55ms. **남은 것**: 앉은 자리(로그인한 수강생)가 128KB 프레임을 쉬지 않고 보내면 키가 빽빽한 JSON 기준 MB 당 ~35ms 는 그대로 — 자리 이름이 대시보드에 보이고 과정에서 빼면 끊긴다. client 는 같은 상수(골든 픽스처)로 보내기 전에 막는다(넘는 res 는 브라우저에 502, 넘는 stats 는 안 보냄, GPU 8개까지) |
+| LMS 세션이 수강생 PC 로 새기(쿠키는 포트를 안 가림 — LAN 모드) | `tunnel/headers.ts` 가 유일한 관문: 요청에서 `authorization`·`proxy-*`·`x-axlp-*`·`forwarded`·`x-forwarded-*`·`x-real-ip`·`x-client-ip`·`x-cluster-client-ip`·`true-client-ip`·`x-original-forwarded-for`·`cf-*` 제거, `Cookie` 에서 서버 소유 이름(`better-auth.*`·`__Secure-better-auth.*`·`__Host-*`·`__Secure-*`·`axlp_lab*`) 제거 — IDE 쿠키(`_xsrf`·`username-*`)만 넘김 |
+| 수강생 IDE 가 LMS 세션·실습 쿠키를 심기·덮어쓰기 | 응답 `Set-Cookie` 중 서버 소유 이름과 **이름 없는 쿠키**(`=better-auth.session_token=X` — 브라우저가 값을 `이름=값` 으로 보냄)는 버리고, 나머지는 `Domain` 을 지워 host-only |
 | IDE 쿠키가 LMS·다른 자리로 번지기(쿠키 폭탄 → LMS 431 잠김) | 남은 `Set-Cookie` 의 `Path` 를 그 실습 기준 경로(`/lab/<labId>/`) 아래로 다시 씀(이미 그 아래면 유지). 응답당 20줄, 줄당 4096 바이트까지(넘는 것은 버림) |
-| 교육생 IDE 응답이 사이트·출처 전체 상태를 건드림(`Clear-Site-Data: "cookies"` 는 등록 도메인 — LAN 은 IP — 전체 쿠키를 지워 강사가 보기만 해도 LMS 로그아웃, `__Host-` 포함) | client 응답에서 `Clear-Site-Data`·`Service-Worker-Allowed`(서비스 워커 범위를 실습 경로 밖으로)·`NEL`·`Report-To`·`Reporting-Endpoints`·`Alt-Svc` 를 버림(`RESPONSE_DROP`, `tunnel/headers.ts`). 서버가 만드는 실습 출처 화면(403·404·503·입장 302)은 이 머리글을 내지 않음 |
+| 수강생 IDE 응답이 사이트·출처 전체 상태를 건드림(`Clear-Site-Data: "cookies"` 는 등록 도메인 — LAN 은 IP — 전체 쿠키를 지워 강사가 보기만 해도 LMS 로그아웃, `__Host-` 포함) | client 응답에서 `Clear-Site-Data`·`Service-Worker-Allowed`(서비스 워커 범위를 실습 경로 밖으로)·`NEL`·`Report-To`·`Reporting-Endpoints`·`Alt-Svc` 를 버림(`RESPONSE_DROP`, `tunnel/headers.ts`). 서버가 만드는 실습 출처 화면(403·404·503·입장 302)은 이 머리글을 내지 않음 |
 | 응답 분할·헤더 주입 | 헤더 이름은 토큰, 값에 CR/LF/NUL 금지. 홉 단위 헤더(+`Connection` 에 적힌 이름)는 양방향 제거, WS 핸드셰이크 헤더는 구간마다 새로. 보낼 경로가 형식 밖(절대 형식 등)이면 400, 8192 초과 414 — 프레임 없이 |
 | client 가 창을 무시하고 쏟아붓기(메모리) | HTTP 바디 프레임 ≤ 64KB, 스트림당 credit 안 한 양 ≤ 창(256KB)+64KB(HTTP)/+1MB(WS), 연결당 합계 ≤ 16MB — 넘으면 1002. 동시 스트림 256, 그중 WS 64(넘으면 503) |
 | 같은 자리 중복 연결 | 새 연결이 이전 연결을 4000 닫힘 프레임 후 즉시 소켓 종료(진행 중 502·1011), 늦은 close 가 새 등록을 지우지 않음 |
@@ -77,7 +77,7 @@ timestamp: 2026-11-02
 
 # 실습 출처 (`src/server/lab-proxy.ts`, `lab-ticket.ts`)
 
-실습 화면(교육생 IDE = 노트북 출력, 곧 임의 스크립트)은 LMS 와 다른 출처, 그것도 **자리마다 다른 출처**에서만 서빙한다(같은 사이트는 유지 — SameSite=Lax). 공개: `https://<labId>.<AXLP_LAB_DOMAIN>`(예 `<labId>.lab.<LMS 도메인>`, 와일드카드 DNS·인증서), LAN: 자리마다 포트(`AXLP_LAB_PORT_RANGE`, 기본 PORT+100~PORT+999, 붙어 있고 앉아 있는 동안만). 경로는 어디서나 `/lab/<labId>/`.
+실습 화면(수강생 IDE = 노트북 출력, 곧 임의 스크립트)은 LMS 와 다른 출처, 그것도 **자리마다 다른 출처**에서만 서빙한다(같은 사이트는 유지 — SameSite=Lax). 공개: `https://<labId>.<AXLP_LAB_DOMAIN>`(예 `<labId>.lab.<LMS 도메인>`, 와일드카드 DNS·인증서), LAN: 자리마다 포트(`AXLP_LAB_PORT_RANGE`, 기본 PORT+100~PORT+999, 붙어 있고 앉아 있는 동안만). 경로는 어디서나 `/lab/<labId>/`.
 
 | 위협 | 대책 |
 |---|---|
@@ -94,14 +94,14 @@ timestamp: 2026-11-02
 | LAN 포트(= 출처)가 다른 자리로 넘어감: 강사 브라우저에 남은 이전 자리의 탭·서비스 워커가 새 자리와 같은 출처가 되어 강사 실습 쿠키로 새 자리 IDE(터미널 포함)를 부름 | 포트 장부(DB `lab_ports`, `lan-ports.ts`): 포트마다 마지막 자리를 적고, 놓은 뒤 12시간(`LAN_PORT_HOLD_MS` = 실습 쿠키 수명) 동안 다른 자리에 주지 않는다. 같은 자리는 예전 포트를 먼저. 서버를 다시 켜면 쓰던 포트는 켤 때 놓은 것으로(쿠키 서명 비밀이 남으므로 장부도 남김). 범위가 다 붙잡혀 있으면 그 자리는 포트를 받지 못하고 오류 로그(범위를 넓히라는 안내) — 다른 자리 포트를 빼앗지 않음. 공개 모드는 하위 도메인이 labId 라 해당 없음 |
 | 자리가 꺼짐 | 503 화면(`Retry-After: 5`, 5초마다 다시 열기). LAN 포트는 앉은 채 떨어진 뒤 60초 유지(잠깐 끊김이면 같은 화면이 이어짐) 후 닫음 |
 
-감사 기록 `lab.staff_open`(교육생 학습 화면 "내 실습 칸을 연 기록"): 강사·보조강사가 LMS 출처에서 그 자리 **티켓을 받을 때** 남긴다(같은 사람·자리·앉은 사람 10분에 한 번). 이미 받은 실습 쿠키(12시간)가 살아 있는 동안 같은 탭을 새로 고치거나 다시 열면 새 티켓이 없으므로 **다시 기록되지 않는다** — 학습 화면·보기 모달은 열 때마다 새 티켓을 받으므로 보통의 열기는 모두 남고, 지금 보고 있는지는 아래 `lab:observed` 띠가 알린다. 기록 실패(DB 오류)는 로그만 남기고 티켓은 그대로 준다.
+감사 기록 `lab.staff_open`(수강생 학습 화면 "내 실습 칸을 연 기록"): 강사·보조강사가 LMS 출처에서 그 자리 **티켓을 받을 때** 남긴다(같은 사람·자리·앉은 사람 10분에 한 번). 이미 받은 실습 쿠키(12시간)가 살아 있는 동안 같은 탭을 새로 고치거나 다시 열면 새 티켓이 없으므로 **다시 기록되지 않는다** — 학습 화면·보기 모달은 열 때마다 새 티켓을 받으므로 보통의 열기는 모두 남고, 지금 보고 있는지는 아래 `lab:observed` 띠가 알린다. 기록 실패(DB 오류)는 로그만 남기고 티켓은 그대로 준다.
 
-강사·보조강사가 보면 교육생에게 `lab:observed {labId, by}`(LMS 소켓 `user:<id>` 방) — 보는 사람마다 30초에 한 번, 다 보면(그 자리 브라우저 WS 없음 + 마지막 요청 30초 넘음, 또는 착석 바뀜) `lab:observed-end {labId, by}` 로 띠를 거둔다(20초마다 확인).
+강사·보조강사가 보면 수강생에게 `lab:observed {labId, by}`(LMS 소켓 `user:<id>` 방) — 보는 사람마다 30초에 한 번, 다 보면(그 자리 브라우저 WS 없음 + 마지막 요청 30초 넘음, 또는 착석 바뀜) `lab:observed-end {labId, by}` 로 띠를 거둔다(20초마다 확인).
 
 실습 iframe(학습 화면 실습 칸·자리 '보기')은 티켓으로 받은 **실습 출처** 주소만 띄우고(LMS 출처 아님) `sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"` — `allow-top-navigation` 없음(실습 스크립트가 LMS 창을 옮기지 못함). '열기'(새 탭)는 빈 탭을 먼저 열고 `opener` 를 끊은 뒤 티켓 주소로 옮긴다.
-실습 출처의 403 화면은 `parent.postMessage({type:'axlp:lab-denied'}, <LMS 출처>)` 만 보낸다(대상은 frame-ancestors 의 LMS 출처, 내용은 종류뿐). 학습 화면 실습 칸은 지금 띄운 iframe 창·출처에서 온 것만 받아 새 티켓을 한 번(5분에 한 번까지) 받는다 — 교육생 노트북도 같은 알림을 보낼 수 있지만 자기 실습 칸에만 닿는다: 5분 안에 두 번 보내면 자기 실습 칸이 '다시 열기' 화면으로 내려간다(자기 화면을 스스로 닫는 것뿐 — 다른 자리·강사 화면에는 영향 없음, 강사 보기 모달은 이 알림을 듣지 않음).
+실습 출처의 403 화면은 `parent.postMessage({type:'axlp:lab-denied'}, <LMS 출처>)` 만 보낸다(대상은 frame-ancestors 의 LMS 출처, 내용은 종류뿐). 학습 화면 실습 칸은 지금 띄운 iframe 창·출처에서 온 것만 받아 새 티켓을 한 번(5분에 한 번까지) 받는다 — 수강생 노트북도 같은 알림을 보낼 수 있지만 자기 실습 칸에만 닿는다: 5분 안에 두 번 보내면 자기 실습 칸이 '다시 열기' 화면으로 내려간다(자기 화면을 스스로 닫는 것뿐 — 다른 자리·강사 화면에는 영향 없음, 강사 보기 모달은 이 알림을 듣지 않음).
 
-강의실 화면: `GET /api/courses/<id>/seats` 와 소켓 `seats:watch`(→ `seats:<courseId>` 방)·SSR 이 같은 함수(`seats.canViewSeats` — 과정 instructor·assistant)로 정한다. 학습자·다른 과정 강사 403, `seats:update` 는 그 방으로만(학습자도 들어 있는 `course:` 방이 아님), 과정에서 빠지면 `evictFromCourse` 가 방에서 뺀다. client 자원 보고는 알려진 숫자 필드만 범위 검사해 내보낸다(그 밖 필드·문자열 버림). client 로 넘기는 `Origin` 은 검사를 통과한 뒤 cfg 의 표준 실습 출처로 바꿔 넘긴다(IDE `allow_origin` 과 맞게).
+강의실 화면: `GET /api/courses/<id>/seats` 와 소켓 `seats:watch`(→ `seats:<courseId>` 방)·SSR 이 같은 함수(`seats.canViewSeats` — 과정 instructor·assistant)로 정한다. 수강생·다른 과정 강사 403, `seats:update` 는 그 방으로만(수강생도 들어 있는 `course:` 방이 아님), 과정에서 빠지면 `evictFromCourse` 가 방에서 뺀다. client 자원 보고는 알려진 숫자 필드만 범위 검사해 내보낸다(그 밖 필드·문자열 버림). client 로 넘기는 `Origin` 은 검사를 통과한 뒤 cfg 의 표준 실습 출처로 바꿔 넘긴다(IDE `allow_origin` 과 맞게).
 
 # 쿠키 던지기 방어 (`src/server/cookie-guard.ts`)
 
@@ -112,7 +112,7 @@ timestamp: 2026-11-02
 
 # 자리 등록·페어링 (`src/server/devices.ts`)
 
-교육생 PC client 는 익명 "자리"로 등록하고(로그인 없음), 사람은 `/pair?code=` 에서 로그인해 버튼을 눌러야 그 자리에 앉는다(착석). labId = deviceId(`[a-z0-9]{20}`, 공개 식별자).
+수강생 PC client 는 익명 "자리"로 등록하고(로그인 없음), 사람은 `/pair?code=` 에서 로그인해 버튼을 눌러야 그 자리에 앉는다(착석). labId = deviceId(`[a-z0-9]{20}`, 공개 식별자).
 
 | 위협 | 대책 |
 |---|---|
@@ -122,15 +122,15 @@ timestamp: 2026-11-02
 | 남이 보낸 링크로 남의 PC 에 앉기 | `/pair` 는 보여 주기만 하고, 페어링은 버튼(`POST /api/devices/pair`, Origin 검사·로그인·과정 소속 확인)으로만. 다른 자리 정보는 보여 주지 않음 |
 | 로그인 뒤 열린 리다이렉트 | `?next=` 는 `safeNextPath`(같은 출처 상대 경로, `//`·`/\`·역슬래시·제어문자·`%2f`/`%5c` 거부)만. 점 세그먼트(`/.//x`, `/%2e//x`)가 정규화로 `//x` 가 되므로 **정규화한 결과도 다시 검사** |
 | 클릭재킹(같은 사이트 실습 화면이 LMS 를 틀에 넣고 클릭 유도) | 모든 LMS 응답 `Content-Security-Policy: frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN`, `/pair`·`/login` 은 `'none'` + `DENY`(`src/lib/frame-headers.ts` → `next.config.ts` headers). 교안 파일(`/api/courses/<id>/deck/…`)은 제외 — 자기 샌드박스 CSP |
-| 이전 사람이 계속 열기 | 착석은 자리·사람마다 열린 것 하나(부분 유니크 인덱스). 새 페어링·로그아웃(Better Auth `/sign-out` before 훅)·과정 제외(`removeMember`)·비밀번호 초기화(`resetLearnerPassword`, admin `/admin/set-user-password` 성공 시 after 훅)·자리 폐기(client `leave` 또는 과정 강사·보조강사의 대시보드 '자리 폐기' — 그 과정에 앉은 자리만, 토큰 무효 → 터널 4001, 교육생은 다시 join·페어링)가 착석을 끝내고 허브로 `seat:null` 통지. `canOpenLab` 은 열린 착석만 본다(owner = 앉은 사람, staff = 그 착석 과정의 instructor·assistant) |
+| 이전 사람이 계속 열기 | 착석은 자리·사람마다 열린 것 하나(부분 유니크 인덱스). 새 페어링·로그아웃(Better Auth `/sign-out` before 훅)·과정 제외(`removeMember`)·비밀번호 초기화(`resetLearnerPassword`, admin `/admin/set-user-password` 성공 시 after 훅)·자리 폐기(client `leave` 또는 과정 강사·보조강사의 대시보드 '자리 폐기' — 그 과정에 앉은 자리만, 토큰 무효 → 터널 4001, 수강생은 다시 join·페어링)가 착석을 끝내고 허브로 `seat:null` 통지. `canOpenLab` 은 열린 착석만 본다(owner = 앉은 사람, staff = 그 착석 과정의 instructor·assistant) |
 | 폐기된 자리 | `revokeDevice`: 토큰·코드 무효, 착석 종료, 열린 터널을 4001(revoked)로 끊음 |
 
-# 교육생 PC client (`cli/python/src/axlp/client/`)
+# 수강생 PC client (`cli/python/src/axlp/client/`)
 
 | 위협 | 대책 |
 |---|---|
 | device 토큰 유출 | 토큰은 `~/.axlp/client.json`(0600, 폴더 0700, 원자적 쓰기)과 터널 업그레이드·client API 의 `Authorization: Bearer` 에만. URL·화면·로그에 없음(`ClientConfig` repr 에서도 가림, websockets·aiohttp 로거는 늘 WARNING — DEBUG 에 머리글이 찍히므로). 업그레이드·API 모두 **리다이렉트를 따라가지 않고 프록시도 쓰지 않음**(다른 호스트로 토큰이 가지 않게 — 직접 연결) |
-| 교육생 PC 에 들어오는 포트 | client 는 아무 포트도 열지 않는다 — server 로 나가는 WebSocket 하나 + 127.0.0.1 IDE 로 가는 연결만(테스트가 LISTEN 소켓 없음을 확인) |
+| 수강생 PC 에 들어오는 포트 | client 는 아무 포트도 열지 않는다 — server 로 나가는 WebSocket 하나 + 127.0.0.1 IDE 로 가는 연결만(테스트가 LISTEN 소켓 없음을 확인) |
 | 악성·고장 server 프레임 | 골든 픽스처와 같은 검증(정규식은 전체 일치 — 끝 줄바꿈 거부) + 중복 키·NaN·Infinity·bool 정수 거부. 창을 넘겨 보내면 1002. 모르는 스트림 id 는 무시, 동시 스트림 상한(256·WS 64)을 넘으면 503 |
 | 같은 토큰을 두 PC 가 씀 | 4000(교체)이 사이에 다른 닫힘 없이 5번 이어지면 멈추고 "다른 PC 가 이 자리의 토큰으로 연결" 안내 |
 | 로컬 IDE 응답 한 줄이 터널을 죽임 | server 검증을 못 넘는 응답 머리글(제어 문자 등)은 보내기 전에 버림 |
@@ -141,16 +141,16 @@ timestamp: 2026-11-02
 | Jupyter 의 Origin·XSRF 검사가 꺼짐 | 머리글 토큰 인증이면 Jupyter 는 Origin·XSRF 검사를 건너뛴다(비브라우저로 봄). 그래서 CSRF 경계는 실습 프록시(server, Origin·Sec-Fetch 검사)이고, client 도 Origin 이 cfg 의 실습 출처와 다르면 IDE 로 넘기지 않고 403(HTTP·WS) |
 | 공용 PC 교대: 앞사람 파일이 다음 사람 IDE 에 | 사람마다 폴더(`~/axlp/<courseSlug>/<userSlug>/`, server slug 형식만 받음 — 경로 넘어가기 불가, 0700, 과정·사람 단계 링크 거부). 착석이 바뀌면 앞 IDE 트리를 다 끈 뒤 새 사람 폴더를 루트로 다시 띄움(둘이 함께 뜨지 않음 — 직렬 전환), 바뀐 순간부터 앞 IDE 로는 요청을 보내지 않음(503). Jupyter 설정·열린 탭 목록, code-server 설정은 사람 폴더 안 |
 | IDE 가 고아로 남음 | 경비(`ide_guard`)가 IDE 를 자식으로 둠: client 가 끝나면(Ctrl+C·TERM·HUP·leave·폐기·SIGKILL 까지) stdin 파이프가 닫혀 경비가 IDE 트리(커널 포함)를 끈다. IDE 가 갑자기 죽어 커널이 고아가 돼도 경비가 1초마다 적어 둔 자손을 끈다(Linux 는 PR_SET_CHILD_SUBREAPER 도 — 경비 밑으로 온 고아가 끝나면 좀비를 거둔다). 정상 종료는 client 가 직접 트리 끄기. client 가 SIGKILL 로 죽어도 경비가 IDE 트리를 끈 뒤 **비밀 폴더(토큰·설정)를 지운다**(`--cleanup`, 이름이 `axlp-` 인 폴더만) |
-| 자식 프로세스로 비밀 상속 | 자식 환경 변수는 허용 목록만: `PATH`·`HOME`·`USER`·`LOGNAME`·`SHELL`·`LANG`·`LC_*`·`TERM`·`TMPDIR`·`TEMP`·`TMP`·`TZ`(Windows 는 `SystemRoot`·`ComSpec`·`PATHEXT`·`USERPROFILE`·`APPDATA`·`LOCALAPPDATA` 등 시스템 변수) + 어댑터가 정한 것(Windows 는 `PROCESSOR_ARCHITECTURE`·`PROCESSOR_ARCHITEW6432`·`NUMBER_OF_PROCESSORS`·`ProgramW6432`·`CommonProgramFiles*`·`ALLUSERSPROFILE`·`PUBLIC`·`COMPUTERNAME`·`OS` 도). 그래서 `HTTP(S)_PROXY`·CA 번들·`SSH_AUTH_SOCK`·conda 변수도 기본으로는 IDE 로 가지 않는다 — 사내 인증서·프록시가 필요하면 교육생이 `--pass-env NAME`(여러 번, 이름만 — 값은 그 PC 환경에서)으로 직접 고른다. 넘긴 값은 커널·터미널(그 사람의 코드)이 읽으므로 비밀은 넘기지 않는다. 어댑터가 정한 변수는 덮지 못한다. 시작 실패 시 보여 주는 IDE 로그에서 `token=`·`tkn=` 값 가림 |
+| 자식 프로세스로 비밀 상속 | 자식 환경 변수는 허용 목록만: `PATH`·`HOME`·`USER`·`LOGNAME`·`SHELL`·`LANG`·`LC_*`·`TERM`·`TMPDIR`·`TEMP`·`TMP`·`TZ`(Windows 는 `SystemRoot`·`ComSpec`·`PATHEXT`·`USERPROFILE`·`APPDATA`·`LOCALAPPDATA` 등 시스템 변수) + 어댑터가 정한 것(Windows 는 `PROCESSOR_ARCHITECTURE`·`PROCESSOR_ARCHITEW6432`·`NUMBER_OF_PROCESSORS`·`ProgramW6432`·`CommonProgramFiles*`·`ALLUSERSPROFILE`·`PUBLIC`·`COMPUTERNAME`·`OS` 도). 그래서 `HTTP(S)_PROXY`·CA 번들·`SSH_AUTH_SOCK`·conda 변수도 기본으로는 IDE 로 가지 않는다 — 사내 인증서·프록시가 필요하면 수강생이 `--pass-env NAME`(여러 번, 이름만 — 값은 그 PC 환경에서)으로 직접 고른다. 넘긴 값은 커널·터미널(그 사람의 코드)이 읽으므로 비밀은 넘기지 않는다. 어댑터가 정한 변수는 덮지 못한다. 시작 실패 시 보여 주는 IDE 로그에서 `token=`·`tkn=` 값 가림 |
 | 사람별 IDE 상태 | `IPYTHONDIR`(커널 기록·시작 스크립트)·`HISTFILE`(터미널)·JupyterLab 설정/작업 공간·`JUPYTER_DATA_DIR`(커널 목록은 이 폴더의 `kernels` 하나 + 함께 설치된 python3 — PC 주인의 전역 커널은 안 보임)·VS Code `--server-data-dir`(확장·설정)·code-server `--user-data-dir`/`--extensions-dir` 를 사람 폴더 `.axlp/` 안에. VS Code 서버 바이너리(`~/.vscode/cli`)만 공유 |
 
 # 한 줄 설치·공급망 (`src/server/join-script.ts`, `cli/python/src/axlp/server/`)
 
 - 수강생 스크립트(`/join` sh·`/join.ps1` PowerShell)는 인증 없이 내려준다 — 비밀이 없다(서버 주소·버전·고정 목록뿐). 서버 주소는 `AXLP_PUBLIC_URL`(올바를 때) 아니면 요청 Host. **Host 는 공격자가 고를 수 있으므로** 호스트 이름·IPv4 + 포트(1~65535, 앞자리 0 없음) 모양만 받고 그 밖(따옴표·`$`·백틱·공백·줄바꿈·`;`·`|`·`@`·`/`·IPv6 괄호 등)은 400 — 응답에 그 값을 되돌리지 않는다. 박을 때도 작은따옴표 문자열(sh·PowerShell 모두 안에서 해석 없음)에만, 박기 직전 `^https?://[a-z0-9.-]+(:포트)?$` 재확인. 고정 목록 줄은 `이름==버전[ ; 환경 표시]` 허용 문자만(heredoc·here-string 끝 표시가 끼지 않게). `text/plain; charset=utf-8`·`no-store`·`nosniff`. 시험: 적대적 Host 25종 → 400, 생성 스크립트를 실제 sh 로 돌려 가짜 uvx 가 받은 인자 확인.
 - 스크립트를 내려받는 길(LAN http)은 평문이라 같은 망의 공격자가 바꿔치기할 수 있다 — 강사 PC 에서 http 로 서빙하는 한 남는 위험(수용, 공개 운영은 https `AXLP_PUBLIC_URL`). 평문 LAN 의 나머지 위험은 아래 "남은 위험".
-- `AXLP_IDE`(교육생 PC 환경 변수, `jupyter`·`vscode`·`code-server` 만 — 그 밖은 멈춤)로 IDE 를 고른다: 같은 고정 설치에 `--ide` 만 더한다(문서의 VS Code·code-server 명령이 고정 설치를 건너뛰지 않게).
+- `AXLP_IDE`(수강생 PC 환경 변수, `jupyter`·`vscode`·`code-server` 만 — 그 밖은 멈춤)로 IDE 를 고른다: 같은 고정 설치에 `--ide` 만 더한다(문서의 VS Code·code-server 명령이 고정 설치를 건너뛰지 않게).
 - 버전 고정: 수강생은 `axlp[client]==<서버 버전>` + `--constraints`(uv.lock 의 client extra 전체 — uvx 는 uv.lock 을 읽지 않는다), uv 는 공식 설치 프로그램의 고정 버전 URL(`astral.sh/uv/<버전>/install.*`) — PATH 의 uv 가 하한(`UV_MIN_VERSION`)보다 오래되면 쓰지 않고 고정 버전을 설치. Python 은 `>=3.11.5,<3.15`(고정 목록의 휠이 있는 범위 — 새 Python 의 소스 빌드로 빠지지 않게). 강사 `axlp[server]` 는 전이 의존성이 없는 두 패키지(`axlp-server`·`nodejs-wheel-binaries`)를 정확한 버전으로. 강사 한 줄의 uv 설치 프로그램은 버전 없는 공식 URL(사용자 지정 문구).
-- `AXLP_CLIENT_SPEC` 은 교육생 PC 의 자기 환경 변수일 때만 효과가 있다(개발 전용 — 서버가 바꿀 수 없음).
+- `AXLP_CLIENT_SPEC` 은 수강생 PC 의 자기 환경 변수일 때만 효과가 있다(개발 전용 — 서버가 바꿀 수 없음).
 - 번들에 빌드 PC 경로(사용자 이름)를 남기지 않는다(`required-server-files.json` 상대 경로, 남으면 빌드 실패).
 - 데이터 폴더(`AXLP_DATA_DIR`): 새로 만들면 0700. 시작할 때마다(서버 `startup-checks.ts secureDataDir`·실행기 `prepare_data_dir`) POSIX 에서 그룹·다른 사용자 권한이 있으면 본인 폴더는 0700 으로 고치고, 남의 폴더면 시작 경고(Windows 는 건너뜀).
 - `AXLP_SECRET` 을 두었는데 32자보다 짧으면 시작 경고(값은 출력하지 않음). 비우면 데이터 폴더 `secret`(0600, 무작위 32바이트).
@@ -164,7 +164,7 @@ timestamp: 2026-11-02
 
 # 과정 비밀값 (`src/server/secrets.ts`, `course-env.ts`)
 
-- 환경 변수 값·OpenRouter 관리 키·학습자 키는 디스크에 암호문만: 서버 비밀(`AXLP_SECRET` 또는 데이터 폴더 `secret` — 세션과 같은 출처)에서 HKDF-SHA256(info `axlp:course-secrets:v1`) 32바이트, AES-256-GCM, 값마다 무작위 12바이트 nonce, AAD `<courseId>:<kind>:<name>`(다른 과정·칸으로 옮겨 붙이면 안 풀림). 형식 `v1:<b64 nonce>:<b64 암호문+태그>`(정확히 세 조각).
+- 환경 변수 값·OpenRouter 관리 키·수강생 키는 디스크에 암호문만: 서버 비밀(`AXLP_SECRET` 또는 데이터 폴더 `secret` — 세션과 같은 출처)에서 HKDF-SHA256(info `axlp:course-secrets:v1`) 32바이트, AES-256-GCM, 값마다 무작위 12바이트 nonce, AAD `<courseId>:<kind>:<name>`(다른 과정·칸으로 옮겨 붙이면 안 풀림). 형식 `v1:<b64 nonce>:<b64 암호문+태그>`(정확히 세 조각).
 - 풀기 실패(서버 비밀 교체·변조·형식 틀림)는 null — 서버는 죽지 않고, 목록에 `hasValue: false`(화면 '값을 다시 입력해 주세요'), 그 이름의 keep 저장은 400.
 - 환경 변수: 목록(이름·값 있음)은 강사·보조강사(화면은 강사에게만 — 보조강사에게는 탭을 숨김), 값 보기(`GET …/env?reveal=1`, `no-store`)와 저장은 강사만. 저장 응답에도 값 없음. 감사 `course.env_saved`·`course.env_revealed`(값 보기) 의 meta 는 이름 목록만. 이름 `^[A-Z_][A-Z0-9_]{0,63}$`·예약 이름(`PATH`·`HOME`·`TERM`·`TZ`·`VIRTUAL_ENV`·`NODE_OPTIONS`·`IPYTHONDIR`·Windows 시스템 이름… ·`OPENROUTER_API_KEY` — client 차단 목록과 같음, `tests/fixtures/reserved-env.json`, 접두사 `AXLP_`·`UV_`·`PIP_`·`PYTHON`·`LD_`·`DYLD_`·`JUPYTER_`·`CONDA_`·`LC_` — 패키지 주소 바꾸기·인터프리터 시작 코드·라이브러리 주입 막기, OpenAI 호환 옵션이 켜져 있으면 `OPENAI_*`)·50개·값 4KB·합계 64KB(course 프레임 상한 안).
 - 실습 패키지 직접 추가: PEP 508 이름·extras·버전 지정자만(URL·`git+`·로컬 경로·압축/휠 파일 이름(`.whl`·`.zip`·`.tar.*`·`.tgz` — uv 가 로컬 파일로 읽음)·`-e`·`--index-url` 같은 옵션 줄·환경 표식 거부, 200자·50줄), `ipykernel` 은 직접 추가 불가(늘 7.4.0) — client 의 `uv pip install` 인자로 옵션·주소가 끼지 않게. **client 도 같은 문법을 한 번 더 건다**(`practice_env.py _bad_requirement` — 서버를 믿지 않는다: 평문 LAN 에서 터널 프레임을 바꿔치기해도 주소·경로·표식·압축 이름 사양은 설치하지 않고 그 줄을 밝히며 실패, 묶음의 `ipykernel==…` 고정 줄은 허용).
@@ -182,7 +182,7 @@ timestamp: 2026-11-02
 
 # 판서 (`src/server/ink.ts`, 소켓 `ink:*`)
 
-- 쓰기는 소켓으로만(HTTP 는 읽기). 공유 판서 쓰기는 `canWriteSharedInk`(강사·`files`/`notice` 보조강사), 개인 필기는 본인 행만 조회·수정(SQL 에 소유자 조건). 학습자는 교안 기능이 꺼지면 403·방에서 빠짐.
+- 쓰기는 소켓으로만(HTTP 는 읽기). 공유 판서 쓰기는 `canWriteSharedInk`(강사·`files`/`notice` 보조강사), 개인 필기는 본인 행만 조회·수정(SQL 에 소유자 조건). 수강생은 교안 기능이 꺼지면 403·방에서 빠짐.
 - 서버가 획 스키마를 검증한 새 객체만 저장(모르는 키 버림, 좌표 0..1 + 허용 오차, 텍스트 500자, 쪽 0..9999, aspect 0.2..5), 획 직렬화 64KB(소켓 버퍼 80KB — 넘는 획은 연결을 끊지 않고 400), 쪽·층마다 2,000획, 과정 안 개인 필기 사람마다 20MB·공유 판서 50MB(넘으면 413).
 - 사람마다 1초 창: 응답 있는 판서 이벤트 40개, 진행 중 획 `ink:live` 30개(따로 셈 — 넘치면 버리거나 429). 진행 중 획은 공유 판서 작성자만 보내고 서버가 지금 교안 id 를 붙여 방송한다.
 - 교안을 바꾸거나 지우면 그 교안의 판서(공유·개인)를 함께 지우고, 과정에서 빠진 사람의 개인 필기를 지운다.
@@ -190,10 +190,10 @@ timestamp: 2026-11-02
 # RunPod 실습 (`src/server/runpod/`)
 
 - **RunPod 키**: 과정 관리 키(`course_keys` provider `runpod`)로 `GET /v2/account` 확인 뒤에만 저장, AES-256-GCM 암호문(AAD `<courseId>:runpod:management`), 화면엔 끝 4자리. 저장·삭제는 강사만, 상태 보기는 보조강사도. 모든 RunPod 호출은 `Authorization: Bearer` 머리글 — URL(`?api_key=`)에 넣지 않는다(참고본 방식을 옮기지 않음). 오류 문구·로그·감사 meta 에 키가 없다(가림 시험).
-- **S3 자격증명**: 비밀 키는 같은 방식으로 암호화(끝 4자리만 보임), 파드에는 **presigned URL 만**(SigV4 쿼리 서명, 7일, 교육생 스냅샷 키 하나의 GET·PUT, 공유 자료는 내용 주소 키 GET). 서버가 직접 S3 에 보내는 요청(연결 시험·자료 올리기)은 SSRF 검사 — https 만, 이름을 풀어 내부·사설·메타데이터 주소면 거부, 검사한 주소로 연결 고정, 리다이렉트 안 따라감(`AXLP_S3_ALLOW_PRIVATE=true` 는 시험 전용).
-- **공개 주소 전달**(`GET /api/runpod/fetch/<token>`): HMAC 토큰(서버 비밀에서 뽑은 키) — 과정·교육생·종류·자료 버전·만료 7일을 묶고 상수 시간 비교, 변조·만료·다른 버전은 거부. `AXLP_PUBLIC_URL` 이 공개 https(사설 IP·localhost·`.local`/`.lan`/`.internal` 아님)일 때만.
-- **파드 주소 접근**(사용자 결정 2026-11-02 — 파드에 토큰·비밀번호 없음): 주소는 `GET …/runpod/me`(본인)와 `GET …/runpod/seat/<userId>`(강사·보조강사 — 보조강사는 교육생 것만, 감사 `lab.staff_open` 같은 사람·파드 10분에 한 번)로만 내준다. staff 목록(`…/pods`)에는 주소가 없고, 학습자 응답에는 비용·비밀이 없다. 주소가 새면 막을 장치가 없다 — 아래 "남은 위험".
-- **파드 env**: 과정 환경 변수(이미지 예약 이름 `WS_*`·`JUPYTER_*`·`LMS_*`·`PASSWORD`·`HASHED_PASSWORD`·`CS_TRUSTED_ORIGINS`·`RUNPOD_*` 는 과정 env 로 저장 거부 — 서버·화면 공유 목록) → 학습자 키 → `WS_*` → `LMS_ORIGIN`·`CS_TRUSTED_ORIGINS`(시스템 값이 늘 이김). 출처는 `AXLP_PUBLIC_URL` 또는 같은 출처 검사를 통과한 요청 Origin 을 `^https?://host(:port)$` 형식으로 다시 검사(경로·와일드카드 거부) — 이미지 CSP `frame-ancestors` 가 이 출처 하나만 허용.
+- **S3 자격증명**: 비밀 키는 같은 방식으로 암호화(끝 4자리만 보임), 파드에는 **presigned URL 만**(SigV4 쿼리 서명, 7일, 수강생 스냅샷 키 하나의 GET·PUT, 공유 자료는 내용 주소 키 GET). 서버가 직접 S3 에 보내는 요청(연결 시험·자료 올리기)은 SSRF 검사 — https 만, 이름을 풀어 내부·사설·메타데이터 주소면 거부, 검사한 주소로 연결 고정, 리다이렉트 안 따라감(`AXLP_S3_ALLOW_PRIVATE=true` 는 시험 전용).
+- **공개 주소 전달**(`GET /api/runpod/fetch/<token>`): HMAC 토큰(서버 비밀에서 뽑은 키) — 과정·수강생·종류·자료 버전·만료 7일을 묶고 상수 시간 비교, 변조·만료·다른 버전은 거부. `AXLP_PUBLIC_URL` 이 공개 https(사설 IP·localhost·`.local`/`.lan`/`.internal` 아님)일 때만.
+- **파드 주소 접근**(사용자 결정 2026-11-02 — 파드에 토큰·비밀번호 없음): 주소는 `GET …/runpod/me`(본인)와 `GET …/runpod/seat/<userId>`(강사·보조강사 — 보조강사는 수강생 것만, 감사 `lab.staff_open` 같은 사람·파드 10분에 한 번)로만 내준다. staff 목록(`…/pods`)에는 주소가 없고, 수강생 응답에는 비용·비밀이 없다. 주소가 새면 막을 장치가 없다 — 아래 "남은 위험".
+- **파드 env**: 과정 환경 변수(이미지 예약 이름 `WS_*`·`JUPYTER_*`·`LMS_*`·`PASSWORD`·`HASHED_PASSWORD`·`CS_TRUSTED_ORIGINS`·`RUNPOD_*` 는 과정 env 로 저장 거부 — 서버·화면 공유 목록) → 수강생 키 → `WS_*` → `LMS_ORIGIN`·`CS_TRUSTED_ORIGINS`(시스템 값이 늘 이김). 출처는 `AXLP_PUBLIC_URL` 또는 같은 출처 검사를 통과한 요청 Origin 을 `^https?://host(:port)$` 형식으로 다시 검사(경로·와일드카드 거부) — 이미지 CSP `frame-ancestors` 가 이 출처 하나만 허용.
 - **실습 칸 iframe**: 파드 주소 그대로, sandbox `allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals`(다른 사이트 `*.proxy.runpod.net` 이라 AXLP 출처에 닿지 않는다).
 - **pyproject 올리기**: 256KB·UTF-8·`[project]` 필수, uv 소스의 path·git·직접 참조(`file:`·`git+`)·`constraint-dependencies`·`override-dependencies` 거부(파드에 임의 저장소를 끌어오거나 이미지 torch 고정을 깨지 않게).
 - **비용**: 유휴·최대 수명·예산·동시 수 정리기는 서버와 함께 돌고, RunPod 호출이 실패하면 행을 지우지 않고 다시 시도(파드를 잃지 않음). 시작 때·10분마다 이름 접두사 `axlp-<서버 id>-` 로 고아를 찾아 지운다.
@@ -201,7 +201,7 @@ timestamp: 2026-11-02
 
 # 남은 위험 (수용)
 
-- **RunPod 파드에는 인증이 없다(사용자 수락 2026-11-02).** 파드 주소(`https://<podId>-<포트>.proxy.runpod.net`)를 아는 사람은 누구나 그 Jupyter·VS Code·터미널을 쓰고 파드 env 를 읽는다 — 과정 환경 변수 전부, 그 교육생의 OpenRouter 학습자 키, S3 보존이면 그 교육생 스냅샷 PUT 주소(7일 — 스냅샷을 덮어쓸 수 있음). 주소는 화면 공유·스크린샷·브라우저 기록으로 샐 수 있다. 완화: 과정 env 에 운영 비밀을 넣지 말라는 설정 화면 안내, 학습자 키 한도·회수(과정에서 빼면 자동 회수), 파드는 정지·유휴·최대 수명·명단 빼기 때 삭제(주소도 사라짐), presigned 주소는 그 교육생 키 하나만. 파드 id 는 RunPod 이 정하는 14자 무작위라 추측은 어렵다(**추정** — RunPod 문서로 확인하지 않음).
+- **RunPod 파드에는 인증이 없다(사용자 수락 2026-11-02).** 파드 주소(`https://<podId>-<포트>.proxy.runpod.net`)를 아는 사람은 누구나 그 Jupyter·VS Code·터미널을 쓰고 파드 env 를 읽는다 — 과정 환경 변수 전부, 그 수강생의 OpenRouter 수강생 키, S3 보존이면 그 수강생 스냅샷 PUT 주소(7일 — 스냅샷을 덮어쓸 수 있음). 주소는 화면 공유·스크린샷·브라우저 기록으로 샐 수 있다. 완화: 과정 env 에 운영 비밀을 넣지 말라는 설정 화면 안내, 수강생 키 한도·회수(과정에서 빼면 자동 회수), 파드는 정지·유휴·최대 수명·명단 빼기 때 삭제(주소도 사라짐), presigned 주소는 그 수강생 키 하나만. 파드 id 는 RunPod 이 정하는 14자 무작위라 추측은 어렵다(**추정** — RunPod 문서로 확인하지 않음).
 
 - **평문 LAN(http — 기본 LAN 모드)은 같은 망의 모두를 믿는다.** 교실 Wi-Fi(WPA2-PSK 는 비밀번호를 아는 사람이 핸드셰이크를 잡으면 풀 수 있고, 열린 Wi-Fi 는 더 나쁨)에서 같은 반 누구나 수동으로 엿볼 수 있는 것: 강사의 `better-auth.session_token`(강사 계정 전체), 실습 쿠키(12시간 — 강사는 본 자리마다 IDE·터미널), device 토큰(`/tunnel` 의 `Authorization: Bearer` — 자리를 사칭해 옆 사람 IDE 를 가로챔), 그리고 `/join` 스크립트 바꿔치기. 코드 결함이 아니라 LAN 에서 http 를 쓰기로 한 설계의 결과다. 완화: 믿을 수 있는(격리된) 망에서 쓰고, 민감한 수업은 리버스 프록시 뒤 https(`AXLP_PUBLIC_URL` + `AXLP_LAB_DOMAIN`). 서버 배너가 https 공개 주소가 없으면 이 사실을 한 줄로 알린다(`startup-checks.ts plaintextNotice`), README·운영 문서에도.
 - `AXLP_TRUST_PROXY=true` 인데 프록시를 거치지 않고(또는 들어온 헤더를 지우지 않는 프록시를 거쳐) 서버에 닿을 수 있으면, 그 망의 사용자는 `cf-connecting-ip`·`x-forwarded-for` 위조로 IP 시도 제한을 피할 수 있다. 서버 포트는 프록시에서만 닿게 하고, 프록시는 바깥에서 들어온 해당 헤더를 지운다.
@@ -217,7 +217,7 @@ timestamp: 2026-11-02
   - 앞사람 폴더를 읽는다(커널·터미널·VS Code "폴더 열기").
   - **다음 사람 세션에서 돌 코드를 심는다**: 공유 도구 환경(uvx 캐시)에 `%pip install`, 셸 시작 파일(`~/.zshrc` 등), 이미 있는 다른 사람 폴더의 IPython 시작 스크립트(`.axlp/ipython/profile_default/startup/`)·VS Code 확장, 공유 VS Code 서버(`~/.vscode/cli`).
   - `~/.axlp/client.json` 의 **device 토큰을 훔쳐 다른 PC 에서 이 자리를 사칭**한다(다음 사람이 앉으면 그 사람의 실습 화면이 공격자 PC 의 IDE 로 간다).
-  공용 PC 에서는 교육생마다 OS 계정을 나누고(또는 키오스크·초기화 이미지) 그 계정에서 client 를 돌린다.
+  공용 PC 에서는 수강생마다 OS 계정을 나누고(또는 키오스크·초기화 이미지) 그 계정에서 client 를 돌린다.
 - VS Code 웹은 최근 폴더·설정 일부를 브라우저 저장소(실습 출처 = 자리마다)에 둬서 같은 브라우저 프로필이면 앞사람 기록이 보일 수 있다.
 - macOS 의 `/etc/zshrc` 는 `HISTFILE` 을 `${ZDOTDIR:-$HOME}/.zsh_history` 로 다시 정한다 — 터미널 명령 기록은 사람 폴더가 아니라 공유 `~/.zsh_history` 로 갈 수 있다.
 - 로그아웃은 그 사람의 **모든** 착석을 끝낸다(다른 기기에서 로그아웃해도) — 다시 페어링하면 된다. 세션 만료는 착석을 끝내지 않는다(다음 사람 페어링·로그아웃 때 끝남). 페어링 전 1시간이 지나면 client 는 다시 등록해야 한다.

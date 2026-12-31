@@ -3,7 +3,7 @@
 - IDE 는 늘 경비(ide_guard) 밑에서 돈다: client 가 어떻게 죽든(SIGKILL 포함) 경비의 stdin 이 닫히고, 경비가 IDE 트리를 끈다.
 - 끄기는 트리 단위(psutil): 끄기 직전에 자손(커널·터미널 포함)을 모두 모아 TERM → 기다림 → 남은 것 KILL.
   Jupyter 는 TERM 에 커널을 스스로 정리하므로 먼저 기회를 준다.
-- 자식 환경 변수는 허용 목록만(PATH·HOME·로캘·임시 폴더 등) + `--pass-env` 로 교육생이 직접 고른 것 + 과정 .env 변수(course_env)
+- 자식 환경 변수는 허용 목록만(PATH·HOME·로캘·임시 폴더 등) + `--pass-env` 로 수강생이 직접 고른 것 + 과정 .env 변수(course_env)
   + 어댑터가 정한 것 — client 의 다른 비밀이 IDE·커널로 가지 않게. 사내 인증서·프록시(SSL_CERT_FILE·HTTPS_PROXY 등)는 `--pass-env` 로만.
 - 사람별 상태: IPYTHONDIR·HISTFILE 을 사람 폴더 안(.axlp)으로(macOS 의 /etc/zshrc 는 HISTFILE 을 다시 정할 수 있다).
 - 준비 확인 뒤 IDE 트리의 수신 소켓을 본다: Unix 소켓 IDE 인데 TCP 로 듣고 있으면(사용자 설정이 덮음 등) 끄고 IdeUnavailable,
@@ -58,7 +58,7 @@ SOCKET_NAME = "ide.sock"
 
 
 class IdeUnavailable(Exception):
-    """이 PC 에서 그 IDE 를 쓸 수 없다(설치 안 됨·지원 안 함) — 메시지는 교육생에게 그대로 보여 준다"""
+    """이 PC 에서 그 IDE 를 쓸 수 없다(설치 안 됨·지원 안 함) — 메시지는 수강생에게 그대로 보여 준다"""
 
 
 class IdeStartError(Exception):
@@ -86,7 +86,7 @@ def child_env(
     course_env: Optional[Mapping[str, str]] = None,
     windows: Optional[bool] = None,
 ) -> dict[str, str]:
-    """허용 목록 + pass_env(교육생이 `--pass-env` 로 고른 이름, 있을 때만) + course_env(과정 .env 의 이름·값 — course 프레임,
+    """허용 목록 + pass_env(수강생이 `--pass-env` 로 고른 이름, 있을 때만) + course_env(과정 .env 의 이름·값 — course 프레임,
     이름은 course_apply.usable_env 가 이미 거른 것) + extra(어댑터 — 가장 우선: 과정 변수가 IDE 설정 폴더 등을 덮지 못한다)"""
     windows = os.name == "nt" if windows is None else windows
     allow = _ENV_ALLOW | (_ENV_ALLOW_NT if windows else frozenset())
@@ -233,14 +233,14 @@ class ProcessIde:
         if target.socket:
             if listening:
                 raise IdeUnavailable(
-                    f"{self.name} 가 TCP 포트를 열었어요({', '.join(f'{ip}:{port}' for _p, ip, port in listening)}) — 이 PC 의 다른 웹 페이지가 닿을 수 있어 끄고 멈췄어요. "
+                    f"{self.name} 가 TCP 포트를 열었어요({', '.join(f'{ip}:{port}' for _p, ip, port in listening)}) — 이 PC의 다른 웹 페이지가 닿을 수 있어 끄고 멈췄어요. "
                     "사용자 설정(예: ~/.config/code-server/config.yaml)을 확인하세요."
                 )
             return
         if any(ip not in (LOOPBACK, "::1") for _p, ip, _port in listening):
             raise IdeUnavailable(f"{self.name} 가 127.0.0.1 밖의 주소로 듣고 있어 끄고 멈췄어요")
         if not any(port == target.port for _p, _ip, port in listening):
-            raise IdeStartError(f"{self.name} 포트 {target.port} 를 이 IDE 가 아닌 다른 프로그램이 잡고 있어요 — 다시 시도해요")
+            raise IdeStartError(f"{self.name} 포트 {target.port} 를 이 IDE가 아닌 다른 프로그램이 잡고 있어요 — 다시 시도해요")
 
     def log_tail(self, n: int = 20) -> str:
         try:

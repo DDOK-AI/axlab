@@ -1,7 +1,7 @@
 import { afterAll, expect, test, vi } from 'vitest';
 import { withTempDb } from './helpers/db';
 
-// PATCH /api/me {name}: 강사·보조강사 본인 계정만 표시 이름을 바꾼다. 학습자 이름은 강사가 정한다(403), PIN 익명은 /update-user.
+// PATCH /api/me {name}: 강사·보조강사 본인 계정만 표시 이름을 바꾼다. 수강생 이름은 강사가 정한다(403), PIN 익명은 /update-user.
 let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
 
@@ -59,7 +59,7 @@ test('보조강사 본인 계정도 바꾼다', async () => {
   expect(me.canEditOwnName('a1')).toBe(true);
 });
 
-test('학습자·PIN 익명·어느 과정에서든 학습자인 보조강사는 403(이름은 강사가 정한다)', async () => {
+test('수강생·PIN 익명·어느 과정에서든 수강생인 보조강사는 403(이름은 강사가 정한다)', async () => {
   for (const u of ['s1', 'anon', 'both']) {
     expect((await patch(u, { name: '새이름' })).status).toBe(403);
     expect(nameOf(u)).toBe(u);

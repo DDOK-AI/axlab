@@ -131,14 +131,14 @@ beforeEach(() => {
 });
 
 describe('예약 env 이름', () => {
-  test('이미지 예약 이름(WS_*·LMS_*·JUPYTER_*·RUNPOD_*·PASSWORD·HASHED_PASSWORD·CS_TRUSTED_ORIGINS)은 과정 env 로 못 정한다', () => {
+  test('이미지 예약 이름(WS_*·LMS_*·JUPYTER_*·RUNPOD_*·PASSWORD·HASHED_PASSWORD·CS_TRUSTED_ORIGINS)은 과정 env로 못 정한다', () => {
     for (const n of ['WS_SHARED_URL', 'LMS_ORIGIN', 'JUPYTER_TOKEN', 'RUNPOD_POD_ID', 'PASSWORD', 'HASHED_PASSWORD', 'CS_TRUSTED_ORIGINS']) expect(isReservedEnv(n)).toBe(true);
     expect(isReservedEnv('MY_PASSWORD')).toBe(false);
   });
 });
 
 describe('열기', () => {
-  test('강사 시작 전(selfStart 꺼짐) 교육생 열기는 409, staff 는 열 수 있고, selfStart 면 교육생도', async () => {
+  test('강사 시작 전(selfStart 꺼짐) 수강생 열기는 409, staff는 열 수 있고, selfStart 면 수강생도', async () => {
     setRunpod({ started: false });
     expect(await err(() => P.openPod(S1, 'c1', ORIGIN))).toEqual({ status: 409, message: P.NOT_STARTED });
     expect(deploys()).toHaveLength(0);
@@ -157,7 +157,7 @@ describe('열기', () => {
     }
   });
 
-  test('CPU 파드: 이름 axlp-<서버 id>-<행 id>, env = 과정 env(예약 이름 뺌) + 학습자 키 + LMS_ORIGIN/CS_TRUSTED_ORIGINS, 토큰·비밀번호 없음', async () => {
+  test('CPU 파드: 이름 axlp-<서버 id>-<행 id>, env = 과정 env(예약 이름 뺌) + 수강생 키 + LMS_ORIGIN/CS_TRUSTED_ORIGINS, 토큰·비밀번호 없음', async () => {
     getDb().insert(schema.courseEnv).values([
       { courseId: 'c1', name: 'MY_VAR', valueEnc: seal('c1', 'env', 'MY_VAR', 'hello'), position: 0 },
       { courseId: 'c1', name: 'LMS_ORIGIN', valueEnc: seal('c1', 'env', 'LMS_ORIGIN', 'https://evil.example'), position: 1 },
@@ -184,7 +184,7 @@ describe('열기', () => {
     expect(JSON.stringify(mine)).not.toContain('costPerHr');
   });
 
-  test('출처 형식: 경로·와일드카드·사용자 정보 거부, AXLP_PUBLIC_URL 이 있으면 그것', async () => {
+  test('출처 형식: 경로·와일드카드·사용자 정보 거부, AXLP_PUBLIC_URL이 있으면 그것', async () => {
     for (const bad of ['https://a.example/path', '*', 'https://*.example', 'https://u:p@a.example', 'ftp://a.example', '', null]) {
       expect(await err(() => P.openPod(S1, 'c1', bad))).toEqual({ status: 400, message: P.BAD_ORIGIN });
     }
@@ -263,14 +263,14 @@ describe('GPU 재고 순회', () => {
     const r = await err(() => P.openPod(S1, 'c1', ORIGIN));
     expect(r).toMatchObject({ status: 409 });
     const msg = (r as { message: string }).message;
-    expect(msg).toContain('지금 쓸 수 있는 GPU 가 없어요');
+    expect(msg).toContain('지금 쓸 수 있는 GPU가 없어요');
     for (const t of ['A40 · 보안', 'RTX 4090 · 보안', 'A40 · 커뮤니티', 'RTX 4090 · 커뮤니티']) expect(msg).toContain(t);
     expect(tried()).toHaveLength(4);
     expect(live()).toHaveLength(0);
     expect(rows()[0].status).toBe('failed');
   });
 
-  test('재고 없음이 아닌 오류(키·한도)는 다음 GPU 로 넘어가지 않는다', async () => {
+  test('재고 없음이 아닌 오류(키·한도)는 다음 GPU로 넘어가지 않는다', async () => {
     setRunpod({ started: true, image: GPU, gpuTypes: [A40, RTX], diskGb: 40 });
     fake.deploy = () => ({ status: 400, body: { detail: 'Insufficient funds — please add credits' } });
     expect(await err(() => P.openPod(S1, 'c1', ORIGIN))).toEqual({ status: 409, message: P.RUNPOD_QUOTA });
@@ -282,14 +282,14 @@ describe('GPU 재고 순회', () => {
     expect(deploys()).toHaveLength(1);
   });
 
-  test('CPU 는 보안 클라우드 한 번(커뮤니티로 넘어가지 않음)', () => {
+  test('CPU는 보안 클라우드 한 번(커뮤니티로 넘어가지 않음)', () => {
     expect(P.deployAttempts({ gpuTypes: [], cloudType: 'SECURE', communityFallback: true }, false)).toEqual([{ cloudType: 'SECURE' }]);
     expect(P.deployAttempts({ gpuTypes: [A40], cloudType: 'COMMUNITY', communityFallback: true }, true)).toEqual([{ gpuTypeId: A40, cloudType: 'COMMUNITY' }]);
   });
 });
 
 describe('네트워크 볼륨', () => {
-  test('첫 열기에 교육생 볼륨을 만들고, 다시 열면 같은 볼륨·같은 데이터센터(설정이 바뀌어도)', async () => {
+  test('첫 열기에 수강생 볼륨을 만들고, 다시 열면 같은 볼륨·같은 데이터센터(설정이 바뀌어도)', async () => {
     setRunpod({ started: true, persistence: 'volume', volumeDataCenterId: 'EU-RO-1', volumeSizeGb: 10 });
     await P.openPod(S1, 'c1', ORIGIN);
     const vols = fake.calls.filter((c) => c.method === 'POST' && c.path === '/v2/network-volumes');
@@ -310,7 +310,7 @@ describe('네트워크 볼륨', () => {
     setRunpod({ started: true, image: GPU, gpuTypes: [A40, RTX], diskGb: 40, persistence: 'volume', volumeDataCenterId: 'EU-RO-1', volumeSizeGb: 10, communityFallback: true });
     fake.deploy = () => noStock;
     const r = await err(() => P.openPod(S1, 'c1', ORIGIN));
-    expect((r as { message: string }).message).toBe('작업이 보관된 데이터센터(EU-RO-1)에 지금 쓸 수 있는 GPU 가 없어요 (시도한 것: A40 · 보안, RTX 4090 · 보안). 잠시 뒤 다시 시도하거나 강사에게 알려 주세요');
+    expect((r as { message: string }).message).toBe('작업이 보관된 데이터센터(EU-RO-1)에 지금 쓸 수 있는 GPU가 없어요 (시도한 것: A40 · 보안, RTX 4090 · 보안). 잠시 후 다시 시도하거나 강사에게 알려 주세요');
     expect(deploys().map((c) => `${c.body!.dataCenterIds}|${c.body!.cloud}`)).toEqual(['EU-RO-1|SECURE', 'EU-RO-1|SECURE']);
     expect(P.deployAttempts({ gpuTypes: [A40], cloudType: 'COMMUNITY', communityFallback: true }, true, true)).toEqual([{ gpuTypeId: A40, cloudType: 'SECURE' }]);
     expect(JSON.parse(audits('runpod.pod_open_failed')[0].meta!)).toMatchObject({ reason: 'no_stock', tried: 2 });
@@ -318,7 +318,7 @@ describe('네트워크 볼륨', () => {
 });
 
 describe('정지·정리기', () => {
-  test('본인 정지 = 파드 삭제, staff 는 교육생 것, 교육생은 남의 것 못 끔', async () => {
+  test('본인 정지 = 파드 삭제, staff는 수강생 것, 수강생은 남의 것 못 끔', async () => {
     await P.openPod(S1, 'c1', ORIGIN);
     expect(await statusOf(() => P.stopPod(S2, 'c1', 's1'))).toBe(403);
     expect(await P.stopPod(S1, 'c1')).toEqual({ status: 'stopped' });
@@ -365,7 +365,7 @@ describe('정지·정리기', () => {
     expect(JSON.parse(audits('runpod.pod_stop')[1].meta!).reason).toBe('max_hours');
   });
 
-  test('배포 결과를 모르면(연결 오류) creating 으로 남고, 재시작 뒤 reconcile 이 이름으로 붙이거나 실패로 닫는다', async () => {
+  test('배포 결과를 모르면(연결 오류) creating으로 남고, 재시작 뒤 reconcile이 이름으로 붙이거나 실패로 닫는다', async () => {
     fake.rest.set('POST /pods', { status: 503, body: { detail: 'unavailable' } });
     expect(await statusOf(() => P.openPod(S1, 'c1', ORIGIN))).toBe(502);
     const r = live()[0];
@@ -387,7 +387,7 @@ describe('정지·정리기', () => {
     expect(rows().find((x) => x.id === r2.id)!.status).toBe('failed');
   });
 
-  test('재시작 뒤 reconcile: 사라진 파드는 닫고, DB 에 없는 이 서버 파드(고아)는 지우고 알림, 다른 이름은 건드리지 않음', async () => {
+  test('재시작 뒤 reconcile: 사라진 파드는 닫고, DB에 없는 이 서버 파드(고아)는 지우고 알림, 다른 이름은 건드리지 않음', async () => {
     await P.openPod(S1, 'c1', ORIGIN);
     await P.openPod(S2, 'c1', ORIGIN);
     const r1 = live().find((x) => x.userId === 's1')!;
@@ -430,7 +430,7 @@ describe('정지·정리기', () => {
 });
 
 describe('비용 추정·목록·권한', () => {
-  test('누적 추정 = 시간당 가격 × 켜진 시간(정지 포함), staff 목록에 주소 없음, 교육생은 목록 못 봄', async () => {
+  test('누적 추정 = 시간당 가격 × 켜진 시간(정지 포함), staff 목록에 주소 없음, 수강생은 목록 못 봄', async () => {
     const h = 3_600_000;
     const now = Date.now();
     getDb().insert(schema.runpodPods).values([
@@ -469,7 +469,7 @@ describe('비용 추정·목록·권한', () => {
 });
 
 describe('실습 시작 · 모두 시작 · 모두 정지', () => {
-  test('시작은 강사만(감사 runpod.start), 모두 정지는 시작을 끄고 전부 끈다 — 다시 불러도 같다', async () => {
+  test('시작은 강사만(감사 runpod.start), 모두 정지는 시작을 끄고 전부 끈다. 다시 불러도 같다', async () => {
     setRunpod({ started: false });
     expect(await statusOf(() => BK.startLab(A1, 'c1'))).toBe(403);
     expect(BK.startLab(T1, 'c1')).toEqual({ started: true });
@@ -487,7 +487,7 @@ describe('실습 시작 · 모두 시작 · 모두 정지', () => {
     expect(audits('runpod.pod_stop').every((a) => JSON.parse(a.meta!).reason === 'stop_all')).toBe(true);
   });
 
-  test('모두 시작: 교육생 모두(이미 켜진 사람은 그대로), 시작으로 바뀜, 진행은 소켓, 강사만', async () => {
+  test('모두 시작: 수강생 모두(이미 켜진 사람은 그대로), 시작으로 바뀜, 진행은 소켓, 강사만', async () => {
     setRunpod({ started: false });
     await P.openPod(A1, 'c1', ORIGIN); // staff 파드는 대상 아님
     current = S1;
@@ -503,14 +503,14 @@ describe('실습 시작 · 모두 시작 · 모두 정지', () => {
     expect(BK.listCoursePods(T1, 'c1')).toMatchObject({ started: true, startAll: { total: 3, done: 3, running: false } });
     expect(audits('runpod.start_all')).toHaveLength(1);
     const pod = audits('runpod.pod_open').find((a) => a.targetId?.includes('s2') || a.summary.includes('미리'));
-    expect(pod!.summary).toBe('교육생 실습 환경을 미리 열었어요');
+    expect(pod!.summary).toBe('수강생 실습 환경을 미리 열었어요');
     const prog = emits.filter((e) => e.event === 'runpod:start_all');
     expect(prog.length).toBeGreaterThanOrEqual(4);
     expect(prog.at(-1)!.payload).toMatchObject({ running: false, done: 3 });
     expect(getDb().select({ o: schema.courseRunpod.labOrigin }).from(schema.courseRunpod).get()!.o).toBe(ORIGIN);
   });
 
-  test('모두 시작도 재고 순회·동시 수·예산을 그대로 — 교육생별 결과', async () => {
+  test('모두 시작도 재고 순회·동시 수·예산을 그대로 — 수강생별 결과', async () => {
     setRunpod({ started: false, image: GPU, gpuTypes: [A40, RTX], diskGb: 40, maxPods: 2 });
     let n = 0;
     fake.deploy = (b) => {
@@ -524,7 +524,7 @@ describe('실습 시작 · 모두 시작 · 모두 정지', () => {
     expect(n).toBe(4);
   });
 
-  test('모두 시작 중 모두 정지: 남은 교육생은 cancelled, 만드는 중이던 파드도 끈다', async () => {
+  test('모두 시작 중 모두 정지: 남은 수강생은 cancelled, 만드는 중이던 파드도 끈다', async () => {
     setRunpod({ started: false });
     fake.rest.set('POST /pods', { delayMs: 150, status: 201, body: { id: 'slow1', status: 'RUNNING', cost: 0.06 } });
     const job = BK.startAllPods(T1, 'c1', ORIGIN);
@@ -599,7 +599,7 @@ describe('예약', () => {
     await R.reap(at('2026-11-03T09:00'));
     expect(active()).toEqual({ a: 'o:2026-11-03T09:00', s: true });
     expect(audits('runpod.schedule_start')).toHaveLength(1);
-    expect(deploys()).toHaveLength(0); // 교육생이 열 때 만든다
+    expect(deploys()).toHaveLength(0); // 수강생이 열 때 만든다
     await P.openPod(S1, 'c1', ORIGIN);
     await SC.scheduleTick(at('2026-11-03T10:00'));
     expect(audits('runpod.schedule_start')).toHaveLength(1); // 같은 칸은 한 번
@@ -690,7 +690,7 @@ describe('리뷰 1차 수정', () => {
     expect(audits('runpod.pod_stop')).toHaveLength(1);
   });
 
-  test('배포 중 정지 + 결과 모름(연결 오류): stopping 으로 남고, 맞추기는 붙이지 않고 이름으로 찾아 끈다', async () => {
+  test('배포 중 정지 + 결과 모름(연결 오류): stopping으로 남고, 맞추기는 붙이지 않고 이름으로 찾아 끈다', async () => {
     fake.rest.set('POST /pods', { delayMs: 120, status: 503, body: { detail: 'x' } });
     const p = err(() => P.openPod(S1, 'c1', ORIGIN));
     await sleep(30);
@@ -715,7 +715,7 @@ describe('리뷰 1차 수정', () => {
     expect(audits('runpod.pod_stop')).toHaveLength(1);
   });
 
-  test('보조강사는 교육생 파드만 끌 수 있다(강사·다른 보조강사 것은 403), 강사는 누구든', async () => {
+  test('보조강사는 수강생 파드만 끌 수 있다(강사·다른 보조강사 것은 403), 강사는 누구든', async () => {
     addUser('a2', '보조2');
     member('c1', 'a2', 'assistant');
     await P.openPod(T1, 'c1', ORIGIN);
@@ -988,7 +988,7 @@ describe('리뷰 Task 5 1차 — 준비 감시·정지 한 번·실습 방식 �
   });
 });
 
-test('"교육생이 직접 열기"를 바꾸면 과정 방에 runpod:started(학습 화면이 내 상태를 다시 묻는다)', async () => {
+test('"수강생이 직접 열기"를 바꾸면 과정 방에 runpod:started(학습 화면이 내 상태를 다시 묻는다)', async () => {
   const S = await import('@/server/runpod/settings');
   emits.length = 0;
   await S.saveRunpodSettings(T1, 'c1', { selfStart: true });
@@ -1023,7 +1023,7 @@ describe('최종 리뷰 수정', () => {
     expect(live()).toHaveLength(0);
   });
 
-  test('맞추기: ERROR 인 파드도 EXITED 처럼 지운다(회복되지 않는데 요금이 나올 수 있다)', async () => {
+  test('맞추기: ERROR 인 파드도 EXITED처럼 지운다(회복되지 않는데 요금이 나올 수 있다)', async () => {
     await P.openPod(S1, 'c1', ORIGIN);
     fake.pods[0].status = 'ERROR';
     await R.reconcile(Date.now());
@@ -1032,7 +1032,7 @@ describe('최종 리뷰 수정', () => {
     expect(rows()[0].stopReason).toBe('exited');
   });
 
-  test('준비 감시: podStatus 를 기다리는 사이 본인이 끄면 다시 열지 않는다', async () => {
+  test('준비 감시: podStatus를 기다리는 사이 본인이 끄면 다시 열지 않는다', async () => {
     await P.openPod(S1, 'c1', ORIGIN);
     const r = live()[0];
     fake.rest.set('GET /pods/' + r.podId, { delayMs: 150, body: { id: r.podId, name: r.name, status: 'RUNNING', costPerHr: 0.06, dataCenterId: 'EU-RO-1' } });
@@ -1149,7 +1149,7 @@ describe('최종 리뷰 수정', () => {
     expect(live()[0].volumeId).toBe('volGhost');
   });
 
-  test('맞추기: 기록에 없는 이 서버 볼륨은 적기만(지우지 않음) — 과정을 모르면 서버 관리자 목록, 같은 교육생의 두 번째 볼륨은 그 과정 목록, 사라지면 줄도 지움', async () => {
+  test('맞추기: 기록에 없는 이 서버 볼륨은 적기만(지우지 않음) — 과정을 모르면 서버 관리자 목록, 같은 수강생의 두 번째 볼륨은 그 과정 목록, 사라지면 줄도 지움', async () => {
     setRunpod(VOL);
     await P.openPod(S1, 'c1', ORIGIN);
     const prefix = P.volumeNamePrefix();
@@ -1210,7 +1210,7 @@ describe('최종 리뷰 수정', () => {
     expect(getDb().select().from(schema.runpodOrphanVolumes).all()).toHaveLength(1);
   });
 
-  test('과정에서 빠진 교육생 볼륨: 목록에 표시(member false)·켜진 파드 표시, 강사 알림·감사 하루 한 번, 과정 모르는 볼륨은 서버 감사', async () => {
+  test('과정에서 빠진 수강생 볼륨: 목록에 표시(member false)·켜진 파드 표시, 강사 알림·감사 하루 한 번, 과정 모르는 볼륨은 서버 감사', async () => {
     setRunpod(VOL);
     await P.openPod(S1, 'c1', ORIGIN);
     await P.openPod(S2, 'c1', ORIGIN);
@@ -1231,14 +1231,14 @@ describe('최종 리뷰 수정', () => {
       // 같은 날 다시 — 알림 없음 · 하루 뒤 — 다시
       expect(VS.volumeNotices(t + 60_000)).toEqual([]);
       expect(VS.volumeNotices(t + VS.VOLUME_NOTICE_MS + 60_000).sort()).toEqual(['c1', 'server']);
-      // 강사는 빠진 교육생 볼륨을 하나씩 지울 수 있다
+      // 강사는 빠진 수강생 볼륨을 하나씩 지울 수 있다
       expect((await BK.deleteLearnerVolumes(T1, 'c1', 's2')).results).toEqual([{ userId: 's2', result: 'deleted' }]);
     } finally {
       member('c1', 's2', 'learner');
     }
   });
 
-  test('열기는 과정 소속이 아니면 gate 와 상관없이 거부 — 모두 시작 중 빠진 교육생은 파드가 생기지 않는다', async () => {
+  test('열기는 과정 소속이 아니면 gate와 상관없이 거부 — 모두 시작 중 빠진 수강생은 파드가 생기지 않는다', async () => {
     expect(await statusOf(() => P.openFor('c1', { userId: 'x1', actor: 'system', gate: false, origin: ORIGIN }))).toBe(403);
     for (const u of ['s4', 's5', 's6']) {
       addUser(u, '학생' + u);
@@ -1248,7 +1248,7 @@ describe('최종 리뷰 수정', () => {
       fake.rest.set('POST /pods', { delayMs: 120, status: 201, body: { id: 'slowX', status: 'RUNNING', cost: 0.06 } });
       const { promise } = BK.startAllPods(T1, 'c1', ORIGIN);
       await sleep(20);
-      // 5·6번째 교육생은 아직 기다리는 중 — 명단에서 뺀다
+      // 5·6번째 수강생은 아직 기다리는 중 — 명단에서 뺀다
       getDb().delete(schema.courseMembers).where(eq(schema.courseMembers.userId, 's6')).run();
       const p = await promise;
       expect(p.results.find((x) => x.userId === 's6')?.result).toBe('failed');

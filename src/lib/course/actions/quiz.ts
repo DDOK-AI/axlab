@@ -6,7 +6,7 @@ import type { Answers, QuestionForm, QuestionMc, QuestionSa, Quiz, QuizGraded, Q
 import type { CourseActions, CourseState } from '../store';
 import { apiAction, busyGuard, type StoreCtx } from './ctx';
 
-// 서버 퀴즈 목록 → 스토어 상태 (학습자: 내 제출·서버 채점 결과, 스태프: 응시 현황 입력)
+// 서버 퀴즈 목록 → 스토어 상태 (수강생: 내 제출·서버 채점 결과, 스태프: 응시 현황 입력)
 export function quizState(v: QuizListView): Partial<CourseState> {
   if (v.role === 'staff') return { quizzes: v.quizzes, quizLearners: v.learners, quizSubs: v.subs, quizManage: true };
   const results: Record<string, Answers> = {};
@@ -75,7 +75,7 @@ export function quizActions(ctx: StoreCtx): QuizActions {
       const quiz = st.quizzes.find((z) => z.id === st.quizId);
       const lim = quiz ? limitOf(quiz) * 60 : 0;
       // 제한 시간 또는 응시 기간 종료 → 한 번만 자동 제출(타이머를 먼저 멈춘다).
-      // 제출 요청이 실패해도 다시 시도하지 않는다 — 서버가 마감 뒤 임시 저장 답으로 강제 제출하고, 학습자는 직접 다시 제출할 수 있다.
+      // 제출 요청이 실패해도 다시 시도하지 않는다 — 서버가 마감 뒤 임시 저장 답으로 강제 제출하고, 수강생은 직접 다시 제출할 수 있다.
       const timeUp = !!lim && Math.floor((now - st.takeStart) / 1000) >= lim;
       const closed = !st.preview && !!quiz && now >= ms(quiz.end);
       if (timeUp || closed) {
@@ -212,7 +212,7 @@ export function quizActions(ctx: StoreCtx): QuizActions {
         const r = await quizCall<{ quiz: Quiz }>('PATCH', quizUrl('/' + encodeURIComponent(id)), { visible: v });
         if (!r) return;
         replaceQuiz(r.quiz);
-        get().showToast(v ? '학습자에게 공개했어요' : '비공개로 바꿨어요');
+        get().showToast(v ? '수강생에게 공개했어요' : '비공개로 바꿨어요');
       });
     },
 
@@ -300,7 +300,7 @@ export function quizActions(ctx: StoreCtx): QuizActions {
       const submitted = quizStats(ez, st.quizLearners, st.quizSubs[ez.id] || [], nowMs()).submitted;
       get().askThen({
         title: '‘' + ez.title + '’ 퀴즈를 삭제할까요?',
-        text: '문제' + (submitted ? '와 학습자 ' + submitted + '명의 응시 기록' : '') + '이 모두 사라지고 되돌릴 수 없어요.',
+        text: '문제' + (submitted ? '와 수강생 ' + submitted + '명의 응시 기록' : '') + '이 모두 사라지고 되돌릴 수 없어요.',
         run: () => {
           void quizOnce(async () => {
             const r = await quizCall<{ ok: boolean }>('DELETE', quizUrl('/' + encodeURIComponent(ez.id)));

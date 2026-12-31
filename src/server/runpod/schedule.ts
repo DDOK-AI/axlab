@@ -25,7 +25,7 @@ export const BAD_SCHEDULE = '예약 형식을 확인해 주세요 (한 번: 시�
 export const SCHEDULE_TOO_MANY = `예약은 ${RUNPOD_SCHEDULE_LIMITS.entries}개까지 둘 수 있어요`;
 export const SCHEDULE_END_BEFORE_START = '예약의 끝 시각은 시작 시각보다 뒤여야 해요';
 export const SCHEDULE_TOO_LONG = `예약 한 칸은 ${RUNPOD_SCHEDULE_LIMITS.maxWindowHours}시간까지예요`;
-export const SCHEDULE_OVERLAP = '겹치는 예약이 있어요. 미리 열기는 시작 10분 전부터예요 — 시간이 겹치지 않게 고쳐 주세요';
+export const SCHEDULE_OVERLAP = '겹치는 예약이 있어요. 미리 열기는 시작 10분 전부터예요. 시간이 겹치지 않게 고쳐 주세요';
 /** 예약 시작 적용을 다시 해 보는 횟수(주기마다 한 번) */
 export const SCHEDULE_START_RETRIES = 3;
 
@@ -229,7 +229,7 @@ function tryStart(courseId: string, w: Window, labOrigin: string | null): void {
     alertStaff(courseId, { kind: 'schedule', action: 'start_failed', key: w.key, attempt: n, giveUp, message });
     log.warn('runpod schedule start failed', { courseId, key: w.key, attempt: n, giveUp, err: e });
     if (!giveUp) return;
-    // 포기 — 교육생이 각자 열 수 있게 시작만 해 두고(가능하면) 이 칸은 적용한 것으로
+    // 포기 — 수강생이 각자 열 수 있게 시작만 해 두고(가능하면) 이 칸은 적용한 것으로
     try {
       startLabAs('system', courseId);
     } catch {

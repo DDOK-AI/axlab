@@ -132,7 +132,7 @@ test('강사·보조강사 계정은 수강생으로 붙일 수 없고(409) 명�
   await expect(R.resetLearnerPassword(cid, a.assist.id!, 'hijack1', 't1')).rejects.toMatchObject({ status: 403 });
 });
 
-test('다른 강사(B)가 만든 수강생: A 는 붙일 수 없고(409·CSV 거부) A 쪽 사람은 초기화할 수 없다(403)', async () => {
+test('다른 강사(B)가 만든 수강생: A는 붙일 수 없고(409·CSV 거부) A 쪽 사람은 초기화할 수 없다(403)', async () => {
   const cB = newCourse('t2');
   const b = await R.addLearner(cB, { name: '비학생', email: 'bstudent@example.com', password: 'bpass1' }, 't2');
   const cA = newCourse('t1');
@@ -145,7 +145,7 @@ test('다른 강사(B)가 만든 수강생: A 는 붙일 수 없고(409·CSV 거
   expect(imp.rows.map((r: { reason?: string }) => r.reason)).toEqual(['taken', undefined]);
   expect(imp.added).toHaveLength(1);
 
-  // 그 수강생이 A 과정에 들어와 있어도(예: 예전 데이터) A 의 강사·교육생 관리 보조강사는 초기화할 수 없다
+  // 그 수강생이 A 과정에 들어와 있어도(예: 예전 데이터) A 의 강사·수강생 관리 보조강사는 초기화할 수 없다
   getDb().insert(schema.courseMembers).values({ courseId: cA, userId: b.student.id!, role: 'learner' }).run();
   await expect(R.resetLearnerPassword(cA, b.student.id!, 'hijack1', 't1')).rejects.toMatchObject({ status: 403 });
   const ta = await R.addAssistant(cA, { name: '에이조교', email: 'ata@example.com', perms: ['students'], password: 'atapass1' }, 't1');
@@ -157,7 +157,7 @@ test('다른 강사(B)가 만든 수강생: A 는 붙일 수 없고(409·CSV 거
   expect(await canLogin('bstudent@example.com', 'bpass2')).toBe(true);
 });
 
-test('A 가 만든 수강생은 A 의 두 번째 과정에 붙일 수 있고, 거기서 초기화도 된다', async () => {
+test('A가 만든 수강생은 A의 두 번째 과정에 붙일 수 있고, 거기서 초기화도 된다', async () => {
   const c1 = newCourse('t1');
   const c2 = newCourse('t1');
   const a = await R.addLearner(c1, { name: '에이소유', password: 'own111' }, 't1');
@@ -166,7 +166,7 @@ test('A 가 만든 수강생은 A 의 두 번째 과정에 붙일 수 있고, �
   const s = await R.resetLearnerPassword(c2, a.student.id!, 'own222', 't1');
   expect(s.pw).toBe('own222');
   expect(await canLogin('에이소유', 'own222')).toBe(true);
-  // 두 번째 과정의 교육생 관리 보조강사라도 소유 과정(c1) 사람이 아니면 초기화할 수 없다
+  // 두 번째 과정의 수강생 관리 보조강사라도 소유 과정(c1) 사람이 아니면 초기화할 수 없다
   const ta = await R.addAssistant(c2, { name: '둘째조교', email: 'ta-c2@example.com', perms: ['students'], password: 'tac2pw' }, 't1');
   await expect(R.resetLearnerPassword(c2, a.student.id!, 'own333', ta.assist.id!)).rejects.toMatchObject({ status: 403 });
 });
@@ -205,7 +205,7 @@ test('보조강사로 붙이기: 다른 강사의 수강생은 409(그 강사는
   expect(await canLogin('mine@example.com', 'minepw1')).toBe(true);
 });
 
-test("이메일 없이 '@' 가 든 이름은 아이디로 쓸 수 없다(400, CSV 'name')", async () => {
+test("이메일 없이 '@'가 든 이름은 아이디로 쓸 수 없다(400, CSV 'name')", async () => {
   const cid = newCourse();
   as('t1');
   const res = await membersRoute.POST(req(`/api/courses/${cid}/members`, 'POST', { name: 'a@b.co', email: '', password: 'abc123' }), ctx(cid));
@@ -311,7 +311,7 @@ test('보조강사 추가: 새 계정은 이메일·강사가 정한 비밀번�
   expect(R.listMembers(cid).assists.map((a) => a.email)).toEqual(['ta@example.com']);
 });
 
-test('목록 응답 JSON 에는 password·pw 키가 없고, PIN 입장 수강생은 method pin', async () => {
+test('목록 응답 JSON에는 password·pw 키가 없고, PIN 입장 수강생은 method pin', async () => {
   const cid = newCourse();
   await R.addLearner(cid, { name: '목록확인', email: 'list@example.com', password: 'listpw1' }, 't1');
   await R.addAssistant(cid, { name: '조교2', email: 'ta2@example.com', perms: ['students'], password: 'tapass2' }, 't1');
@@ -433,7 +433,7 @@ test('CSV 행 판정: 형식·빈 행·파일 안 중복·이미 소속·남의 
   expect(out.added.map((s) => s.name)).toEqual(['새사람', '내학생', '이름학생c', '외부', '새이름']);
 });
 
-test('CSV: 같은 파일을 동시에 두 번 올리면 사람마다 한 번만 소속된다(지금 동작: 늦은 쪽은 계정 만들기 경합으로 DB 오류 → 500 이 될 수 있다)', async () => {
+test('CSV: 같은 파일을 동시에 두 번 올리면 사람마다 한 번만 소속된다(지금 동작: 늦은 쪽은 계정 만들기 경합으로 DB 오류 → 500이 될 수 있다)', async () => {
   const cid = newCourse('t1');
   const csv = '이름,이메일\n동시1,con1@example.com\n동시2,con2@example.com\n동시3,';
   const res = await Promise.allSettled([

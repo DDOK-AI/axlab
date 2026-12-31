@@ -11,7 +11,7 @@ test('위키 원고의 링크가 모두 살아 있고, 게시본은 위키·저�
   expect(files['Home.md']).toContain('https://raw.githubusercontent.com/DDOK-AI/axlp/main/docs/images/lecture.png');
 });
 
-test('강사 한 줄의 버전이 package.json 과 같다', () => {
+test('강사 한 줄의 버전이 package.json과 같다', () => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
   for (const text of Object.values(buildWiki().files)) for (const m of text.matchAll(/axlp\[server\]==([\w.]+)/g)) expect(m[1]).toBe(version);
 });

@@ -99,13 +99,13 @@ describe('유출 검사', () => {
     ['token-anthropic', J('sk-ant-', 'api03-0123456789abcdefghij')],
     ['token-aws', J('AKIA', 'ABCDEFGHIJKLMNOP')],
   ];
-  test.each(samples)('%s 를 찾는다', (rule, text) => {
+  test.each(samples)('%s를 찾는다', (rule, text) => {
     const leaks = scanLeaks([{ path: 'a.md', data: Buffer.from(`앞\n${text}\n뒤`) }]);
     expect(leaks.map((l: { rule: string; line: number }) => [l.rule, l.line])).toEqual([[rule, 2]]);
   });
 
   test('비슷하지만 무해한 글자는 넘긴다', () => {
-    const ok = ['192.168.0.10', '10.0.0.1', '110.10.1.1', 'gitlab.com', 'sk-or- 키 모양', 'glpat- 접두사', '*.pem 은 gitignore', 'AKIA 로 시작'];
+    const ok = ['192.168.0.10', '10.0.0.1', '110.10.1.1', 'gitlab.com', 'sk-or- 키 모양', 'glpat- 접두사', '*.pem은 gitignore', 'AKIA로 시작'];
     expect(scanLeaks([{ path: 'a.md', data: Buffer.from(ok.join('\n')) }])).toEqual([]);
   });
 
@@ -157,7 +157,7 @@ describe('scripts/export-public.mjs (임시 레포)', () => {
 
   test('유출이 있으면 아무것도 쓰지 않고 실패, 토큰 값은 가린다', () => {
     const token = J('glpat-', 'abcdefghijklmnopqrstuvwx');
-    const repo = makeRepo({ ...base, 'docs/ops.md': J('서버 10.', '10.40.10 에 배포\n토큰 ', token, '\n') });
+    const repo = makeRepo({ ...base, 'docs/ops.md': J('서버 10.', '10.40.10에 배포\n토큰 ', token, '\n') });
     const target = join(tmp('axlp-export-out-'), 'public');
     const r = runExport(repo, target);
     expect(r.code).toBe(1);
@@ -167,7 +167,7 @@ describe('scripts/export-public.mjs (임시 레포)', () => {
     expect(r.err).not.toContain(token);
   });
 
-  test('.publicleak-allow 의 예외는 넘기고, 쓰이지 않는 예외는 알린다', () => {
+  test('.publicleak-allow의 예외는 넘기고, 쓰이지 않는 예외는 알린다', () => {
     const repo = makeRepo({
       ...base,
       'tests/fixture.test.ts': J("const vpn = '10.", "10.100.10';\n"),
@@ -208,7 +208,7 @@ describe('scripts/export-public.mjs (임시 레포)', () => {
 describe('이 레포', () => {
   const inGit = spawnSync('git', ['-C', root, 'rev-parse', '--verify', 'HEAD'], { stdio: 'ignore' }).status === 0;
   // 커밋된 HEAD 기준 — 공개 트리가 깨끗해야 한다(걸리면 .publicignore·내부 구간·.publicleak-allow 로 정리)
-  test.skipIf(!inGit)('HEAD 의 공개 트리에 유출이 없다', () => {
+  test.skipIf(!inGit)('HEAD의 공개 트리에 유출이 없다', () => {
     const r = buildExport({ repo: root });
     expect(r.leaks.map((l: { path: string; line: number; rule: string }) => `${l.path}:${l.line} ${l.rule}`)).toEqual([]);
     expect(r.files.length).toBeGreaterThan(100);

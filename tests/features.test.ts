@@ -2,7 +2,7 @@ import { afterAll, expect, test, vi } from 'vitest';
 import { withTempDb } from './helpers/db';
 import { multipartRequest } from './helpers/upload';
 
-// 과정 기능 켜기·끄기(features)를 서버가 지킨다: 끈 기능은 학습자 API 가 403(퀴즈 목록은 빈 목록).
+// 과정 기능 켜기·끄기(features)를 서버가 지킨다: 끈 기능은 수강생 API 가 403(퀴즈 목록은 빈 목록).
 // 강사·보조강사는 꺼져 있어도 막지 않는다(준비할 수 있게).
 let current: { userId: string; name: string; kind: 'account' | 'anonymous' } | null = null;
 vi.mock('@/server/viewer', () => ({ getViewerOrNull: async () => current }));
@@ -53,7 +53,7 @@ function setup() {
 }
 const off = (cid: string, f: string) => C.updateCourse(cid, { features: { [f]: false } });
 
-test('퀴즈 꺼짐: 학습자 목록은 빈 목록, 응시 시작·임시 저장·제출 403 — 강사·보조강사는 그대로', async () => {
+test('퀴즈 꺼짐: 수강생 목록은 빈 목록, 응시 시작·임시 저장·제출 403 — 강사·보조강사는 그대로', async () => {
   const cid = setup();
   const quiz = Q.upsertQuiz(cid, null, {
     title: '퀴즈', desc: '', start: toKstInput(Date.now() - 3_600_000), end: toKstInput(Date.now() + 3_600_000), limit: 10, attempts: 2,
@@ -79,7 +79,7 @@ test('퀴즈 꺼짐: 학습자 목록은 빈 목록, 응시 시작·임시 저�
   expect(((await (await quizzesRoute.GET(req('/x'), ctx(cid))).json()) as { quizzes: unknown[] }).quizzes).toHaveLength(1);
 });
 
-test('자료 꺼짐: 학습자 목록·내려받기·올리기 403(교안은 교안 기능을 따른다) — 강사·보조강사는 그대로', async () => {
+test('자료 꺼짐: 수강생 목록·내려받기·올리기 403(교안은 교안 기능을 따른다) — 강사·보조강사는 그대로', async () => {
   const cid = setup();
   as('t1');
   const data = (await (await filesRoute.POST(await upload(cid, 'a.csv', 'x,y'), ctx(cid))).json()) as { file: { id: string } };
@@ -100,7 +100,7 @@ test('자료 꺼짐: 학습자 목록·내려받기·올리기 403(교안은 교
   expect((await fileRoute.GET(req('/x'), fctx(data.file.id))).status).toBe(200);
 });
 
-test('교안 꺼짐: 학습자 교안 403(자료 메뉴로 교안 파일을 받는 것도) — 강사는 그대로', async () => {
+test('교안 꺼짐: 수강생 교안 403(자료 메뉴로 교안 파일을 받는 것도) — 강사는 그대로', async () => {
   const cid = setup();
   as('t1');
   const deck = (await (await slidesRoute.POST(await upload(cid, 'deck.pdf', PDF, `/api/courses/${cid}/slides`), ctx(cid))).json()) as { file: { id: string } };
@@ -114,7 +114,7 @@ test('교안 꺼짐: 학습자 교안 403(자료 메뉴로 교안 파일을 받�
   expect((await slidesRoute.GET(req('/x'), ctx(cid))).status).toBe(200);
 });
 
-test('소통 꺼짐: 학습자 과정 방 입장·보내기·반응·기록 403, 첫 값의 채널은 빈 목록 — 강사·보조강사는 그대로', async () => {
+test('소통 꺼짐: 수강생 과정 방 입장·보내기·반응·기록 403, 첫 값의 채널은 빈 목록 — 강사·보조강사는 그대로', async () => {
   const cid = setup();
   const ch = getDb().select().from(schema.channels).where(eq(schema.channels.courseId, cid)).all().find((c) => c.posting === 'all')!;
   const msg = chat.sendMessage('t1', { channelId: ch.id, text: '안녕하세요' });

@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vit
 import WebSocket from 'ws';
 import { withTempDb } from './helpers/db';
 
-// 터널 course 프레임(spec "server ↔ client 프로토콜"): 조립(과정 env + 그 사람의 학습자 키 + 공급자, 실습 꺼짐이면 practice·materials null,
+// 터널 course 프레임(spec "server ↔ client 프로토콜"): 조립(과정 env + 그 사람의 수강생 키 + 공급자, 실습 꺼짐이면 practice·materials null,
 // env 합계 64KB 넘으면 env 없이), 그리고 실제 허브 + 가짜 client 로 착석 시 수신·그 과정 자리만 갱신·남의 키 안 섞임·로그엔 크기만.
 const tmp = withTempDb();
 afterAll(() => tmp.cleanup());
@@ -84,7 +84,7 @@ describe('buildCourseFrame', () => {
     expect(F.buildCourseFrame('c1', 's1').materials).toEqual({ version: 4, sha256: SHA, size: 1234 });
   });
 
-  test('실습 기능이 꺼져 있으면 practice·materials 는 null(env 는 그대로)', () => {
+  test('실습 기능이 꺼져 있으면 practice·materials는 null(env는 그대로)', () => {
     setEnv('c1', { MODEL: 'gpt-x' });
     getDb().insert(schema.courseMaterials).values({ courseId: 'c1', version: 1, storagePath: 'files/c1/m.tar.gz', sha256: SHA, size: 1, fileCount: 1, uploadedBy: 't1', createdAt: 1 }).run();
     getDb().update(schema.courses).set({ features: { slides: true, practice: false, quiz: true, files: true, chat: true } }).where(eq(schema.courses.id, 'c1')).run();
@@ -94,7 +94,7 @@ describe('buildCourseFrame', () => {
     expect(f.env).toEqual({ MODEL: 'gpt-x' });
   });
 
-  test('변수가 하나도 없으면 env: {}(빈 .env — null 과 다름)', () => {
+  test('변수가 하나도 없으면 env: {}(빈 .env — null과 다름)', () => {
     expect(F.buildCourseFrame('c1', 's1').env).toEqual({});
   });
 
@@ -103,8 +103,8 @@ describe('buildCourseFrame', () => {
     expect(F.buildCourseFrame('c1', 's1').practice).toEqual({ preset: 'none', packages: [] });
   });
 
-  test('env 합계가 64KB 를 넘으면 자르지 않고 env: null("지금 줄 수 없음") + 오류 로그(값 없이 크기만)', () => {
-    // 저장 검사(64KB)는 과정 env 만 센다 — 학습자 키가 더해지면 넘을 수 있다(여기선 DB 에 바로 넣어 재현)
+  test('env 합계가 64KB를 넘으면 자르지 않고 env: null("지금 줄 수 없음") + 오류 로그(값 없이 크기만)', () => {
+    // 저장 검사(64KB)는 과정 env 만 센다 — 수강생 키가 더해지면 넘을 수 있다(여기선 DB 에 바로 넣어 재현)
     const big: Record<string, string> = {};
     for (let i = 0; i < 17; i++) big[`V${i}`] = 'x'.repeat(4000) + ENV_SECRET;
     setEnv('c1', big);
@@ -178,7 +178,7 @@ async function connect(port: number, token: string, until: ControlFrame['t'] = '
 const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 
 describe('허브 전달', () => {
-  test('앉은 자리는 cfg → seat → course 순서로 받고, 앉지 않은 자리는 course 를 받지 않는다', async () => {
+  test('앉은 자리는 cfg → seat → course 순서로 받고, 앉지 않은 자리는 course를 받지 않는다', async () => {
     setKey('c1', 's1', KEY_S1);
     seats.set('dev-a', seatOf('s1', 'c1'));
     const { port } = await startHub();
@@ -190,7 +190,7 @@ describe('허브 전달', () => {
     expect(b.courses()).toEqual([]);
   });
 
-  test('sendSeat 로 앉으면 그 사람 몫 course, 착석 끝이면 course 없음', async () => {
+  test('sendSeat로 앉으면 그 사람 몫 course, 착석 끝이면 course 없음', async () => {
     setKey('c1', 's2', KEY_S2);
     const { hub, port } = await startHub();
     const a = await connect(port, 'tok-a');
@@ -229,7 +229,7 @@ describe('허브 전달', () => {
     expect(text(c)).not.toContain(KEY_S1);
   });
 
-  test('허브가 없어도·조립이 실패해도 notifyCourseChanged 는 던지지 않고, 조립 실패는 그 자리만 건너뛴다', async () => {
+  test('허브가 없어도·조립이 실패해도 notifyCourseChanged는 던지지 않고, 조립 실패는 그 자리만 건너뛴다', async () => {
     expect(() => F.notifyCourseChanged('c1')).not.toThrow();
     seats.set('dev-a', seatOf('s1', 'nope'));
     const err = vi.spyOn(log, 'error').mockImplementation(() => {});
@@ -246,7 +246,7 @@ describe('허브 전달', () => {
     }
   });
 
-  test('로그에는 크기만 — 비밀값(과정 env 값·학습자 키) 없음', async () => {
+  test('로그에는 크기만 — 비밀값(과정 env 값·수강생 키) 없음', async () => {
     setEnv('c1', { DB_URL: ENV_SECRET });
     setKey('c1', 's1', KEY_S1);
     seats.set('dev-a', seatOf('s1', 'c1'));

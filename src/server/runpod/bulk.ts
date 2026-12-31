@@ -1,6 +1,6 @@
-// 과정 단위 RunPod 일 — 실습 시작 · 모두 시작 · 모두 정지 · 강의실 화면 목록 · 교육생 볼륨 지우기 · 예약 적용(schedule.ts 가 부른다).
-// 교육생 한 명의 파드 수명(열기·정지·env·재고 순회)은 ./pods.ts.
-// - 모두 시작: 실습을 시작으로 바꾸고 교육생(명단 계정 + 들어와 있는 익명) 모두의 파드를 START_ALL_CONCURRENCY 개씩 — 열기 경로를 그대로 써서
+// 과정 단위 RunPod 일 — 실습 시작 · 모두 시작 · 모두 정지 · 강의실 화면 목록 · 수강생 볼륨 지우기 · 예약 적용(schedule.ts 가 부른다).
+// 수강생 한 명의 파드 수명(열기·정지·env·재고 순회)은 ./pods.ts.
+// - 모두 시작: 실습을 시작으로 바꾸고 수강생(명단 계정 + 들어와 있는 익명) 모두의 파드를 START_ALL_CONCURRENCY 개씩 — 열기 경로를 그대로 써서
 //   예산·동시 수·재고 순회·볼륨 규칙이 같다. 진행은 강의실 화면 runpod:start_all. 진행 중이면 그 작업, 모두 정지로 멈춘 작업이면 새 작업.
 // - 모두 정지: 시작을 끄고, 진행 중인 모두 시작을 멈추고, 켜진 파드를 모두 끈다(S3 보존이면 이미지가 SIGTERM 때 마지막으로 올린다). 여러 번 불러도 같다.
 import { and, eq, isNull } from 'drizzle-orm';
@@ -29,7 +29,7 @@ const db = () => getDb();
 
 function setStarted(courseId: string, started: boolean): void {
   db().update(courseRunpod).set({ started }).where(eq(courseRunpod.courseId, courseId)).run();
-  // 과정 방(교육생 포함)에 시작 여부만 — 학습 화면이 "실습 열기"를 켠다
+  // 과정 방(수강생 포함)에 시작 여부만 — 학습 화면이 "실습 열기"를 켠다
   emitToRoom('course:' + courseId, 'runpod:started', { courseId, started });
 }
 
@@ -42,7 +42,7 @@ export function startLabAs(actor: Viewer | 'system', courseId: string, opts: Opt
   return true;
 }
 
-/** 강사 "실습 시작" — 교육생이 파드를 열 수 있게 */
+/** 강사 "실습 시작" — 수강생이 파드를 열 수 있게 */
 export function startLab(viewer: Viewer, courseId: string, opts: Opts = {}): { started: true } {
   requireCourseRole(courseId, viewer.userId, ['instructor']);
   startLabAs(viewer, courseId, opts);
@@ -51,7 +51,7 @@ export function startLab(viewer: Viewer, courseId: string, opts: Opts = {}): { s
 
 // ── 모두 시작 ────────────────────────────────────────────────────────────────
 
-/** 모두 시작의 교육생별 결과 */
+/** 모두 시작의 수강생별 결과 */
 export type StartAllResult = 'started' | 'already_running' | 'no_stock' | 'budget' | 'max_pods' | 'cancelled' | 'failed';
 
 export interface StartAllProgress {
@@ -115,7 +115,7 @@ export function startAllAs(actor: Viewer | 'system', courseId: string, originRaw
     .all();
   recordAudit({
     actor, ip: opts.ip, courseId, action: 'runpod.start_all', targetType: 'course', targetId: courseId,
-    summary: `RunPod 실습을 모두 시작했어요 (교육생 ${learners.length}명)`, meta: { learners: learners.length },
+    summary: `RunPod 실습을 모두 시작했어요 (수강생 ${learners.length}명)`, meta: { learners: learners.length },
   });
   const progress: StartAllProgress = { running: true, total: learners.length, done: 0, startedAt: Date.now(), results: [] };
   const job: StartAllJob = { progress, aborted: false, promise: Promise.resolve(progress) };
@@ -182,10 +182,10 @@ export async function stopAllPods(viewer: Viewer, courseId: string, opts: Opts =
 // ── 강의실 화면 ────────────────────────────────────────────────────────────
 
 export interface CoursePods {
-  /** 지금 실습 방식 — 교육생 PC 로 바꾼 뒤에도 남은 파드·볼륨을 보여 준다 */
+  /** 지금 실습 방식 — 수강생 PC 로 바꾼 뒤에도 남은 파드·볼륨을 보여 준다 */
   labBackend: 'client' | 'runpod';
   pods: StaffPod[];
-  /** 교육생 네트워크 볼륨(과정에서 빠진 교육생 포함) — 보존 방식·실습 방식과 상관없이 */
+  /** 수강생 네트워크 볼륨(과정에서 빠진 수강생 포함) — 보존 방식·실습 방식과 상관없이 */
   volumes: CourseVolume[];
   /** 이 과정으로 짐작한 기록에 없는 볼륨(맞추기가 찾음) */
   orphanVolumes: OrphanVolume[];
@@ -200,7 +200,7 @@ export interface CoursePods {
   startAll: StartAllProgress | null;
 }
 
-/** 켜진 파드·볼륨·과정 누적 추정 비용(강사·보조강사) — 실습 방식과 상관없이(교육생 PC 로 바꿔도 남은 RunPod 자원을 보고 끌 수 있게) */
+/** 켜진 파드·볼륨·과정 누적 추정 비용(강사·보조강사) — 실습 방식과 상관없이(수강생 PC 로 바꿔도 남은 RunPod 자원을 보고 끌 수 있게) */
 export function listCoursePods(viewer: Viewer, courseId: string): CoursePods {
   requireCourseRole(courseId, viewer.userId, ['instructor', 'assistant']);
   const s = runpodSettingsFor(courseId);
@@ -222,12 +222,12 @@ export function listCoursePods(viewer: Viewer, courseId: string): CoursePods {
   };
 }
 
-// ── 교육생 볼륨 지우기 ───────────────────────────────────────────────────────
+// ── 수강생 볼륨 지우기 ───────────────────────────────────────────────────────
 
 export type VolumeDeleteResult = 'deleted' | 'in_use' | 'too_new' | 'failed';
 
 /**
- * 교육생 네트워크 볼륨 지우기(강사만) — 보관된 작업이 사라진다. userId 하나 또는 'all'. 켜진 파드가 있는 교육생 것은 건너뛴다(in_use).
+ * 수강생 네트워크 볼륨 지우기(강사만) — 보관된 작업이 사라진다. userId 하나 또는 'all'. 켜진 파드가 있는 수강생 것은 건너뛴다(in_use).
  * RunPod 삭제가 실패하면 기록을 남겨 다시 지울 수 있게(failed — 만든 지 5분이 안 돼 RunPod 가 거절하면 too_new). 감사 runpod.volume_delete.
  */
 export async function deleteLearnerVolumes(viewer: Viewer, courseId: string, target: unknown, opts: Opts = {}): Promise<{ results: { userId: string; result: VolumeDeleteResult }[] }> {
@@ -255,7 +255,7 @@ export async function deleteLearnerVolumes(viewer: Viewer, courseId: string, tar
     db().delete(runpodVolumes).where(and(eq(runpodVolumes.courseId, courseId), eq(runpodVolumes.userId, v.userId))).run();
     recordAudit({
       actor: viewer, ip: opts.ip, courseId, action: 'runpod.volume_delete', targetType: 'user', targetId: v.userId,
-      summary: `교육생 네트워크 볼륨을 지웠어요 (${v.dataCenterId}, ${v.sizeGb}GB)`, meta: { dataCenterId: v.dataCenterId, sizeGb: v.sizeGb },
+      summary: `수강생 네트워크 볼륨을 지웠어요 (${v.dataCenterId}, ${v.sizeGb}GB)`, meta: { dataCenterId: v.dataCenterId, sizeGb: v.sizeGb },
     });
     return { userId: v.userId, result: 'deleted' as const };
   });

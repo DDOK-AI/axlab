@@ -45,7 +45,7 @@ def test_all_packages_share_one_version():
     assert changelog.count("## [Unreleased]") <= 1
     for block in re.split(r"\n## ", changelog):
         heads = re.findall(r"^### (\w+)", block, flags=re.M)
-        assert len(heads) == len(set(heads)), f"CHANGELOG 의 한 버전 안에 같은 ### 제목이 두 번: {heads}"
+        assert len(heads) == len(set(heads)), f"CHANGELOG의 한 버전 안에 같은 ### 제목이 두 번: {heads}"
 
 
 def test_server_extra_pins_exact_versions():

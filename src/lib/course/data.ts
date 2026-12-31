@@ -27,7 +27,7 @@ export function retryLabel(z: Quiz, k: QuizInfo): string {
   if (z.attempts === 1) return '재응시 불가';
   return '응시 횟수 소진';
 }
-// 강사용: 퀴즈 응시 현황 — 서버의 학습자 명단(learners) + 학습자마다 마지막 제출(subs, 서버가 채점한 점수)로 만든다.
+// 강사용: 퀴즈 응시 현황 — 서버의 수강생 명단(learners) + 수강생마다 마지막 제출(subs, 서버가 채점한 점수)로 만든다.
 export function quizStats(z: Quiz, learners: QuizLearner[], lastSubs: QuizSub[], now: number | Date): QuizStats {
   const n = z.questions.length;
   const startMs = ms(z.start);
@@ -107,7 +107,7 @@ export const FEATURES: FeatureDef[] = [
   { id: 'files', short: '자', label: '자료', desc: '파일을 올리고 내려받는 자료 메뉴' },
   { id: 'chat', short: '소', label: '소통', desc: '채널과 DM으로 대화해요' }
 ];
-export const PERM_LABEL: Record<PermKey, string> = { quiz: '퀴즈 관리', files: '교안·자료 업로드', students: '교육생 관리', notice: '공지 작성' };
+export const PERM_LABEL: Record<PermKey, string> = { quiz: '퀴즈 관리', files: '교안·자료 업로드', students: '수강생 관리', notice: '공지 작성' };
 export const CS_ASSIST: Assist[] = [];
 export const CS_STUDENTS: Student[] = [];
 // 실습 환경 = 편집기 + 이미지를 한 번에 고른다
@@ -123,10 +123,10 @@ export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // 초기 비밀번호는 강사가 직접 정한다(자동 생성 없음) — 최소 길이만 둔다
 export const MIN_PW = 6;
 
-// ----- 환경 변수·학습자 키 -----
-// .env 안내 (학습자 실습 환경 프로젝트 폴더에 .env로 만들어진다)
-export const ENV_SAMPLE = '# 학습자 실습 환경의 프로젝트 폴더에 .env 파일로 만들어져요\n# 이름=값 형식으로 한 줄에 하나씩 적어요\n';
-// 학습자별 OpenRouter 키 발급 현황 (서버에서 받는다)
+// ----- 환경 변수·수강생 키 -----
+// .env 안내 (수강생 실습 환경 프로젝트 폴더에 .env로 만들어진다)
+export const ENV_SAMPLE = '# 수강생 실습 환경의 프로젝트 폴더에 .env 파일로 만들어져요\n# 이름=값 형식으로 한 줄에 하나씩 적어요\n';
+// 수강생별 OpenRouter 키 발급 현황 (서버에서 받는다)
 
 export const ZOOMS = [0.75, 1, 1.25, 1.5, 2];
 export const EMOJIS = ['👍', '❤️', '😂', '🎉', '👀', '🙏', '🔥', '✅', '👏', '🙌', '💯', '🤔', '😮', '😢', '😅', '😊', '😍', '🥳', '😎', '🙂', '😭', '🤯', '😴', '🫡', '💪', '👌', '✌️', '🤝', '👋', '☝️', '💡', '📌', '📎', '📝', '⏰', '🚀', '⭐', '❓', '❗', '⚠️', '🐛', '☕'];
@@ -247,7 +247,7 @@ export function grade(quiz: Quiz, ans: Answers): number {
 // ----- 아래는 원본 renderVals() 안에 있던 순수 계산을 여러 곳에서 쓰려고 꺼낸 것 -----
 
 // 퀴즈 상태 계산 (renderVals의 quizInfo)
-// graded(학습자) = 서버가 채점한 내 결과. 있으면 점수는 그 값을 쓰고, 서버가 아직 공개하지 않았으면(score null) 공개 전으로 본다.
+// graded(수강생) = 서버가 채점한 내 결과. 있으면 점수는 그 값을 쓰고, 서버가 아직 공개하지 않았으면(score null) 공개 전으로 본다.
 // 없으면(스태프 미리보기) 화면의 답으로 채점한다.
 export function quizInfo(z: Quiz, results: Record<string, Answers>, attempts: Record<string, number>, graded?: Record<string, QuizGraded>): QuizInfo {
   const n = z.questions.length;
@@ -283,7 +283,7 @@ export function stamp(): string { return kstStamp(Date.now()); }
 // 관리 키 카드 정의 (renderVals keyV)
 export const KEY_CARDS: Record<KeyId, { label: string; removeText: string }> = {
   runpod: { label: 'RunPod 관리 키', removeText: '삭제하면 RunPod 실습 환경을 새로 열 수 없어요. 켜진 실습 환경이 있으면 먼저 모두 정지해야 지울 수 있어요.' },
-  openrouter: { label: 'OpenRouter 관리 키', removeText: '이미 발급한 학습자 키는 그대로 쓸 수 있어요. 하지만 관리 키를 다시 저장하기 전에는 새로 발급하거나 회수할 수 없어요.' }
+  openrouter: { label: 'OpenRouter 관리 키', removeText: '이미 발급한 수강생 키는 그대로 쓸 수 있어요. 하지만 관리 키를 다시 저장하기 전에는 새로 발급하거나 회수할 수 없어요.' }
 };
 
 // @ 멘션 후보 (renderVals mentionOpts — 원본 식 그대로, 사람 목록은 selectPeople로 만든다)
@@ -293,17 +293,17 @@ export function mentionOptions(mention: MentionState | null | undefined, myId: P
   return keys
     .filter((k) => k !== myId && people[k].name.indexOf(mention.q) === 0 || (k !== myId && mention.q === ''))
     .filter((k, i, arr) => arr.indexOf(k) === i && k !== myId)
-    .map((k) => ({ who: k, name: people[k].name, init: people[k].init, role: people[k].role || '학습자', av: people[k].av }))
+    .map((k) => ({ who: k, name: people[k].name, init: people[k].init, role: people[k].role || '수강생', av: people[k].av }))
     .slice(0, 6);
 }
 
-// ----- 사람 목록 (예시 P/MEMBERS 대신 — 현재 사용자 + 보조강사 + 교육생) -----
+// ----- 사람 목록 (예시 P/MEMBERS 대신 — 현재 사용자 + 보조강사 + 수강생) -----
 export const ME_ID: PersonId = 'me';
 export const DEFAULT_NAME = '사용자';
 export function initialOf(name: string): string { return (String(name || '').trim().charAt(0)) || '?'; }
 export function makeMe(name: string, isStaff: boolean): Person {
   const n = String(name || '').trim() || DEFAULT_NAME;
-  // 아바타 색: 강사 본인은 원본 강사(av-t), 학습자 본인은 원본 나(av-me)
+  // 아바타 색: 강사 본인은 원본 강사(av-t), 수강생 본인은 원본 나(av-me)
   return { name: n, role: isStaff ? '강사' : '', init: initialOf(n), av: isStaff ? 't' : 'me' };
 }
 export function assistId(a: Assist): PersonId { return 'a:' + (a.email || a.name); }

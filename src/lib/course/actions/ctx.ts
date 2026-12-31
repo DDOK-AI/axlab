@@ -86,7 +86,7 @@ export const toArr = (list: FileListLike): File[] => Array.prototype.slice.call(
 // 자료·교안 올리기 응답 (src/app/api/courses/[id]/files|slides POST)
 type UploadResp = { file?: FileItem; slide?: CsSlide; replaced?: string | null; error?: string };
 export const sendFile = (url: string, f: File) => sendFileRaw<UploadResp>(url, f);
-// 업로드 413 문구: 저장 공간 한도(서버 src/server/files-quota.ts QUOTA_EXCEEDED — 학습자 사람당·과정 전체 합계)와 파일 하나 상한을 가른다
+// 업로드 413 문구: 저장 공간 한도(서버 src/server/files-quota.ts QUOTA_EXCEEDED — 수강생 사람당·과정 전체 합계)와 파일 하나 상한을 가른다
 export const QUOTA_EXCEEDED = 'Storage quota exceeded';
 export const QUOTA_TOAST = '저장 공간 한도를 넘었어요';
 export const tooLargeToast = (r: ApiResult<UploadResp>, maxMb: number): string =>

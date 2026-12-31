@@ -7,7 +7,7 @@ const script = join(__dirname, '..', 'scripts', 'build-server-bundle.mjs');
 const run = (...args: string[]) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', timeout: 20_000 });
 
 describe('build-server-bundle 인자', () => {
-  it('--help 는 사용법을 보이고 빌드하지 않고 0 으로 끝낸다', () => {
+  it('--help 는 사용법을 보이고 빌드하지 않고 0으로 끝낸다', () => {
     for (const flag of ['--help', '-h']) {
       const r = run(flag);
       expect(r.status).toBe(0);

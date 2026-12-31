@@ -17,7 +17,7 @@ export default function NewCourseModal({ nc, courses, setNc, close, submit }: Pr
   const dup = !!nc.title.trim() && courses.some((c) => norm(c.title) === norm(nc.title));
   const badDate = !!nc.start && !!nc.end && nc.end < nc.start;
   const badPin = nc.pin !== '' && !/^\d{6}$/.test(nc.pin);
-  const err = dup ? '같은 이름의 과정이 이미 있어요' : (badDate ? '종료일이 시작일보다 빠를 수 없어요' : (badPin ? 'PIN 은 숫자 6자리예요' : ''));
+  const err = dup ? '같은 이름의 과정이 이미 있어요' : (badDate ? '종료일이 시작일보다 빠를 수 없어요' : (badPin ? 'PIN은 숫자 6자리예요' : ''));
   const pinCls = 'field' + (badPin ? ' is-bad' : '');
   const titleCls = 'field' + (dup ? ' is-bad' : '');
   const endCls = 'field' + (badDate ? ' is-bad' : '');

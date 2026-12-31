@@ -12,9 +12,9 @@ timestamp: 2026-11-02
 
 | 누가 | 명령 |
 |---|---|
-| 강사(uv 있음) | `uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"` |
-| 강사 macOS·Linux(uv 없음) | `curl -LsSf https://astral.sh/uv/install.sh \| sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"` |
-| 강사 Windows(uv 없음, PowerShell) | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"` |
+| 강사(uv 있음) | `uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.1"` |
+| 강사 macOS·Linux(uv 없음) | `curl -LsSf https://astral.sh/uv/install.sh \| sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.1"` |
+| 강사 Windows(uv 없음, PowerShell) | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.1"` |
 | 수강생 macOS·Linux | `curl -fsSL http://<강사IP>:<포트>/join \| sh` (강사 배너에 그대로 나옴) |
 | 수강생 Windows(PowerShell) | `irm http://<강사IP>:<포트>/join.ps1 \| iex` |
 | 수강생 IDE 고르기 | `curl … /join \| AXLP_IDE=vscode sh` / `$env:AXLP_IDE='vscode'; irm … \| iex` (jupyter·vscode·code-server, 고정 설치 그대로) |
@@ -22,11 +22,11 @@ timestamp: 2026-11-02
 **평문 LAN 주의**: 기본 LAN 모드는 http 입니다. 같은 Wi-Fi 에 있는 누구나(WPA2 비밀번호를 아는 사람 포함) 강사 세션 쿠키(강사 계정 전체), 실습 쿠키(12시간 — 강사가 본 자리의 IDE·터미널), 자리 토큰(그 자리 사칭)을 엿볼 수 있고 `/join` 스크립트를 바꿔칠 수 있습니다. 믿을 수 있는(격리된) 망에서 쓰고, 민감한 수업은 리버스 프록시 뒤 https(`AXLP_PUBLIC_URL`)로 운영하세요. 서버 배너에도 한 줄로 나옵니다.
 
 - 서버(`axlp server`, 명령 없는 `axlp` 도 server extra 가 있으면 서버): Node 런타임 = PyPI `nodejs-wheel-binaries`(고정 버전, 시스템 Node 무관), 서버 번들 = OS·아키텍처별 `axlp-server` wheel. 데이터 `~/axlp-data`(새로 만들면 0700, `AXLP_DATA_DIR`·`--data-dir`), 바인드 `0.0.0.0:3000`(`HOST`·`PORT`·`--host`·`--port`). 배너: LAN 주소·첫 설정 코드·수강생 한 줄 명령(공개 주소가 있으면 `AXLP_PUBLIC_URL`, 아니면 첫 LAN IPv4).
-- 게시 상태(2026-12-31): `axlp-server` 1.0.0 은 다섯 플랫폼(Windows x64, macOS arm64·x64, Linux glibc x64·arm64) 모두. 전부 태그 `v1.0.0` 에서 빌드했다.
+- 게시 상태(2026-12-31): 1.0.1 과 1.0.0. `axlp-server` 는 다섯 플랫폼(Windows x64, macOS arm64·x64, Linux glibc x64·arm64) 모두. 각각 같은 이름의 태그에서 빌드했다.
 - 서버 지원 플랫폼: macOS 13+ arm64·x64, Linux glibc x64·arm64, Windows 10+ x64(`axlp-server` wheel 과 Node 런타임 wheel 이 함께 있는 곳 — `nodejs-wheel-binaries` 24.19.0 의 macOS wheel 이 `macosx_13_0` 뿐이라 서버 wheel 태그도 `macosx_13_0` 으로 맞췄다). 그 밖(Alpine 등 musl Linux, Windows arm64, 32비트)은 uvx 가 `axlp-server==<버전> has no wheels with a matching platform tag` 로 멈춘다 — 소스 실행(`pnpm build && pnpm start`)이나 Docker 를 쓴다. 수강생 client 는 순수 Python(Python 3.11~3.14 가 되는 곳이면 됨).
-- 교육장 주소 고르기(`src/server/lan-address.ts`): 기본 경로(인터넷으로 나가는) 출발 주소(UDP connect, 패킷 없음) → 가상·터널 아닌 사설 → 그 밖, VM 브리지·VPN·컨테이너 브리지(`bridge`·`utun`·`docker`·`vEthernet`… 이름)는 맨 뒤. 고른 주소가 설정 주소·수강생 한 줄·실습 출처 호스트에 쓰이고, 배너는 모든 후보를 인터페이스 이름과 함께 보여 준다(교육생이 다른 망이면 그 주소로 바꿔 알림).
+- 교육장 주소 고르기(`src/server/lan-address.ts`): 기본 경로(인터넷으로 나가는) 출발 주소(UDP connect, 패킷 없음) → 가상·터널 아닌 사설 → 그 밖, VM 브리지·VPN·컨테이너 브리지(`bridge`·`utun`·`docker`·`vEthernet`… 이름)는 맨 뒤. 고른 주소가 설정 주소·수강생 한 줄·실습 출처 호스트에 쓰이고, 배너는 모든 후보를 인터페이스 이름과 함께 보여 준다(수강생이 다른 망이면 그 주소로 바꿔 알림).
 - 수강생 스크립트(`/join`·`/join.ps1`, `src/server/join-script.ts`): 서버 주소 = `AXLP_PUBLIC_URL`(올바를 때), 아니면 요청 Host 가 호스트 이름·IPv4 + 포트 모양일 때만(그 밖은 400). uv 가 없거나 `UV_MIN_VERSION` 보다 오래되면 공식 설치 프로그램(고정 버전 `UV_VERSION`)으로 사용자 폴더에 설치 → `uvx --python ">=3.11.5,<3.15" --constraints <고정 목록> --from "axlp[client]==<서버 버전>" axlp join <서버>`. 고정 목록은 `cli/python/uv.lock` 의 client extra(`src/server/client-constraints.json`, `node scripts/gen-client-constraints.mjs` — 어긋나면 pytest 실패). `text/plain; charset=utf-8`, `Cache-Control: no-store`.
-- `AXLP_CLIENT_SPEC`(개발 전용): **교육생 PC 의 환경 변수**(서버 설정 아님 — 서버는 바꿀 수 없다). 있으면 스크립트가 PyPI 대신 이 spec 으로 client 를 설치(예 `AXLP_CLIENT_SPEC='axlp[client] @ file:///…/axlp-0.2.0-py3-none-any.whl' sh -c 'curl -fsSL http://127.0.0.1:3000/join | sh'`). 운영에서 쓰지 않는다(`security-controls.md` "한 줄 설치·공급망"). 같은 버전 번호로 wheel 을 다시 만들어 시험할 때는 새 `UV_CACHE_DIR` 을 쓴다 — uvx 는 `--refresh` 를 줘도 같은 이름의 로컬 wheel 로 만든 도구 환경을 다시 쓴다(실측).
+- `AXLP_CLIENT_SPEC`(개발 전용): **수강생 PC 의 환경 변수**(서버 설정 아님 — 서버는 바꿀 수 없다). 있으면 스크립트가 PyPI 대신 이 spec 으로 client 를 설치(예 `AXLP_CLIENT_SPEC='axlp[client] @ file:///…/axlp-0.2.0-py3-none-any.whl' sh -c 'curl -fsSL http://127.0.0.1:3000/join | sh'`). 운영에서 쓰지 않는다(`security-controls.md` "한 줄 설치·공급망"). 같은 버전 번호로 wheel 을 다시 만들어 시험할 때는 새 `UV_CACHE_DIR` 을 쓴다 — uvx 는 `--refresh` 를 줘도 같은 이름의 로컬 wheel 로 만든 도구 환경을 다시 쓴다(실측).
 - client 와 서버 버전이 맞지 않으면 client 가 "강사 화면의 한 줄 명령을 다시 실행하세요: curl -fsSL <서버>/join | sh …" 로 안내(같은 줄을 다시 실행하면 서버 버전의 client 가 설치된다).
 
 ## 소스에서 실행 (개발·Docker 와 같은 방식)
@@ -74,13 +74,13 @@ PyPI 계정은 2단계 인증을 켠다. 첫 게시 뒤에는 토큰을 `axlp`·
 
 # 실습 화면 출처 (설치자)
 
-교육생 노트북 출력은 임의 스크립트라서, 실습 화면은 **LMS 와 다른 출처**에서만, 그리고 **자리마다 다른 출처**로 연다(같은 출처면 강사가 열었을 때 강사 권한으로 LMS API 를 부를 수 있다 — `security-controls.md`). 방식은 둘이다.
+수강생 노트북 출력은 임의 스크립트라서, 실습 화면은 **LMS 와 다른 출처**에서만, 그리고 **자리마다 다른 출처**로 연다(같은 출처면 강사가 열었을 때 강사 권한으로 LMS API 를 부를 수 있다 — `security-controls.md`). 방식은 둘이다.
 
 ## LAN 포트 방식 (기본 — 아무 설정 없음)
 
 - 자리마다 `http://<LMS 를 연 호스트>:<포트>` — 포트는 `AXLP_LAB_PORT_RANGE`(기본 `PORT+100`~`PORT+999`, 예 3100-3999)에서 자리가 연결돼 있고 누가 앉아 있는 동안만 연다(떨어진 뒤 60초 유지).
 - 강사 PC 방화벽은 **포트가 아니라 프로그램을 허용**한다(macOS "들어오는 연결 허용", Windows Defender "앱 허용" — 처음 실행 때 묻는 창에서 허용). 포트 범위를 일일이 열 필요 없다.
-- 교육생 PC 는 아무 것도 열지 않는다 — client 는 바깥으로만 연결한다.
+- 수강생 PC 는 아무 것도 열지 않는다 — client 는 바깥으로만 연결한다.
 - 수업 인원에 맞게 범위를 줄여도 된다(예 `AXLP_LAB_PORT_RANGE=3100-3199` — 자리 100개). 범위가 PORT 를 포함하거나 형식이 틀리면 시작하지 않는다.
 - 한 포트는 한 자리 몫이다: 자리가 놓은 포트는 **12시간** 동안 다른 자리에 주지 않는다(브라우저에 남은 그 출처의 쿠키·서비스 워커가 다른 자리로 넘어가지 않게 — 포트 장부 DB `lab_ports`, 재시작해도 유지). 그래서 범위는 "하루에 이 서버에 앉는 서로 다른 PC 수"보다 넉넉해야 한다. 모자라면 그 자리는 실습 화면이 열리지 않고 서버 로그에 `실습 포트가 모자라요` — 범위를 넓히면 된다.
 
@@ -125,14 +125,14 @@ http:
         servers: [ { url: "http://127.0.0.1:3000" } ]
 ```
 
-프록시의 **응답 머리글 한도**: 쿠키 정리 화면(431)·쿠키 던지기 정리 줄은 Set-Cookie 를 12KB 까지 붙인다. https 에서는 실습 하위 도메인(교육생 노트북 스크립트)이 LMS 상위 도메인에 쿠키를 던져 **강사 응답마다** 이 정리 줄(최대 12KB)을 붙이게 만들 수 있다 — 응답 머리글 버퍼가 그보다 작은 프록시는 502 를 낸다. Caddy·Traefik 은 기본으로 충분하다(추정 — 실제 프록시로 미검증). nginx 는 기본 `proxy_buffer_size` 가 4–8KB 라 `proxy_buffer_size 16k;`(필요하면 `proxy_buffers`·`proxy_busy_buffers_size` 도) 로 늘린다 — **실제 nginx 로는 시험하지 않은** 권고다.
+프록시의 **응답 머리글 한도**: 쿠키 정리 화면(431)·쿠키 던지기 정리 줄은 Set-Cookie 를 12KB 까지 붙인다. https 에서는 실습 하위 도메인(수강생 노트북 스크립트)이 LMS 상위 도메인에 쿠키를 던져 **강사 응답마다** 이 정리 줄(최대 12KB)을 붙이게 만들 수 있다 — 응답 머리글 버퍼가 그보다 작은 프록시는 502 를 낸다. Caddy·Traefik 은 기본으로 충분하다(추정 — 실제 프록시로 미검증). nginx 는 기본 `proxy_buffer_size` 가 4–8KB 라 `proxy_buffer_size 16k;`(필요하면 `proxy_buffers`·`proxy_busy_buffers_size` 도) 로 늘린다 — **실제 nginx 로는 시험하지 않은** 권고다.
 
 ## Docker 에서
 
 - 이미지(`deploy/Dockerfile`)는 운영 의존성만 담는다: `prod-deps` 단계에서 `pnpm prune --prod` 뒤 `node scripts/prod-tree.mjs --prune`(선택 peer 로만 닿는 패키지 — next → @playwright/test 등 — 도 지움, `THIRD_PARTY_NOTICES.md` npm 목록과 같은 규칙). 확인: `docker build -f deploy/Dockerfile .` 뒤 `/login`(첫 실행은 `/setup` 으로 보냄)·HEALTHCHECK healthy.
 - **자기 도메인 방식**이 Docker 에 맞다 — 포트 하나(`PORT`)만 내보내면 된다.
 - **LAN 포트 방식**은 실습 포트 범위도 **같은 번호로** 내보내야 한다(브라우저가 컨테이너 안 포트 번호 그대로 연다 — `3000:3000`, `3100-3199:3100-3199`). 서버 포트도 바깥·안 번호가 같아야 한다(실습 화면의 frame-ancestors 가 `http://<호스트>:<PORT>`). 대가: Docker 는 내보낸 포트마다 규칙(기본은 docker-proxy 프로세스까지)을 만들어 범위가 크면 시작이 느리고 메모리를 먹는다 → 범위를 수업 인원으로 줄인다. Linux 는 `network_mode: host` 가 더 단순하다(포트 내보내기 없음). 예시는 `deploy/compose.yml` 주석.
-- Docker(브리지 네트워크)에서는 시작 배너의 접속 주소가 **컨테이너 IP**(예 172.x)다 — 교육생에게는 **호스트 PC 의 LAN IP**(`http://<호스트 LAN IP>:<PORT>`)를 알려 준다. 실습 칸의 client 실행 안내는 브라우저가 연 주소를 쓰므로 호스트 IP 로 열면 맞게 나온다. client 에 알려 주는 실습 출처 호스트도 맞추려면 `AXLP_PUBLIC_URL=http://<호스트 LAN IP>:<PORT>` 를 둔다(LAN 방식에서 그 호스트를 쓴다 — `server.ts` advertiseHost).
+- Docker(브리지 네트워크)에서는 시작 배너의 접속 주소가 **컨테이너 IP**(예 172.x)다 — 수강생에게는 **호스트 PC 의 LAN IP**(`http://<호스트 LAN IP>:<PORT>`)를 알려 준다. 실습 칸의 client 실행 안내는 브라우저가 연 주소를 쓰므로 호스트 IP 로 열면 맞게 나온다. client 에 알려 주는 실습 출처 호스트도 맞추려면 `AXLP_PUBLIC_URL=http://<호스트 LAN IP>:<PORT>` 를 둔다(LAN 방식에서 그 호스트를 쓴다 — `server.ts` advertiseHost).
 
 # 운영 설정 파일 (`axlp.yaml`, 예시는 `axlp.example.yaml`)
 
@@ -174,7 +174,7 @@ http:
 | `AXLP_ALLOW_SIGNUP` | `true` 일 때만 강사 이메일 가입(`/signup`)을 연다(기본 닫힘). 첫 강사는 늘 첫 설정(`/setup`)으로 만든다 |
 | `AXLP_OIDC_PROVIDERS` | 외부 로그인 공급자 JSON (`docs/oss-external-login.md`) |
 | `AXLP_MAX_UPLOAD_MB` | 업로드 상한 (기본 200) |
-| `AXLP_UPLOAD_QUOTA_MB` | 학습자 한 사람의 과정별 업로드 합계 상한 (기본 500) |
+| `AXLP_UPLOAD_QUOTA_MB` | 수강생 한 사람의 과정별 업로드 합계 상한 (기본 500) |
 | `AXLP_COURSE_QUOTA_MB` | 과정 전체 업로드 합계 상한 (기본 5120, 강사·보조강사 업로드 포함) |
 | `AXLP_LOG_LEVEL`·`AXLP_LOG_MAX_BYTES`·`AXLP_LOG_FILES` | 서버 로그 수준(`debug|info|warn|error`, 기본 info)·회전 크기(기본 10MB)·남길 회전본 수(기본 5) |
 | `AXLP_S3_ALLOW_PRIVATE` | **시험·개발 전용.** 정확히 `true` 일 때만 RunPod S3 보존 주소의 SSRF 검사(공개 https 만·내부/사설 주소 거부·검사한 주소로 연결 고정)를 끈다 — 운영에서는 켜지 않는다(S3 주소는 어차피 RunPod 파드가 닿는 공개 주소여야 한다) |
@@ -204,16 +204,16 @@ Host 를 바꿔 넘기는 프록시 뒤에서는 `AXLP_PUBLIC_URL` 을 꼭 지�
 사용 안내(준비물·보존 3방식·비용 안전장치·예약)는 `docs/wiki/RunPod-실습.md`. 여기는 운영자가 알아야 할 것.
 
 - **켜는 순서**: 관리 키 탭에 RunPod 키 저장 → 학습 도구 → 실습 환경에서 이미지·GPU·보존 방식 저장 → 실습 방식 RunPod → 강의실 화면 `실습 시작`(또는 `모두 시작`·예약). 키·설정 없이 방식을 바꾸면 거절('RunPod 으로 바꾸려면 먼저 …').
-- **파드 이름** `axlp-<서버 id>-<행 id>`, 볼륨 이름 `axlp-<서버 id>-vol-<과정·교육생 id 해시 12>`(사람 이름 없음). 서버 id 는 데이터 폴더 `runpod-server-id`(처음 실행 때 생성) — 같은 RunPod 계정을 여러 AXLP 서버가 써도 서로의 파드를 고아로 지우지 않는다. **데이터 폴더를 복사해 두 서버를 같은 키로 띄우지 않는다**(같은 서버 id 라 서로의 파드를 고아로 본다).
+- **파드 이름** `axlp-<서버 id>-<행 id>`, 볼륨 이름 `axlp-<서버 id>-vol-<과정·수강생 id 해시 12>`(사람 이름 없음). 서버 id 는 데이터 폴더 `runpod-server-id`(처음 실행 때 생성) — 같은 RunPod 계정을 여러 AXLP 서버가 써도 서로의 파드를 고아로 지우지 않는다. **데이터 폴더를 복사해 두 서버를 같은 키로 띄우지 않는다**(같은 서버 id 라 서로의 파드를 고아로 본다).
 - **정리기**(`reaper.ts`): 30초마다 유휴·최대 수명·삭제 재시도·예약, 시작할 때와 10분마다 RunPod 목록과 DB 맞추기(고아 파드 삭제·강사 알림). RunPod 호출이 실패하면 행을 그대로 두고 다음 주기에 다시 — 파드를 잃지 않는다. 서버가 꺼져 있는 동안은 아무것도 돌지 않으니 수업 뒤 `모두 종료`.
 - **활동 폴링**(`activity.ts`): 1분마다 Jupyter `GET /api/status`(`last_activity`) · code-server `GET /healthz`(`lastHeartbeat`, 0 = 탭 없음) — 5초 시간 제한·동시 8. 폴링 자체는 활동을 갱신하지 않는다(실파드 확인). 응답 없음은 활동 없음.
 - **준비 감시**: 파드 웹 서버가 10초 넘게 떨어진 두 번의 정상 응답을 주면 준비(`runpod_pods.ready_at`). 배포 뒤 CPU 6분·GPU 15분 안에 준비되지 않으면 끄고 한 번 다시 연다(감사 `runpod.pod_not_ready` 등, 두 파드 id 로그).
 - **호출 한도**: RunPod 는 계정마다 분당 180회·시간당 7,200회까지 받는다(2026-12-29 응답 머리글). 넘으면 `Retry-After` 만큼(15초까지) 기다려 두 번 다시 하고, 그래도 안 되면 연결 오류로 본다. GPU 종류를 많이 고르고 `모두 시작`을 하면 재고 순회가 호출을 많이 쓴다.
 - **비용 확인**: 강의실 화면 누적 추정은 시간당 가격 × 켜진 시간 — 디스크·볼륨 저장 요금은 들어 있지 않다. 실제 청구는 RunPod 콘솔 Billing.
-- **볼륨 정리**: 교육생 볼륨은 강의실 탭 `실습 볼륨`(볼륨이 있으면 보존 방식·실습 방식과 상관없이 보임 — 과정에서 빠진 교육생 표시, 한 명·모두 지우기) 또는 과정 설정 `교육생 볼륨 모두 지우기`(API `DELETE /api/courses/<id>/runpod/volumes {userId}|{all:true}|{volumeId}`, 강사만, 켜진 파드가 있는 교육생은 `in_use`, 만든 지 5분이 안 돼 RunPod 가 거절한 것은 `too_new` 로 건너뜀)로 지운다. 과정을 지우거나 데이터 폴더를 버리기 전에 먼저 지운다.
-- **기록에 없는 볼륨**: 맞추기(시작·10분마다)가 `GET /v2/network-volumes` 에서 이 서버 이름(`axlp-<서버 id>-vol-`)인데 DB 가 모르는 볼륨을 찾으면, 이름으로 주인(과정·교육생)을 짐작해 붙이거나(볼륨 만들기 응답을 못 받은 경우) `runpod_orphan_volumes` 에 적는다 — **저절로 지우지 않는다**. 과정을 짐작한 것은 그 과정 `실습 볼륨`에, 모두 서버 관리자 `/admin/audit` 위 '기록에 없는 RunPod 볼륨'에 보이고 지울 수 있다(`GET/DELETE /api/admin/runpod/volumes`).
-- **알림**: 과정에서 빠진 교육생 볼륨·기록 없는 볼륨이 있으면 강사 알림 `volume_orphan` + 감사 `runpod.volume_orphan_notice`(과정마다 하루 한 번, 과정을 모르면 서버 감사), 서버 시작 때 콘솔 경고 한 줄. 정리기가 파드를 끄지 못하면 `stop_failed` 알림 + 감사 `runpod.stop_failed`(10분에 한 번), 켜진 파드가 있는데 RunPod 키가 없거나 풀 수 없으면(데이터 폴더 비밀·`AXLP_SECRET` 이 바뀜) 시작·맞추기 때 로그·`key_problem` 알림·감사 `runpod.key_problem`, 강의실 탭 경고 띠 — 같은 계정 키를 다시 저장한다.
-- **교육생 PC 로 되돌릴 때**: 켜진 파드가 있으면 확인 창이 함께 모두 정지할지 묻는다. 그 뒤에도 남은 파드·볼륨은 강의실 탭 위 띠(요약·`모두 정지`·실습 볼륨)로 보인다.
+- **볼륨 정리**: 수강생 볼륨은 강의실 탭 `실습 볼륨`(볼륨이 있으면 보존 방식·실습 방식과 상관없이 보임 — 과정에서 빠진 수강생 표시, 한 명·모두 지우기) 또는 과정 설정 `수강생 볼륨 모두 지우기`(API `DELETE /api/courses/<id>/runpod/volumes {userId}|{all:true}|{volumeId}`, 강사만, 켜진 파드가 있는 수강생은 `in_use`, 만든 지 5분이 안 돼 RunPod 가 거절한 것은 `too_new` 로 건너뜀)로 지운다. 과정을 지우거나 데이터 폴더를 버리기 전에 먼저 지운다.
+- **기록에 없는 볼륨**: 맞추기(시작·10분마다)가 `GET /v2/network-volumes` 에서 이 서버 이름(`axlp-<서버 id>-vol-`)인데 DB 가 모르는 볼륨을 찾으면, 이름으로 주인(과정·수강생)을 짐작해 붙이거나(볼륨 만들기 응답을 못 받은 경우) `runpod_orphan_volumes` 에 적는다 — **저절로 지우지 않는다**. 과정을 짐작한 것은 그 과정 `실습 볼륨`에, 모두 서버 관리자 `/admin/audit` 위 '기록에 없는 RunPod 볼륨'에 보이고 지울 수 있다(`GET/DELETE /api/admin/runpod/volumes`).
+- **알림**: 과정에서 빠진 수강생 볼륨·기록 없는 볼륨이 있으면 강사 알림 `volume_orphan` + 감사 `runpod.volume_orphan_notice`(과정마다 하루 한 번, 과정을 모르면 서버 감사), 서버 시작 때 콘솔 경고 한 줄. 정리기가 파드를 끄지 못하면 `stop_failed` 알림 + 감사 `runpod.stop_failed`(10분에 한 번), 켜진 파드가 있는데 RunPod 키가 없거나 풀 수 없으면(데이터 폴더 비밀·`AXLP_SECRET` 이 바뀜) 시작·맞추기 때 로그·`key_problem` 알림·감사 `runpod.key_problem`, 강의실 탭 경고 띠 — 같은 계정 키를 다시 저장한다.
+- **수강생 PC 로 되돌릴 때**: 켜진 파드가 있으면 확인 창이 함께 모두 정지할지 묻는다. 그 뒤에도 남은 파드·볼륨은 강의실 탭 위 띠(요약·`모두 정지`·실습 볼륨)로 보인다.
 - **수동 정리**(서버를 잃었을 때): RunPod 콘솔(또는 REST `GET https://api.runpod.io/v2/pods`·`GET /v2/network-volumes`)에서 이름이 `axlp-` 로 시작하는 파드·볼륨을 지운다.
 - **실파드 확인 절차와 기록**: `docs/runpod-manual-e2e.md`.
 
@@ -252,8 +252,8 @@ Host 를 바꿔 넘기는 프록시 뒤에서는 `AXLP_PUBLIC_URL` 을 꼭 지�
 # 로그·감사 기록
 
 - **서버 로그** `AXLP_DATA_DIR/logs/axlp.log`(`src/server/log.ts`): 한 줄 = JSON(`ts`·`level`·`msg`·필드), 크기 상한에서 회전(`axlp.log.1`…, 기본 10MB × 5). 파일 쓰기는 비동기 이어 쓰기 스트림 하나(줄마다 동기 I/O 없음 — 크기는 쓴 바이트로 세고, 회전은 스트림을 닫은 뒤), 종료 때 남은 줄을 다 쓰고 끝낸다(`flushLog`). 접근 로그는 요청마다 한 줄(요청 id·메서드·경로 — 쿼리 없음·상태·ms·접속 IP, `/_next/` 정적 파일은 debug), 응답 머리글 `x-request-id` 와 같은 id. 가림은 키 이름 낱말 규칙(`password`·`secret`·`token`·`cookie`·`pin`·`…Key`·`…Code` 등)과 값 모양(설정 코드·`sk-…`·Bearer·긴 hex) 두 겹 — `security-controls.md` "로그 가림". 시작 배너·`[경고]`·`[오류]` 는 사람용 표준 출력 그대로(파일에 남지 않음). 로거는 던지지 않는다(디스크 오류에도 요청은 계속).
-- **감사 기록** DB `audit_events`(`src/server/audit.ts`): 쓰기 전용(앱에 고치기·지우기 없음), `audit.retention_days`(기본 365일)가 지난 것만 서버가 지움(`startAuditPruning`). 보는 곳: 과정 설정 "감사 기록"(강사, CSV — BOM·수식 주입 방지·20,000줄), `/admin/audit`(서버 관리자 = 첫 설정 강사 `users.is_owner`), 학습 화면 "내 실습 칸을 연 기록"(교육생 자신 — `GET /api/me/lab-opens`). 기록하는 일·가림은 `auth-and-access.md` "감사 기록".
-- **교육생 PC client 로그** `~/axlp/.logs/client.log`(2MB × 3, 0600). 문제 해결 때 교육생에게 이 파일을 받는다(자리 토큰·`.env` 값은 이미 가려져 있음).
+- **감사 기록** DB `audit_events`(`src/server/audit.ts`): 쓰기 전용(앱에 고치기·지우기 없음), `audit.retention_days`(기본 365일)가 지난 것만 서버가 지움(`startAuditPruning`). 보는 곳: 과정 설정 "감사 기록"(강사, CSV — BOM·수식 주입 방지·20,000줄), `/admin/audit`(서버 관리자 = 첫 설정 강사 `users.is_owner`), 학습 화면 "내 실습 칸을 연 기록"(수강생 자신 — `GET /api/me/lab-opens`). 기록하는 일·가림은 `auth-and-access.md` "감사 기록".
+- **수강생 PC client 로그** `~/axlp/.logs/client.log`(2MB × 3, 0600). 문제 해결 때 수강생에게 이 파일을 받는다(자리 토큰·`.env` 값은 이미 가려져 있음).
 - 개인정보 관점의 보관·열람 범위: `docs/privacy-data-inventory.md`.
 
 # E2E 스모크 (`pnpm e2e`)
@@ -268,7 +268,7 @@ Host 를 바꿔 넘기는 프록시 뒤에서는 `AXLP_PUBLIC_URL` 을 꼭 지�
 - 백업 대상은 `AXLP_DATA_DIR` 하나(`axlp.db`, `files/`, `logs/`, `secret`, `axlp.yaml`). SQLite 는 WAL 이므로 서버를 멈추거나 `sqlite3 axlp.db ".backup …"` 으로 일관 사본을 뜬다. `secret`(또는 `AXLP_SECRET` 값)을 잃으면 세션이 모두 끊기고 암호화한 과정 비밀값(환경 변수 값·OpenRouter 키)을 풀 수 없다 — 화면에 '값을 다시 입력해 주세요'.
 - 복구: 같은 버전 이미지(또는 설치 패키지)로 데이터 폴더를 붙여 띄우면 남은 마이그레이션만 적용된다.
 - 업그레이드: 강사 한 줄의 버전 번호만 바꿔 실행(Docker 는 새 소스로 다시 빌드). 마이그레이션은 시작할 때 앞으로만 — 되돌리려면 업그레이드 전 백업으로. 수강생은 강사 화면의 `/join` 한 줄을 다시 실행하면 서버 버전의 client 가 설치된다.
-- 삭제: 서버를 끄고 데이터 폴더를 지운 뒤 `uv cache clean`(uv 캐시 전체). 수강생 PC 는 `~/.axlp/`(자리 정보)·`~/axlp/`(작업 폴더 — 과정 `.env`·실습 자료·과정 venv·client 로그) + `uv cache clean`. 발급한 OpenRouter 학습자 키는 데이터 폴더를 지우기 전에 과정 설정에서 회수한다(아니면 OpenRouter 쪽에 키가 남는다).
+- 삭제: 서버를 끄고 데이터 폴더를 지운 뒤 `uv cache clean`(uv 캐시 전체). 수강생 PC 는 `~/.axlp/`(자리 정보)·`~/axlp/`(작업 폴더 — 과정 `.env`·실습 자료·과정 venv·client 로그) + `uv cache clean`. 발급한 OpenRouter 수강생 키는 데이터 폴더를 지우기 전에 과정 설정에서 회수한다(아니면 OpenRouter 쪽에 키가 남는다).
 
 # Citations
 

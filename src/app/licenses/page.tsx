@@ -15,7 +15,7 @@ function read(name: string): string {
   try {
     return readFileSync(join(root, name), 'utf8');
   } catch {
-    return `(${name} 파일을 찾지 못했어요 — 설치가 온전한지 확인하세요)`;
+    return `(${name} 파일을 찾지 못했어요. 설치가 온전한지 확인하세요)`;
   }
 }
 

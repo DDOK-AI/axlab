@@ -122,7 +122,7 @@ async function sendLive(s: ClientSocket, body: unknown, gapMs = 15) {
 const pen = (pts: Array<[number, number]> = [[0.1, 0.1], [0.2, 0.2]]) => ({ tool: 'pen', kind: 'path', color: '#112233', size: 1, pts });
 const live = (sid: string, seq: number, start: number, pts: Array<[number, number]>, page = 0) => ({ courseId: courseA, page, sid, seq, start, tool: 'pen', color: '#112233', size: 1, d: encodeDelta(pts) });
 
-test('B 가 A 의 진행 중 묶음을 받고, 확정 뒤에는 확정 획 1개(같은 sid)', async () => {
+test('B가 A의 진행 중 묶음을 받고, 확정 뒤에는 확정 획 1개(같은 sid)', async () => {
   const A = (await joined(t1)).s;
   const B = (await joined(s1)).s;
   const lives = collect<Record<string, unknown>>(B, 'ink:live');
@@ -157,12 +157,12 @@ test('취소 신호는 받는 쪽에 전달된다(그리던 획을 지우도록)
   expect(lives[1]).toEqual({ courseId: courseA, deckFileId: INK.currentDeck(courseA), page: 0, sid: 'c1', cancel: true, by: t1.id });
 });
 
-test('늦게 입장한 C 는 ink:join 에서 그 쪽 확정 획을 모두 받고, 이후 묶음부터 본다', async () => {
+test('늦게 입장한 C는 ink:join에서 그 쪽 확정 획을 모두 받고, 이후 묶음부터 본다', async () => {
   const A = (await joined(t1)).s;
   for (let i = 0; i < 5; i++) {
     expect(await emit(A, 'ink:stroke', { courseId: courseA, page: 2, shared: true, strokeId: 'p' + i, aspect: 0.75, stroke: pen() })).toMatchObject({ ok: true });
   }
-  // 학습자 개인 필기는 C 에게 섞이지 않는다
+  // 수강생 개인 필기는 C 에게 섞이지 않는다
   INK.addStroke(courseA, s1.id, { page: 2, shared: false, aspect: 0.75, strokeId: 'mine1', stroke: pen() });
   const { s: Cs, r } = await joined(s3, 2);
   const ink = r.ink as { shared: { strokeId: string }[]; mine: unknown[] };
@@ -175,7 +175,7 @@ test('늦게 입장한 C 는 ink:join 에서 그 쪽 확정 획을 모두 받고
   expect(lives.map((x) => [x.sid, x.start])).toEqual([['k2', 40]]);
 });
 
-test('학습자 ink:live 는 거부(아무에게도 가지 않음), 권한 없는 보조강사도. files 권한 보조강사는 보낼 수 있다', async () => {
+test('수강생 ink:live는 거부(아무에게도 가지 않음), 권한 없는 보조강사도. files 권한 보조강사는 보낼 수 있다', async () => {
   const L = (await joined(s1)).s;
   const Q = (await joined(a3)).s;
   const F = (await joined(a1)).s;
@@ -186,14 +186,14 @@ test('학습자 ink:live 는 거부(아무에게도 가지 않음), 권한 없�
   await sendLive(F, live('x3', 0, 0, [[0.1, 0.1]]));
   await settle();
   expect(lives.map((x) => x.sid)).toEqual(['x3']);
-  // 학습자의 공유 획·지우기·전체 지우기·쪽 알림은 403
+  // 수강생의 공유 획·지우기·전체 지우기·쪽 알림은 403
   expect(await emit(L, 'ink:stroke', { courseId: courseA, page: 0, shared: true, strokeId: 'x', aspect: 0.75, stroke: pen() })).toMatchObject({ status: 403 });
   expect(await emit(L, 'ink:erase', { courseId: courseA, page: 0, shared: true, strokeIds: ['x'] })).toMatchObject({ status: 403 });
   expect(await emit(L, 'ink:clear', { courseId: courseA, page: 0, shared: true })).toMatchObject({ status: 403 });
   expect(await emit(L, 'slide:page', { courseId: courseA, page: 3, sharing: true })).toMatchObject({ status: 403 });
 });
 
-test('초당 한도: 진행 중 묶음 30개·응답 있는 이벤트 40개를 따로 센다 — 넘치면 버림(연결 유지, 429, chat:error 없음)', async () => {
+test('초당 한도: 진행 중 묶음 30개·응답 있는 이벤트 40개를 따로 센다. 넘치면 버림(연결 유지, 429, chat:error 없음)', async () => {
   const A = (await joined(t1)).s;
   const B = (await joined(s1)).s;
   const lives = collect<Record<string, unknown>>(B, 'ink:live');
@@ -217,7 +217,7 @@ test('초당 한도: 진행 중 묶음 30개·응답 있는 이벤트 40개를 �
   expect(await emit(A, 'ink:stroke', { courseId: courseA, page: 0, shared: true, strokeId: 'r1', aspect: 0.75, stroke: pen() })).toMatchObject({ ok: true });
 });
 
-test('한도는 사람마다 — 같은 사람의 두 탭이 함께 센다', async () => {
+test('한도는 사람마다. 같은 사람의 두 탭이 함께 센다', async () => {
   const A1 = (await joined(t1)).s;
   const A2 = (await joined(t1)).s;
   const B = (await joined(s1)).s;
@@ -278,7 +278,7 @@ test('64KB 넘는 획·묶음은 거절(연결은 유지), 범위 밖 좌표·�
   expect(strokes).toHaveLength(0);
 });
 
-test('개인 필기는 본인의 다른 연결에만 — 다른 학습자·강사는 받지 않는다', async () => {
+test('개인 필기는 본인의 다른 연결에만 — 다른 수강생·강사는 받지 않는다', async () => {
   const me1 = (await joined(s1)).s;
   const me2 = (await joined(s1)).s;
   const other = (await joined(s2)).s;
@@ -329,7 +329,7 @@ test('쪽 알림: 서버가 강사 쪽을 기억해 늦게 온 사람에게 주�
   expect(await emit(A, 'slide:page', { courseId: courseA, page: 1, sharing: 'yes' })).toMatchObject({ status: 400 });
 });
 
-test('교안 기능을 끄면 학습자는 판서 방에서 빠지고 다시 들어올 수 없다(강사는 그대로) · 다시 켜면 ink:rejoin 으로 다시 들어온다', async () => {
+test('교안 기능을 끄면 수강생은 판서 방에서 빠지고 다시 들어올 수 없다(강사는 그대로) · 다시 켜면 ink:rejoin으로 다시 들어온다', async () => {
   const A = (await joined(t1)).s;
   const L = (await joined(s1)).s;
   const T2 = (await joined(t1)).s;

@@ -21,11 +21,11 @@ function render(el: ReactNode): string {
   return renderToString(createElement(Provider, { store }, el));
 }
 
-test('명단 등록 단추·창은 CSV 라고 쓰고 .csv 만 받는다', () => {
+test('명단 등록 단추·창은 CSV 라고 쓰고 .csv만 받는다', () => {
   const sec = render(createElement(StudentsSection));
   expect(sec).toContain('CSV 등록');
   const modal = render(createElement(ExcelModal));
-  expect(modal).toContain('CSV로 교육생 등록');
+  expect(modal).toContain('CSV로 수강생 등록');
   expect(modal).toContain('accept=".csv,text/csv"');
   expect(sec + modal).not.toContain('엑셀');
 });

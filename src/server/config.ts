@@ -82,7 +82,7 @@ class Checker {
   }
   unknown(o: Obj, path: string, allowed: string[]) {
     for (const k of Object.keys(o)) {
-      if (!allowed.includes(k)) this.bad(path ? `${path}.${k}` : k, `알 수 없는 항목이에요 — 오타인지 확인하세요(쓸 수 있는 항목: ${allowed.join(', ')})`);
+      if (!allowed.includes(k)) this.bad(path ? `${path}.${k}` : k, `알 수 없는 항목이에요. 오타인지 확인하세요(쓸 수 있는 항목: ${allowed.join(', ')})`);
     }
   }
   text(o: Obj, key: string, path: string, opts: { required?: boolean; max?: number; multiline?: boolean } = {}): string | undefined {
@@ -127,7 +127,7 @@ class Checker {
     const v = o[key];
     if (v === undefined || v === null) return undefined;
     if (typeof v !== 'boolean') {
-      this.bad(at(path, key), 'true 또는 false 여야 해요(따옴표 없이)');
+      this.bad(at(path, key), 'true 또는 false여야 해요(따옴표 없이)');
       return undefined;
     }
     return v;
@@ -219,7 +219,7 @@ export function parseConfig(text: string, file?: string): SiteConfig {
     const list = au.oidc_providers;
     let oidcProviders: Obj[] | undefined;
     if (list !== undefined && list !== null) {
-      if (!Array.isArray(list) || !list.every(isObj)) c.bad('auth.oidc_providers', '공급자 목록이어야 해요(각 줄을 "- id: ..." 로 시작)');
+      if (!Array.isArray(list) || !list.every(isObj)) c.bad('auth.oidc_providers', '공급자 목록이어야 해요(각 줄을 "- id: ..."로 시작)');
       else oidcProviders = list as Obj[];
       // 칸 하나하나는 시작할 때 외부 로그인 설정 검사(src/server/oidc-config.ts)가 본다 — 오류 문구가 한 곳에 있게
     }
@@ -279,7 +279,7 @@ export function exampleConfigText(env: Env = process.env): string {
   try {
     return readFileSync(file, 'utf8');
   } catch {
-    return '# AXLP 운영 설정 파일 — 항목은 레포의 axlp.example.yaml 을 참고하세요.\n';
+    return '# AXLP 운영 설정 파일 — 항목은 레포의 axlp.example.yaml을 참고하세요.\n';
   }
 }
 
@@ -294,7 +294,7 @@ export function loadConfigFile(env: Env, opts: { generate: boolean; exampleText?
   const path = configPath(env);
   const explicit = !!env.AXLP_CONFIG?.trim();
   if (!existsSync(path)) {
-    if (explicit) throw new ConfigError([`AXLP_CONFIG 로 지정한 파일이 없어요: ${path}`], path);
+    if (explicit) throw new ConfigError([`AXLP_CONFIG로 지정한 파일이 없어요: ${path}`], path);
     if (!opts.generate) return { path, config: emptyConfig(), created: false, warnings: [] };
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, opts.exampleText ?? exampleConfigText(env), { mode: 0o600, flag: 'wx' });

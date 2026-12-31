@@ -93,7 +93,7 @@ describe('과정', () => {
 });
 
 describe('명단', () => {
-  test('교육생 등록·보조강사 추가 → roster.add, 비밀번호 초기화 → auth.password_reset, 내보내기 → roster.remove (비밀번호는 없음)', async () => {
+  test('수강생 등록·보조강사 추가 → roster.add, 비밀번호 초기화 → auth.password_reset, 내보내기 → roster.remove (비밀번호는 없음)', async () => {
     as('t1', '김강사');
     const add = await membersRoute.POST(req(`/api/courses/${cid}/members`, 'POST', { name: '홍길동', password: 'secret77' }), p({ id: cid }));
     expect(add.status).toBe(201);
@@ -115,7 +115,7 @@ describe('명단', () => {
     ]);
     expect(r.every((x) => x.courseId === cid)).toBe(true);
     expect(JSON.parse(r[1].meta!)).toEqual({ role: 'assistant', perms: ['quiz'], existing: false });
-    expect(r[3].summary).toBe('교육생 홍길동 님을 명단에서 뺐어요');
+    expect(r[3].summary).toBe('수강생 홍길동 님을 명단에서 뺐어요');
     expect(JSON.stringify(r)).not.toMatch(/secret77|secret88|newpass99/);
   });
 });
@@ -213,7 +213,7 @@ describe('PIN 입장', () => {
 });
 
 describe('감사 기록 보기·CSV', () => {
-  test('과정 감사 API: 강사만(학습자 403·로그인 없음 401), 필터·형식 오류 400', async () => {
+  test('과정 감사 API: 강사만(수강생 403·로그인 없음 401), 필터·형식 오류 400', async () => {
     A.recordAudit({ actor: { userId: 't1', name: '김강사', kind: 'account' }, courseId: cid, action: 'course.settings', targetType: 'course', summary: '설정' });
     A.recordAudit({ actor: { userId: 't1', name: '김강사', kind: 'account' }, courseId: cid, action: 'quiz.publish', targetType: 'quiz', summary: '공개' });
     as('t1');

@@ -76,7 +76,7 @@ test('올리기 실패: 서버 문구 → 화면 문구, 카드는 그대로', a
   FakeXhr.onSend = (x) => x.finish();
   const cases: Array<[number, string, string]> = [
     [413, 'Storage quota exceeded', '과정 저장 공간이 모자라요. 쓰지 않는 자료를 지운 뒤 다시 올려 주세요'],
-    [413, 'File too large', '파일이 너무 커요. 한 번에 200MB까지 올릴 수 있고, zip 은 풀었을 때 1GB까지예요'],
+    [413, 'File too large', '파일이 너무 커요. 한 번에 200MB까지 올릴 수 있고, zip은 풀었을 때 1GB까지예요'],
     [400, 'Materials zip has an unsafe path', 'zip 안에 쓸 수 없는 경로(../, 절대 경로, 링크)가 있어요'],
     [400, 'Too many files', '파일은 5,000개까지 묶을 수 있어요'],
     [400, 'Duplicate file names', '이름이 겹치는 파일이 있어요'],

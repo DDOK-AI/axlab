@@ -1,12 +1,12 @@
-// 자리(교육생 PC client) 화면 공용 — 서버(src/server/seats.ts)와 브라우저(스토어·화면)가 같은 모양을 쓴다.
+// 자리(수강생 PC client) 화면 공용 — 서버(src/server/seats.ts)와 브라우저(스토어·화면)가 같은 모양을 쓴다.
 import { fmtLastSeen } from './time';
 
 /**
  * 착석 고지: 앉은 자리의 실습 환경은 그 과정의 강사·보조강사도 열 수 있다(src/server/seat-access.ts canOpenLab 'staff') —
- * 교육생 PC 에서 그 사람 OS 계정 권한으로 코드·터미널이 돈다. 페어 화면·/join 스크립트·Python client(cli.py REMOTE_ACCESS_NOTICE)가
+ * 수강생 PC 에서 그 사람 OS 계정 권한으로 코드·터미널이 돈다. 페어 화면·/join 스크립트·Python client(cli.py REMOTE_ACCESS_NOTICE)가
  * 같은 문장을 보여 준다(tests/fixtures/tunnel-frames.json formats.remoteAccessNotice 로 묶음).
  */
-export const SEAT_REMOTE_ACCESS_NOTICE = '자리에 앉으면 이 과정의 강사·보조강사가 이 PC 의 실습 환경(코드·터미널)을 내 계정 권한으로 열어 볼 수 있어요.';
+export const SEAT_REMOTE_ACCESS_NOTICE = '자리에 앉으면 이 과정의 강사·보조강사가 이 PC의 실습 환경(코드·터미널)을 내 계정 권한으로 열어 볼 수 있어요.';
 
 /** client 가 보낸 자원 보고를 서버가 거른 값(알려진 숫자 필드만) */
 export interface SeatStats {
@@ -14,7 +14,7 @@ export interface SeatStats {
   memPct?: number;
   memUsedMb?: number;
   memTotalMb?: number;
-  /** 작업 폴더(홈) 디스크 사용률·남은 MB — 교육생 PC 디스크가 차면 실습이 멈춘다 */
+  /** 작업 폴더(홈) 디스크 사용률·남은 MB — 수강생 PC 디스크가 차면 실습이 멈춘다 */
   diskPct?: number;
   diskFreeMb?: number;
   gpu?: Array<{ util: number; memUsedMb?: number; memTotalMb?: number }>;
@@ -24,11 +24,11 @@ export interface SeatStats {
   practice?: { state: SeatPracticeState; error?: string; warning?: string };
   /** 마지막 실습 자료 적용 결과: 버전 · 이미 있어 건너뛴 파일 수 · 만들지 못한 파일 수 */
   materials?: { version: number; skipped: number; failed: number };
-  /** 교육생이 만든 .env 가 있어 과정 환경 변수를 .env.axlp 에 썼다(client 가 그때만 보낸다 — 파일 이름 하나뿐) */
+  /** 수강생이 만든 .env 가 있어 과정 환경 변수를 .env.axlp 에 썼다(client 가 그때만 보낸다 — 파일 이름 하나뿐) */
   env?: { file: typeof SEAT_ENV_FALLBACK };
 }
 
-/** 교육생 .env 를 건드리지 않을 때 client 가 관리 값을 쓰는 파일(client course_apply.ENV_FALLBACK 와 같음) */
+/** 수강생 .env 를 건드리지 않을 때 client 가 관리 값을 쓰는 파일(client course_apply.ENV_FALLBACK 와 같음) */
 export const SEAT_ENV_FALLBACK = '.env.axlp';
 
 export type SeatPracticeState = 'installing' | 'ready' | 'failed' | 'none';
@@ -77,7 +77,7 @@ export interface LabMineEvent extends MyLab {
   seated: boolean;
 }
 
-// 실습 iframe sandbox: 실습 화면(교육생 노트북 출력 = 임의 스크립트)은 LMS 와 다른 출처에서만 열리고, LMS 창을 움직이지 못한다(allow-top-navigation 없음)
+// 실습 iframe sandbox: 실습 화면(수강생 노트북 출력 = 임의 스크립트)은 LMS 와 다른 출처에서만 열리고, LMS 창을 움직이지 못한다(allow-top-navigation 없음)
 export const LAB_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals';
 
 /** 실습 출처의 403 화면이 보낸 거절 알림인가 — 지금 띄운 실습 iframe 창(source)·출처(src 의 출처)에서 온 것만 */
@@ -92,7 +92,7 @@ export function isLabDeniedMessage(e: { origin: string; source: unknown; data: u
   }
 }
 
-// 교육생 PC 한 줄 설치 명령(서버가 /join·/join.ps1 로 주소·버전을 박은 스크립트를 내려준다 — src/server/join-script.ts).
+// 수강생 PC 한 줄 설치 명령(서버가 /join·/join.ps1 로 주소·버전을 박은 스크립트를 내려준다 — src/server/join-script.ts).
 // 문구는 여기 한 곳: 학습 화면 실습 칸 안내와 서버 시작 배너(server.ts)가 같이 쓴다.
 export function joinCommand(serverOrigin: string, windows = false): string {
   return windows ? `irm ${serverOrigin}/join.ps1 | iex` : `curl -fsSL ${serverOrigin}/join | sh`;
@@ -164,9 +164,9 @@ export function fmtSeatMaterials(s: SeatStats | null): string | null {
   return parts.join(' · ');
 }
 
-// 자리 카드의 .env 한 줄 — 교육생 .env 가 있어 .env.axlp 에 썼을 때만(아니면 null)
+// 자리 카드의 .env 한 줄 — 수강생 .env 가 있어 .env.axlp 에 썼을 때만(아니면 null)
 export function fmtSeatEnv(s: SeatStats | null): string | null {
-  return s?.env?.file === SEAT_ENV_FALLBACK ? `내 .env 가 있어 과정 환경 변수는 ${SEAT_ENV_FALLBACK} 에 썼어요` : null;
+  return s?.env?.file === SEAT_ENV_FALLBACK ? `내 .env가 있어 과정 환경 변수는 ${SEAT_ENV_FALLBACK}에 썼어요` : null;
 }
 
 // 마지막 신호: KST '오늘 HH:mm' · '어제 HH:mm' · 'MM.DD HH:mm'

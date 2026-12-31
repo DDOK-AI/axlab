@@ -55,7 +55,7 @@ test('PIN 입장 제한: 사용자 20회 경계, PIN 50회 잠금은 잠근 시�
   expect(l.blocked('424242', 'local', 'fresh')).toBe(false);
 });
 
-test('PIN 잠금은 반복될수록 길어진다 — 10분 → 30분 → 2시간(상한), 24시간 조용하면 처음부터', () => {
+test('PIN 잠금은 반복될수록 길어진다. 10분 → 30분 → 2시간(상한), 24시간 조용하면 처음부터', () => {
   let now = 20_000_000;
   const l = C.createJoinLimiter(() => now);
   const lockOnce = (pin: string) => {
@@ -94,7 +94,7 @@ test('PIN 잠금은 반복될수록 길어진다 — 10분 → 30분 → 2시간
   expect(l.blocked('555555', 'local', 'x')).toBe(false);
 });
 
-test('PIN 입장 제한: IP 를 알 때 PIN·IP 10회, IP 30회', () => {
+test('PIN 입장 제한: IP를 알 때 PIN·IP 10회, IP 30회', () => {
   let now = 9_000_000;
   const l = C.createJoinLimiter(() => now);
   for (let i = 0; i < 10; i++) l.fail('111111', '1.1.1.1', 'u' + i);
@@ -188,7 +188,7 @@ test('제한기 셋 모두: 떠난 키가 쌓이지 않는다(PIN 잠금 포함)
   expect(msg.take('active')).toBe(false);
 });
 
-test('살아 있는 키가 maxKeys 를 넘어도 매 호출 전체 정리를 하지 않는다(문턱이 남은 키 × 2 로 오른다)', async () => {
+test('살아 있는 키가 maxKeys를 넘어도 매 호출 전체 정리를 하지 않는다(문턱이 남은 키 × 2로 오른다)', async () => {
   const { createSlidingWindow } = await import('@/server/sliding-window');
   let now = 0;
   const w = createSlidingWindow(1000, () => now, { pruneEvery: 1_000_000, maxKeys: 100 });

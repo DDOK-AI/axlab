@@ -1,6 +1,6 @@
 'use client';
 
-// 과정 설정 모달 — 보조강사 추가, 교육생 개별·엑셀 등록 (원본 Main.dc.html 2316–2429), 비밀번호 초기화(신규)
+// 과정 설정 모달 — 보조강사 추가, 수강생 개별·엑셀 등록 (원본 Main.dc.html 2316–2429), 비밀번호 초기화(신규)
 // 초기 비밀번호는 강사가 직접 정한다: 자동 생성 선택지 없음 (docs/design-notes.md)
 import { useCourse } from '@/lib/course/CourseStoreContext';
 import { EMAIL_RE, MIN_PW, PERM_LABEL } from '@/lib/course/data';
@@ -21,7 +21,7 @@ function AssistModal() {
   const asEmail = asF.email.trim();
   const asHint = asEmail && !EMAIL_RE.test(asEmail) ? '이메일 형식을 확인해 주세요.'
     : (asEmail && csAssist.some((x) => x.email === asEmail) ? '이미 보조강사로 등록된 이메일이에요.'
-    : (asEmail && csStudents.some((x) => x.email === asEmail) ? '이 과정의 교육생으로 등록된 이메일이에요.' : ''));
+    : (asEmail && csStudents.some((x) => x.email === asEmail) ? '이 과정의 수강생으로 등록된 이메일이에요.' : ''));
   const pwHint = asF.pw && asF.pw.length < MIN_PW ? '비밀번호는 ' + MIN_PW + '자 이상으로 정해 주세요.' : '';
   const asOk = !!asF.name.trim() && EMAIL_RE.test(asEmail) && !asHint && asF.pw.length >= MIN_PW;
 
@@ -80,7 +80,7 @@ function StudentModal() {
   if (stEmail && !EMAIL_RE.test(stEmail)) stHint = '이메일 형식을 확인해 주세요.';
   else if (stTaken(stEmail)) stHint = '이미 등록된 이메일이에요.';
   else if (!stEmail && stName.includes('@')) stHint = '이메일은 이메일 칸에 적어 주세요.';
-  else if (!stEmail && stTaken(stName)) stHint = '같은 이름의 교육생이 있어요. 아이디가 겹치지 않도록 이메일을 함께 입력해 주세요.';
+  else if (!stEmail && stTaken(stName)) stHint = '같은 이름의 수강생이 있어요. 아이디가 겹치지 않도록 이메일을 함께 입력해 주세요.';
   else if (stF.pw && stF.pw.length < MIN_PW) stHint = '비밀번호는 ' + MIN_PW + '자 이상으로 정해 주세요.';
   const stOk = !!(stName || stEmail) && !stHint && stF.pw.length >= MIN_PW;
 
@@ -88,7 +88,7 @@ function StudentModal() {
     <div className="scrim">
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="st-title" onKeyDown={modalKey} style={{ maxWidth: 460 }}>
         <div className="modal-head">
-          <h2 id="st-title" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>교육생 개별 등록</h2>
+          <h2 id="st-title" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>수강생 개별 등록</h2>
           <button type="button" className="icon-btn" onClick={closeCsModal} aria-label="닫기">
             <CloseIcon />
           </button>
@@ -117,7 +117,7 @@ function StudentModal() {
   );
 }
 
-// 원본에 없는 모달 — 교육생 개별 등록 모달 모양을 따른다
+// 원본에 없는 모달 — 수강생 개별 등록 모달 모양을 따른다
 function ResetPwModal() {
   const pwReset = useCourse((s) => s.pwReset);
   const setResetPw = useCourse((s) => s.setResetPw);

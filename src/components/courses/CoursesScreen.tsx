@@ -31,7 +31,7 @@ interface State {
   flash: string;
 }
 
-// viewerRole: 계정 종류(강사 계정 = 'staff') — '과정 만들기'·상단 문구에 쓴다. 카드마다의 강사/학습자 문구는 그 과정의 내 역할(role)로 정한다.
+// viewerRole: 계정 종류(강사 계정 = 'staff') — '과정 만들기'·상단 문구에 쓴다. 카드마다의 강사/수강생 문구는 그 과정의 내 역할(role)로 정한다.
 export default function CoursesScreen({ viewerRole = 'student', viewerName = '', initialCourses = [], isOwner = false, canEditName = false, anonymous = false, hasPassword = false }: { viewerRole?: ViewerRole; viewerName?: string; initialCourses?: CourseListItem[]; /** 서버 관리자 — 메뉴에 서버 감사 기록 */ isOwner?: boolean; /** 표시 이름을 스스로 바꿀 수 있는 계정 */ canEditName?: boolean; /** PIN 익명 사용자(별명만 바꿀 수 있다) */ anonymous?: boolean; /** 비밀번호가 있는 계정(PIN 익명 사용자는 아님) */ hasPassword?: boolean }) {
   const [s, setS] = useState<State>(() => ({
     tab: 'all', page: 1, menuOpen: false, toast: '', courses: initialCourses.slice(),
@@ -107,7 +107,7 @@ export default function CoursesScreen({ viewerRole = 'student', viewerName = '',
     status: LABEL[c.state],
     pillCls: STATE_PILL[c.state],
     period: c.start + ' – ' + c.end,
-    meta: '실습 환경 ' + c.ide + ' · ' + (isStaff ? '학습자 ' + (s.learners[c.id] || 0) + '명' : c.teacher + ' 강사'),
+    meta: '실습 환경 ' + c.ide + ' · ' + (isStaff ? '수강생 ' + (s.learners[c.id] || 0) + '명' : c.teacher + ' 강사'),
     canEnter: isStaff || c.state !== 'soon',
     isUpcoming: !isStaff && c.state === 'soon',
     // 원본: isStaff ? 'MainStaff.dc.html' : 'Main.dc.html' — 역할은 서버가 과정 소속으로 정한다
@@ -148,7 +148,7 @@ export default function CoursesScreen({ viewerRole = 'student', viewerName = '',
     creating.current = false;
     const c = r.data?.course;
     if (!r.ok || !c) {
-      toastMsg(r.status === 403 ? '과정은 강사 계정만 만들 수 있어요' : r.status === 409 ? '이미 쓰는 PIN 이에요. 다른 번호를 넣거나 비워 두세요' : '과정을 만들지 못했어요. 잠시 후 다시 시도해 주세요');
+      toastMsg(r.status === 403 ? '과정은 강사 계정만 만들 수 있어요' : r.status === 409 ? '이미 쓰는 PIN이에요. 다른 번호를 넣거나 비워 두세요' : '과정을 만들지 못했어요. 잠시 후 다시 시도해 주세요');
       return;
     }
     const id = c.id;

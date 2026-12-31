@@ -1,6 +1,6 @@
 'use client';
 
-// 강의실(원본에 없음 — docs/design-notes.md): 이 과정에 앉은 교육생 PC 를 교탁 앞 책상으로 보여 준다(강사·보조강사).
+// 강의실(원본에 없음 — docs/design-notes.md): 이 과정에 앉은 수강생 PC 를 교탁 앞 책상으로 보여 준다(강사·보조강사).
 // 책상은 두 개씩 붙이고(.desk-pair) 자리 이름 순서로 고정한다 — 연결이 바뀌어도 위치가 움직이지 않는다, '보기' 는 과정 설정 모달(.scrim/.modal) 틀에 실습 iframe.
 import { useEffect, useRef, useState } from 'react';
 import { useCourse } from '@/lib/course/CourseStoreContext';
@@ -40,8 +40,8 @@ function SeatViewModal() {
         ) : (
           // 자리가 끊김 — 다시 붙으면 새 티켓으로 저절로 다시 연다
           <div className="iframe-box" role="status">
-            <strong style={{ fontSize: 14, fontWeight: 600, color: '#3A404C' }}>자리 PC 가 연결되지 않았어요</strong>
-            <span style={{ fontSize: 13 }}>다시 연결되면 저절로 열려요.</span>
+            <strong style={{ fontSize: 14, fontWeight: 600, color: '#3A404C' }}>실습 PC가 연결되지 않았어요</strong>
+            <span style={{ fontSize: 13 }}>다시 연결되면 자동으로 열려요.</span>
             <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => void viewSeat(seatView.labId)}>다시 열기</button>
           </div>
         )}
@@ -81,13 +81,13 @@ export default function SeatsView() {
           <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>강의실</h2>
           <span style={{ fontSize: 13 }} className="muted">{classroomSummary(seats)}</span>
         </div>
-        {/* 교육생 PC 로 바꾼 뒤에도 남은 RunPod 파드·볼륨(있을 때만) — 보고 끄고 지울 수 있게 */}
+        {/* 수강생 PC 로 바꾼 뒤에도 남은 RunPod 파드·볼륨(있을 때만) — 보고 끄고 지울 수 있게 */}
         <RunpodLeftovers />
         {seats.length === 0 && (
           <div className="empty">
-            <strong style={{ fontSize: 15, fontWeight: 600 }}>아직 강의실에 앉은 교육생이 없어요</strong>
+            <strong style={{ fontSize: 15, fontWeight: 600 }}>아직 강의실에 앉은 수강생이 없어요</strong>
             <span className="muted" style={{ fontSize: 13 }}>
-              {labBackend === 'url' ? '이 서버는 실습 주소(LAB_IFRAME_URL)로 실습 환경을 띄우고 있어요.' : '교육생이 자기 PC 에서 axlp client 를 실행하고 자리에 앉으면 여기에 보여요.'}
+              {labBackend === 'url' ? '이 서버는 정해 둔 실습 주소(LAB_IFRAME_URL)를 쓰고 있어요.' : '수강생이 자기 PC에서 연결 명령을 실행하고 자리에 앉으면 여기에 책상이 놓여요.'}
             </span>
           </div>
         )}

@@ -107,7 +107,7 @@ export default function QuestionModal() {
           )}
           <div className="fld">
             <label htmlFor="qe-explain" className="field-label">해설 <span style={{ fontWeight: 400 }}>(선택)</span></label>
-            <textarea id="qe-explain" className="field" rows={2} placeholder="결과 화면에서 학습자에게 보여 줄 해설" value={qe.explain} onChange={(e) => qeSet({ explain: e.target.value })}></textarea>
+            <textarea id="qe-explain" className="field" rows={2} placeholder="결과 화면에서 수강생에게 보여 줄 해설" value={qe.explain} onChange={(e) => qeSet({ explain: e.target.value })}></textarea>
           </div>
         </div>
         <div className="modal-foot" style={{ alignItems: 'center' }}>

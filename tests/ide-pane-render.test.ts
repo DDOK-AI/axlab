@@ -36,7 +36,7 @@ test('티켓을 받은 직후 첫 렌더는 티켓 주소, 실습 화면이 열�
   expect(src).toBe('http://10.0.0.5:3150/lab/lab-aaaaaaaa/');
 });
 
-test('실습 칸 이름은 과정 설정이 아니라 그 자리 client 가 쓰는 IDE(myLab.ide)', () => {
+test('실습 칸 이름은 과정 설정이 아니라 그 자리 client가 쓰는 IDE(myLab.ide)', () => {
   const store = createCourseStore({
     viewerRole: 'student', initialTab: 'learn', courseId: 'c1',
     course: { name: '과정', start: '2026-11-02', end: '2026-11-20', features: { slides: true, practice: true, quiz: true, files: true, chat: true }, entry: { pin: '', enabled: true, account: true, pwSet: false } },
@@ -47,14 +47,14 @@ test('실습 칸 이름은 과정 설정이 아니라 그 자리 client 가 쓰�
   expect(render(store)).toContain('실습 환경 Jupyter');
 });
 
-test('내 실습 칸을 연 기록: 앉아 있을 때만 버튼, 열면 GET /api/me/lab-opens?courseId 로 누가·언제를 보이고 다시 누르면 닫힌다', async () => {
+test('내 실습 화면 열람 기록: 앉아 있을 때만 버튼, 열면 GET /api/me/lab-opens?courseId 로 누가·언제를 보이고 다시 누르면 닫힌다', async () => {
   const calls: string[] = [];
   vi.stubGlobal('fetch', async (url: string) => {
     calls.push(String(url));
     return Response.json({ items: [{ at: Date.UTC(2026, 10, 2, 1, 23, 45), by: '김강사', courseId: 'c1' }] });
   });
   const store = make();
-  expect(render(store)).toContain('내 실습 칸을 연 기록');
+  expect(render(store)).toContain('내 실습 화면 열람 기록');
   await store.getState().toggleLabOpens();
   expect(calls).toEqual(['/api/me/lab-opens?courseId=c1']);
   const html = render(store);
@@ -64,7 +64,7 @@ test('내 실습 칸을 연 기록: 앉아 있을 때만 버튼, 열면 GET /api
   expect(store.getState().labOpens.open).toBe(false);
   // 착석이 없으면 버튼도 없다
   store.getState().setMyLab(null);
-  expect(render(store)).not.toContain('내 실습 칸을 연 기록');
+  expect(render(store)).not.toContain('내 실습 화면 열람 기록');
 });
 
 test('감사 기록(과정 설정): 필터가 질의로 가고 더 보기는 커서를 붙인다, CSV 주소는 같은 필터', async () => {

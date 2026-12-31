@@ -178,7 +178,7 @@ test('v1 스모크: 첫 설정 → 교안·판서 → PIN 입장 → 퀴즈 제�
   await expect.poll(async () => {
     const r = await apiIn<{ mine?: Record<string, { used: number; score: number | null }> }>(learner, 'GET', `/api/courses/${courseId}/quizzes`);
     return r.data?.mine?.[made.data.quiz.id] ?? null;
-  }, { message: '수강생 제출이 서버에 남고 맞힌 문제 수(즉시 공개)가 1 이어야 해요' }).toMatchObject({ used: 1, score: 1 });
+  }, { message: '수강생 제출이 서버에 남고 맞힌 문제 수(즉시 공개)가 1이어야 해요' }).toMatchObject({ used: 1, score: 1 });
 
   // ── 강사: 퀴즈 관리 → 응시 현황에 그 수강생의 제출 ──
   await staff.goto(`${coursePath}/quiz`);

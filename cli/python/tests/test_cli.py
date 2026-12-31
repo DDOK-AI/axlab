@@ -217,7 +217,7 @@ def test_choose_ide_prefers_flag_then_jupyter(monkeypatch):
     assert cli.choose_ide("vscode") == "vscode"
 
 
-@pytest.mark.parametrize("flag,missing,expect", [("code-server", "codeserver_binary", "code-server 를 찾지 못했어요"), ("vscode", "code_binary", "`code` 명령을 찾지 못했어요")])
+@pytest.mark.parametrize("flag,missing,expect", [("code-server", "codeserver_binary", "code-server를 찾지 못했어요"), ("vscode", "code_binary", "`code` 명령을 찾지 못했어요")])
 async def test_join_with_missing_ide_explains_in_korean(server, axlp_home, capsys, monkeypatch, flag, missing, expect):
     mod = cli.ide_codeserver if flag == "code-server" else cli.ide_vscode
     monkeypatch.setattr(mod, missing, lambda: None)

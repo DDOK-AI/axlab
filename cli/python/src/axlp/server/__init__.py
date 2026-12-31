@@ -85,7 +85,7 @@ def prepare_data_dir(path: Path) -> Path:
             pass
     print(
         f"[경고] 데이터 폴더({path})를 그룹·다른 사용자가 읽을 수 있어요(권한 {mode:o}) — DB·업로드·서명 키가 들어 있어요. "
-        f"폴더 주인이 chmod 700 '{path}' 로 고치세요",
+        f"폴더 주인이 chmod 700 '{path}'로 고치세요",
         file=sys.stderr,
         flush=True,
     )
@@ -103,12 +103,12 @@ def run(
     env = server_env(os.environ if base_env is None else base_env, data_dir=data_dir, port=port, host=host)
     entry = bundle_dir() / "server.mjs"
     if not entry.is_file():
-        print(f"서버 번들이 없어요({entry}). axlp-server 를 다시 설치하세요.", file=sys.stderr)
+        print(f"서버 번들이 없어요({entry}). axlp-server를 다시 설치하세요.", file=sys.stderr)
         return 1
     node = node_executable()
     if not node.is_file():
         print(
-            f"Node 런타임을 찾지 못했어요({node}). nodejs-wheel-binaries 가 이 OS·아키텍처를 지원하는지 확인하고 "
+            f"Node 런타임을 찾지 못했어요({node}). nodejs-wheel-binaries가 이 OS·아키텍처를 지원하는지 확인하고 "
             f'강사 한 줄(uvx --python ">=3.11.5,<3.15" "axlp[server]==<버전>")을 다시 실행하세요.',
             file=sys.stderr,
         )

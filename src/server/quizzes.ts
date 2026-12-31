@@ -21,7 +21,7 @@ export type { MyQuiz, QuizListView, QuizSub, QuizSubmitResult };
 //    목록·시작·임시 저장·제출 때 그 퀴즈를 먼저 정리하고, 주기 정리(startQuizSweeper, SWEEP_MS)도 돈다.
 //  - 마감 + GRACE_MS 안의 제출은 보낸 답으로 채점, 그 뒤 제출은 보낸 답을 버리고 강제 제출된 결과를 돌려준다.
 //  - 제출하지 않은 응시가 있으면 새로 만들지 않고 그 응시를(임시 저장 답과 함께) 이어서 쓴다(응시 횟수는 제출한 것만 센다).
-// 정답(answer)·해설(explain): 학습자에게는 공개 조건(reveal)과 '정답과 해설 함께 보여 주기'(showAnswers)가 모두 맞을 때만 보낸다.
+// 정답(answer)·해설(explain): 수강생에게는 공개 조건(reveal)과 '정답과 해설 함께 보여 주기'(showAnswers)가 모두 맞을 때만 보낸다.
 //  - instant: 내가 한 번이라도 제출한 뒤 · after: 응시 기간 종료(+GRACE_MS) 뒤 · never: 보내지 않는다.
 //  - 공개 전에는 점수·정오표도 보내지 않는다(score: null).
 
@@ -154,7 +154,7 @@ export function isRevealed(quiz: Pick<Quiz, 'reveal' | 'end'>, submitted: boolea
 const submittedOf = (attempts: AttemptRow[]) =>
   attempts.filter((a) => a.submittedAt != null).sort((a, b) => (a.submittedAt as number) - (b.submittedAt as number));
 
-// 학습자에게 보내는 퀴즈 — 공개 전(또는 showAnswers 꺼짐)이면 정답·해설을 뺀다.
+// 수강생에게 보내는 퀴즈 — 공개 전(또는 showAnswers 꺼짐)이면 정답·해설을 뺀다.
 // 반환형은 Quiz 지만, 정답이 빠진 문제의 answer 는 없다(화면은 공개됐을 때만 answer 를 읽는다).
 export function serializeForLearner(quiz: Quiz, myAttempts: AttemptRow[], now: number): Quiz {
   const reveal = isRevealed(quiz, submittedOf(myAttempts).length > 0, now);
@@ -190,8 +190,8 @@ function myQuiz(quiz: Quiz, myAttempts: AttemptRow[], now: number): MyQuiz {
 
 // ── 목록 ───────────────────────────────────────────────────────────────────
 
-// 과정의 퀴즈. 퀴즈 관리자(강사·quiz 권한 보조강사)는 정답 포함 전체 + 응시 현황(학습자 명단·점수).
-// 그 외(학습자, quiz 권한 없는 보조강사)는 공개된(문제가 있는) 퀴즈만 학습자용으로 — 명단·다른 사람 점수는 없다.
+// 과정의 퀴즈. 퀴즈 관리자(강사·quiz 권한 보조강사)는 정답 포함 전체 + 응시 현황(수강생 명단·점수).
+// 그 외(수강생, quiz 권한 없는 보조강사)는 공개된(문제가 있는) 퀴즈만 수강생용으로 — 명단·다른 사람 점수는 없다.
 export function listQuizzes(courseId: string, viewer: { userId: string }, now: number = Date.now()): QuizListView {
   requireCourseRole(courseId, viewer.userId, ['instructor', 'assistant', 'learner']);
   const db = getDb();
@@ -201,7 +201,7 @@ export function listQuizzes(courseId: string, viewer: { userId: string }, now: n
   const ids = all.map((z) => z.id);
   // 마감이 지난 열린 응시는 읽기 전에 강제 제출(목록·응시 현황이 늘 맞도록)
   sweepExpiredAttempts(now, ids);
-  // 퀴즈 기능이 꺼져 있으면 학습자에게는 빈 목록(src/server/features.ts)
+  // 퀴즈 기능이 꺼져 있으면 수강생에게는 빈 목록(src/server/features.ts)
   if (featureBlocked(courseId, viewer.userId, 'quiz')) return { role: 'learner', quizzes: [], mine: {} };
 
   if (isManager(memberOf(courseId, viewer.userId))) {
@@ -450,7 +450,7 @@ function ownAttempt(attemptId: string, userId: string, quizId?: string): { a: At
   return { a, quiz: got.quiz };
 }
 
-// 응시 시작. 학습자만(스태프의 미리 풀어보기는 기록하지 않는다 — 화면에서만).
+// 응시 시작. 수강생만(스태프의 미리 풀어보기는 기록하지 않는다 — 화면에서만).
 // 비공개·문제 없음·응시 기간 밖·응시 횟수 초과면 409. 제출하지 않은 응시가 있으면 그것을(임시 저장한 답과 함께) 돌려준다.
 // 마감이 지난 열린 응시는 먼저 강제 제출된다(응시 1회로 센다). elapsedMs = 서버 기준 경과 시간(브라우저 시계와 무관하게 타이머를 맞춘다).
 export function startAttempt(

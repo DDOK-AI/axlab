@@ -569,7 +569,7 @@ async def test_stats_frame_carries_practice_and_materials(server, tmp_path, fake
 async def test_real_uv_installs_base_preset(tmp_path):
     uv = pe.find_uv()
     if uv is None:
-        pytest.skip("uv 가 없어요")
+        pytest.skip("uv가 없어요")
     cdir = course_dir(tmp_path)
     assert pe.ensure_course_venv(cdir, BASE, uv).state == "installing"
     st = await settled(cdir, timeout=600)

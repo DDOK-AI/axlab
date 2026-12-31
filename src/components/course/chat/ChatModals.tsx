@@ -49,7 +49,7 @@ function NewChannelModal() {
               <span aria-hidden="true" className="muted" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 14 }}>#</span>
               <input id="nc-name" className="field" type="text" autoComplete="off" maxLength={30} placeholder="예: 4주차-실습" value={newChName} onChange={(e) => patch({ newChName: e.target.value })} onKeyDown={onNewChKey} style={{ paddingLeft: 28 }} />
             </div>
-            <span style={{ fontSize: 12 }} className="muted">띄어쓰기는 하이픈(-)으로 바뀝니다.</span>
+            <span style={{ fontSize: 12 }} className="muted">띄어쓰기는 하이픈(-)으로 바뀌어요.</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label htmlFor="nc-desc" className="field-label">설명 <span style={{ fontWeight: 400 }}>(선택)</span></label>
@@ -61,14 +61,14 @@ function NewChannelModal() {
               <input type="radio" name="nc-perm" value="all" checked={permAll.on} onChange={() => patch({ newChPost: 'all' })} />
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <strong style={{ fontSize: 14, fontWeight: 600 }}>모든 멤버</strong>
-                <span className="muted" style={{ fontSize: 12 }}>강사, 보조강사, 학습자 모두 글을 쓸 수 있어요.</span>
+                <span className="muted" style={{ fontSize: 12 }}>강사, 보조강사, 수강생 모두 글을 쓸 수 있어요.</span>
               </span>
             </label>
             <label className={permStaff.cls}>
               <input type="radio" name="nc-perm" value="staff" checked={permStaff.on} onChange={() => patch({ newChPost: 'staff' })} />
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <strong style={{ fontSize: 14, fontWeight: 600 }}>강사·보조강사만</strong>
-                <span className="muted" style={{ fontSize: 12 }}>학습자는 읽기, 반응, 댓글만 할 수 있어요. 공지용 채널에 알맞아요.</span>
+                <span className="muted" style={{ fontSize: 12 }}>수강생은 읽기, 반응, 댓글만 할 수 있어요. 공지용 채널에 알맞아요.</span>
               </span>
             </label>
           </fieldset>
@@ -92,8 +92,8 @@ function NewDmModal() {
   const openDm = useCourse((s) => s.openDm);
 
   const isStaff = useCourse((s) => s.props.viewerRole === 'staff');
-  // 학습자는 강사·보조강사에게만 DM 을 연다(서버 규칙과 같다)
-  const dmPeople = dmPeopleOf(people, dms, dmQuery).filter((p) => isStaff || p.sub !== '학습자');
+  // 수강생은 강사·보조강사에게만 DM 을 연다(서버 규칙과 같다)
+  const dmPeople = dmPeopleOf(people, dms, dmQuery).filter((p) => isStaff || p.sub !== '수강생');
   const noDmPeople = dmPeople.length === 0;
   const closeChModal = () => patch({ chModal: null });
   const modalKey = (e: KeyboardEvent) => { if (e.key === 'Escape') modalEscape(); };

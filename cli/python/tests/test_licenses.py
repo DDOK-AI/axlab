@@ -28,7 +28,7 @@ def test_license_metadata_and_files(pkg):
 def _manifest() -> dict:
     text = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
     m = re.search(r"<!-- axlp-third-party-manifest\n(.*?)\n-->", text, re.S)
-    assert m, "THIRD_PARTY_NOTICES.md 에 목록이 없어요"
+    assert m, "THIRD_PARTY_NOTICES.md에 목록이 없어요"
     return json.loads(m.group(1))
 
 

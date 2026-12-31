@@ -1,5 +1,5 @@
 // RunPod 실습 화면(과정 설정 · 학습 화면 실습 칸 · 강의실 화면)이 함께 쓰는 응답 모양·고치는 중인 값·문구·계산. 서버 의존 없음.
-// 응답 모양은 서버(src/server/runpod/*)와 같다 — 비밀 값은 서버가 보내지 않는다(S3 비밀 키는 있음 여부·끝 4자리만, 학습자 응답에는 비용 없음).
+// 응답 모양은 서버(src/server/runpod/*)와 같다 — 비밀 값은 서버가 보내지 않는다(S3 비밀 키는 있음 여부·끝 4자리만, 수강생 응답에는 비용 없음).
 import {
   RUNPOD_DEFAULTS, RUNPOD_IMAGES, RUNPOD_LIMITS, RUNPOD_READY_LIMITS, runpodImageInfo,
   type LabBackend, type RunpodCloud, type RunpodImageInfo, type RunpodPersistence, type RunpodScheduleEntry, type RunpodTool,
@@ -113,11 +113,11 @@ export interface RpStartAllDto {
   startedAt: number;
   results: { userId: string; userName: string; result: RpStartAllResult; message?: string }[];
 }
-/** 교육생 네트워크 볼륨(volumes.ts CourseVolume) */
+/** 수강생 네트워크 볼륨(volumes.ts CourseVolume) */
 export interface RpVolumeDto {
   userId: string;
   userName: string;
-  /** false = 과정에서 빠진 교육생 */
+  /** false = 과정에서 빠진 수강생 */
   member: boolean;
   dataCenterId: string;
   sizeGb: number;
@@ -326,7 +326,7 @@ export const START_ALL_RESULT_LABEL: Record<RpStartAllResult, string> = {
 export const PERSISTENCE_LABEL: Record<RunpodPersistence, string> = { s3: 'S3 저장소', volume: '네트워크 볼륨', none: '보존 없음' };
 
 /** 학습 화면 — 서버 준비 감시가 다시 연 것까지 준비되지 않았다(pods.ts POD_NOT_READY 와 같은 문구) */
-export const RP_NOT_READY = '실습 환경이 준비되지 않았어요 — 다시 열어 주세요';
+export const RP_NOT_READY = '실습 환경이 준비되지 않았어요. 다시 열어 주세요';
 /** 학습 화면 — 서버가 다른 자리에서 다시 여는 중 */
 export const RP_REPLACING = '다른 자리에서 다시 여는 중이에요';
 /** "오래 걸리고 있어요"를 보일 때(서버 시계 기준, 이미지 크기별 — RUNPOD_READY_LIMITS) */
@@ -335,7 +335,7 @@ export const slowHintMs = (image: string) => RUNPOD_READY_LIMITS.slowHintMs[isGp
 /** 학습 화면 — 보존 없음 경고 */
 export const RP_NO_PERSISTENCE_WARN = '이 과정은 작업을 보존하지 않아요. 실습 환경이 꺼지면 만든 파일이 사라지니 필요한 파일은 내려받아 두세요';
 /** 학습 화면 — 열기 응답의 자료 올리기가 아직(delivery.ts MATERIALS_UPLOADING 과 같은 문구) */
-export const RP_MATERIALS_UPLOADING = '자료를 올리는 중이에요 — 잠시 뒤 다시 열면 받아요';
+export const RP_MATERIALS_UPLOADING = '자료를 올리는 중이에요. 잠시 후 다시 열면 받아요';
 /** 과정 설정 — 받아들인 노출(사용자 수락 2026-11-02) */
 export const RP_ENV_EXPOSED = '환경 변수에 넣은 값은 실습 환경 주소를 아는 사람이 볼 수 있어요';
 
@@ -350,13 +350,13 @@ export function deliveryText(d0: RpDeliveryDto, draftPersistence?: RunpodPersist
       ? { ...d0, mode: 's3', reason: undefined }
       : d0.publicUrl === 'ok' ? { ...d0, mode: 'public', reason: undefined } : { ...d0, mode: 'none', reason: d0.publicUrl };
   }
-  if (d.reason === 's3_unreadable') return { tone: 'warn', text: 'S3 비밀 키를 읽을 수 없어 실습 자료·pyproject 를 보내지 못해요. S3 비밀 키를 다시 저장해 주세요' };
-  if (d.mode === 's3') return { tone: 'ok', text: '실습 자료·pyproject 는 S3 저장소에 올려 서명된 주소로 파드에 보내요' };
-  if (d.mode === 'public') return { tone: 'ok', text: '실습 자료·pyproject 는 이 서버의 공개 주소(AXLP_PUBLIC_URL)에서 파드가 받아 가요 (파드 전용 서명 주소, 7일)' };
-  const why = d.reason === 'public_url_not_https' ? '서버 공개 주소가 https 가 아니라서'
+  if (d.reason === 's3_unreadable') return { tone: 'warn', text: 'S3 비밀 키를 읽을 수 없어 실습 자료·pyproject를 보내지 못해요. S3 비밀 키를 다시 저장해 주세요' };
+  if (d.mode === 's3') return { tone: 'ok', text: '실습 자료·pyproject는 S3 저장소에 올려 서명된 주소로 파드에 보내요' };
+  if (d.mode === 'public') return { tone: 'ok', text: '실습 자료·pyproject는 이 서버의 공개 주소(AXLP_PUBLIC_URL)에서 파드가 받아 가요 (파드 전용 서명 주소, 7일)' };
+  const why = d.reason === 'public_url_not_https' ? '서버 공개 주소가 https가 아니라서'
     : d.reason === 'public_url_private' ? '서버 공개 주소가 내부 주소라서'
       : 'S3 보존이 아니고 서버 공개 주소(AXLP_PUBLIC_URL)도 없어서';
-  return { tone: 'warn', text: why + ' 실습 자료·pyproject 를 파드에 보낼 수 없어요. 환경 변수만 전달돼요 — S3 보존을 쓰거나 https 공개 주소를 정해 주세요' };
+  return { tone: 'warn', text: why + ' 실습 자료·pyproject를 파드에 보낼 수 없어요. 환경 변수만 전달돼요. S3 보존을 쓰거나 https 공개 주소를 정해 주세요' };
 }
 
 export const deliveryItemText = (s: RpDeliveryItem) =>
@@ -372,7 +372,7 @@ export function fmtUptime(ms: number): string {
 export const fmtUsd = (n: number) => '$' + (Math.round(n * 100) / 100).toFixed(2);
 
 /** 강의실 화면 알림(runpod:alert) → 토스트 */
-/** 남은 RunPod 자원(켜진 파드·볼륨·기록에 없는 볼륨)이 있나 — 교육생 PC 방식에서도 강의실 탭에 띠를 보여 줄지 */
+/** 남은 RunPod 자원(켜진 파드·볼륨·기록에 없는 볼륨)이 있나 — 수강생 PC 방식에서도 강의실 화면에 띠를 보여 줄지 */
 export const rpHasLeftovers = (d: RpCoursePodsDto | null | undefined): boolean =>
   !!d && (d.pods.length > 0 || (d.volumes?.length ?? 0) > 0 || (d.orphanVolumes?.length ?? 0) > 0);
 
@@ -382,17 +382,17 @@ export const rpKeyProblemText = (p: 'missing' | 'unreadable') =>
 
 export function rpAlertText(a: RpAlertEvent, nameOf: (userId: string) => string): string {
   if (a.kind === 'budget') return '과정 예산을 넘어 새 실습 환경을 막았어요 (추정 ' + fmtUsd(Number(a.spentUsd) || 0) + ' / ' + fmtUsd(Number(a.budgetUsd) || 0) + ')';
-  if (a.kind === 'orphan') return '기록에 없는 실습 환경을 RunPod 에서 지웠어요';
-  if (a.kind === 'not_ready') return (String(a.userName ?? '') || nameOf(String(a.userId ?? '')) || '교육생') + ' 님의 실습 환경이 다시 열어도 준비되지 않아 껐어요';
+  if (a.kind === 'orphan') return '기록에 없는 실습 환경을 RunPod에서 지웠어요';
+  if (a.kind === 'not_ready') return (String(a.userName ?? '') || nameOf(String(a.userId ?? '')) || '수강생') + ' 님의 실습 환경이 다시 열어도 준비되지 않아 껐어요';
   if (a.kind === 'stop_failed') {
-    const who = (nameOf(String(a.userId ?? '')) || '교육생') + ' 님의 실습 환경을 끄지 못해 다시 시도하고 있어요';
-    return a.keyProblem ? who + ' — RunPod 관리 키를 다시 저장해 주세요' : who;
+    const who = (nameOf(String(a.userId ?? '')) || '수강생') + ' 님의 실습 환경을 끄지 못해 다시 시도하고 있어요';
+    return a.keyProblem ? who + '. RunPod 관리 키를 다시 저장해 주세요' : who;
   }
   if (a.kind === 'key_problem') return (a.problem === 'missing' ? 'RunPod 관리 키가 없어' : '저장된 RunPod 관리 키를 읽을 수 없어') + ' 켜진 실습 환경을 끌 수 없어요. 관리 키 탭에서 키를 다시 저장해 주세요';
-  if (a.kind === 'volume_orphan') return '보관 중인 RunPod 볼륨 중 과정에서 빠진 교육생·기록에 없는 볼륨이 있어요 (' + (Number(a.count) || 0) + '개). 강의실 탭 "실습 볼륨"에서 확인해 주세요';
+  if (a.kind === 'volume_orphan') return '보관 중인 RunPod 볼륨 중 과정에서 빠진 수강생·기록에 없는 볼륨이 있어요 (' + (Number(a.count) || 0) + '개). 강의실 화면 "실습 볼륨"에서 확인해 주세요';
   if (a.action === 'start') return a.prewarm ? '예약에 따라 실습 환경을 미리 모두 열어요' : '예약에 따라 실습을 시작했어요';
   if (a.action === 'stop') return '예약 시간이 끝나 실습을 모두 정지했어요';
   if (a.action === 'prewarm_skipped') return '서버 주소를 몰라 미리 열기는 건너뛰고 실습만 시작했어요. 한 번 "모두 시작"을 눌러 주세요';
-  if (a.action === 'start_failed') return a.giveUp ? '예약 시작을 끝내 못 해 실습만 시작해 두었어요' : '예약 시작에 실패해 잠시 뒤 다시 시도해요';
+  if (a.action === 'start_failed') return a.giveUp ? '예약 시작을 끝내 못 해 실습만 시작해 두었어요' : '예약 시작에 실패해 잠시 후 다시 시도해요';
   return 'RunPod 실습 알림이 있어요';
 }

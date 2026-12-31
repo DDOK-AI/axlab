@@ -25,7 +25,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ labId: string 
   const origin = labs.labOrigin(labId, req.headers.get('host'));
   if (!origin) return json({ error: 'Lab is offline' }, 503);
   const t = issueLabTicket({ labId, userId: v.userId, role });
-  // 강사·보조강사가 교육생 실습 칸을 연 일 — 감사 기록(교육생도 학습 화면에서 본다). 같은 사람·자리 10분에 한 번
+  // 강사·보조강사가 수강생 실습 칸을 연 일 — 감사 기록(수강생도 학습 화면에서 본다). 같은 사람·자리 10분에 한 번
   // 기록이 실패해도(DB 오류 등) 실습 열기는 막지 않는다 — 티켓은 이미 나갔다
   if (role === 'staff') {
     try {

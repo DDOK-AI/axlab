@@ -4,8 +4,8 @@ import { CourseError } from './courses';
 import { getDb } from './db';
 import { courseMembers, users } from './db/schema';
 
-// 내 표시 이름 바꾸기(PATCH /api/me). 강사 계정, 그리고 어느 과정에서도 학습자가 아닌 보조강사 본인 계정만.
-// 학습자 이름은 강사가 명단에서 정한다. PIN 익명 사용자의 닉네임은 Better Auth /update-user(src/server/auth.ts).
+// 내 표시 이름 바꾸기(PATCH /api/me). 강사 계정, 그리고 어느 과정에서도 수강생이 아닌 보조강사 본인 계정만.
+// 수강생 이름은 강사가 명단에서 정한다. PIN 익명 사용자의 닉네임은 Better Auth /update-user(src/server/auth.ts).
 
 export function canEditOwnName(userId: string): boolean {
   const db = getDb();

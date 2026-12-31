@@ -1,6 +1,6 @@
 'use client';
 
-// 과정 설정 · 관리 키 (RunPod·OpenRouter 관리 키 + 학습자별 OpenRouter 키 발급·회수 + OpenAI 호환 이름 옵션)
+// 과정 설정 · 관리 키 (RunPod·OpenRouter 관리 키 + 수강생별 OpenRouter 키 발급·회수 + OpenAI 호환 이름 옵션)
 import { useEffect } from 'react';
 import { useCourse } from '@/lib/course/CourseStoreContext';
 import type { KeyId } from '@/lib/course/types';
@@ -48,7 +48,7 @@ function LearnerKeys() {
   return (
     <section className="sc">
       <div className="shead">
-        <strong style={{ fontSize: 14, fontWeight: 600 }}>학습자별 OpenRouter 키</strong>
+        <strong style={{ fontSize: 14, fontWeight: 600 }}>수강생별 OpenRouter 키</strong>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <select className="field" aria-label="1인 한도" style={{ width: 'auto', minHeight: 32, fontSize: 13 }} value={orLimit} onChange={(e) => patch({ orLimit: e.target.value })}>
             <option value="1">1인 $1</option>
@@ -61,7 +61,7 @@ function LearnerKeys() {
       </div>
       <div style={{ overflowX: 'auto' }}>
         <table className="ftable" style={{ minWidth: 600 }}>
-          <thead><tr><th scope="col">학습자</th><th scope="col">키</th><th scope="col">사용</th><th scope="col">상태</th><th scope="col"><span className="sr">작업</span></th></tr></thead>
+          <thead><tr><th scope="col">수강생</th><th scope="col">키</th><th scope="col">사용</th><th scope="col">상태</th><th scope="col"><span className="sr">작업</span></th></tr></thead>
           <tbody>
             {learners.map((x) => {
               const active = x.state === 'active' || x.state === 'exhausted';
@@ -97,7 +97,7 @@ function LearnerKeys() {
   );
 }
 
-// "OpenAI 호환 이름도 넣기" — 켜면 학습자 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL 도 들어간다(이미 쓰는 OPENAI_* 환경 변수가 있으면 서버가 막는다)
+// "OpenAI 호환 이름도 넣기" — 켜면 수강생 .env 에 OPENAI_API_KEY·OPENAI_BASE_URL 도 들어간다(이미 쓰는 OPENAI_* 환경 변수가 있으면 서버가 막는다)
 function OpenaiCompat() {
   const on = useCourse((s) => s.openaiCompat);
   const setOpenaiCompat = useCourse((s) => s.setOpenaiCompat);
@@ -107,7 +107,7 @@ function OpenaiCompat() {
         <span className="k">OpenAI 호환 이름도 넣기</span>
         <span className="v" style={{ gap: 8 }}>
           <input type="checkbox" checked={on} onChange={(e) => setOpenaiCompat(e.target.checked)} />
-          <span className="muted" style={{ fontSize: 13 }}>학습자 .env 에 OPENAI_API_KEY · OPENAI_BASE_URL 도 넣어요 (OpenAI SDK 를 그대로 쓸 수 있어요)</span>
+          <span className="muted" style={{ fontSize: 13 }}>수강생 .env에 OPENAI_API_KEY · OPENAI_BASE_URL도 넣어요 (OpenAI SDK를 그대로 쓸 수 있어요)</span>
         </span>
       </label>
     </section>

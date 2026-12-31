@@ -1,7 +1,7 @@
-// OpenRouter 관리 키(과정마다 하나)와 학습자별 키 발급·한도·회수(spec F2).
+// OpenRouter 관리 키(과정마다 하나)와 수강생별 키 발급·한도·회수(spec F2).
 // 권한: 관리 키 저장·확인·삭제, 발급·회수, "OpenAI 호환 이름" 켜기는 강사만. 목록(상태·사용량)은 강사·보조강사.
-// 비밀값: 관리 키·학습자 키는 secrets.ts 로 암호화해 둔다. 응답·로그·감사에는 키를 넣지 않는다(마지막 4자리만 화면에).
-// 학습자 키는 발급 때 OpenRouter 가 한 번 돌려준다 — 서버가 암호문으로 보관했다가 학습자 .env(learnerEnv)로만 내보낸다.
+// 비밀값: 관리 키·수강생 키는 secrets.ts 로 암호화해 둔다. 응답·로그·감사에는 키를 넣지 않는다(마지막 4자리만 화면에).
+// 수강생 키는 발급 때 OpenRouter 가 한 번 돌려준다 — 서버가 암호문으로 보관했다가 수강생 .env(learnerEnv)로만 내보낸다.
 import { createHash } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { recordAudit, type AuditBy } from './audit';
@@ -15,10 +15,10 @@ import { open, seal } from './secrets';
 import type { Viewer } from './viewer';
 
 export const NO_MANAGEMENT_KEY = '관리 키를 먼저 저장해 주세요';
-export const BAD_MANAGEMENT_KEY = 'OpenRouter 가 이 키를 받아 주지 않았어요. 관리 키(Provisioning key)가 맞는지 확인해 주세요';
+export const BAD_MANAGEMENT_KEY = 'OpenRouter가 이 키를 받아 주지 않았어요. 관리 키(Provisioning key)가 맞는지 확인해 주세요';
 export const UNREADABLE_MANAGEMENT_KEY = '저장된 관리 키를 읽을 수 없어요. 관리 키를 다시 저장해 주세요';
-export const OPENROUTER_UNREACHABLE = 'OpenRouter 에 연결하지 못했어요. 잠시 후 다시 시도해 주세요';
-export const OPENROUTER_FAILED = 'OpenRouter 가 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요';
+export const OPENROUTER_UNREACHABLE = 'OpenRouter에 연결하지 못했어요. 잠시 후 다시 시도해 주세요';
+export const OPENROUTER_FAILED = 'OpenRouter가 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요';
 export const ISSUE_BUSY = '이미 키를 발급하고 있어요. 끝난 뒤 다시 시도해 주세요';
 export const REVOKE_PENDING_FIRST = '이전 키 회수가 끝나지 않았어요. 먼저 회수해 주세요';
 
@@ -123,16 +123,16 @@ export async function saveManagementKey(viewer: Viewer, courseId: string, key: u
   return getManagementKeyState(viewer, courseId);
 }
 
-/** 이미 발급한 학습자 키는 그대로 쓸 수 있다(새로 발급·회수만 못 함) */
+/** 이미 발급한 수강생 키는 그대로 쓸 수 있다(새로 발급·회수만 못 함) */
 export function removeManagementKey(viewer: Viewer, courseId: string, opts: Opts = {}): void {
   requireCourseRole(courseId, viewer.userId, ['instructor']);
   const r = getDb().delete(courseKeys).where(mgmtWhere(courseId)).run();
   if (r.changes) recordAudit({ actor: viewer, ip: opts.ip, courseId, action: 'keys.admin_delete', targetType: 'course', targetId: courseId, summary: 'OpenRouter 관리 키를 삭제했어요' });
 }
 
-// ── 학습자 목록 ──────────────────────────────────────────────────────────────
+// ── 수강생 목록 ──────────────────────────────────────────────────────────────
 
-/** 학습자 = 이 과정의 learner 멤버(명단 계정 + 지금 앉아 있는 익명 입장자) */
+/** 수강생 = 이 과정의 learner 멤버(명단 계정 + 지금 앉아 있는 익명 입장자) */
 function learners(courseId: string): { userId: string; name: string }[] {
   return getDb()
     .select({ userId: users.id, name: users.name })
@@ -226,7 +226,7 @@ export interface IssueResult {
 
 const issuing = new Set<string>();
 
-/** userIds: 학습자 id 목록 또는 'all'(아직 키가 없거나 회수된 모두). 이미 쓰는 키가 있는 사람은 건너뛴다 */
+/** userIds: 수강생 id 목록 또는 'all'(아직 키가 없거나 회수된 모두). 이미 쓰는 키가 있는 사람은 건너뛴다 */
 export async function issueLearnerKeys(viewer: Viewer, courseId: string, userIds: string[] | 'all', limitUsd: unknown, opts: Opts = {}): Promise<IssueResult> {
   requireCourseRole(courseId, viewer.userId, ['instructor']);
   requireCourse(courseId);
@@ -285,7 +285,7 @@ export async function issueLearnerKeys(viewer: Viewer, courseId: string, userIds
   if (result.issued.length) {
     recordAudit({
       actor: viewer, ip: opts.ip, courseId, action: 'keys.learner_issue', targetType: 'course', targetId: courseId,
-      summary: `학습자 키를 발급했어요 (${result.issued.length}명, 1인 한도 $${limitUsd})`,
+      summary: `수강생 키를 발급했어요 (${result.issued.length}명, 1인 한도 $${limitUsd})`,
       meta: { userIds: result.issued, limitUsd, failed: result.failed.length },
     });
     notifyCourseChanged(courseId);
@@ -322,7 +322,7 @@ export async function revokeLearnerKey(viewer: Viewer, courseId: string, userId:
   }
   setKeyState(courseId, userId, 'revoked');
   usageCache.delete(ck(courseId, userId));
-  recordAudit({ actor: viewer, ip: opts.ip, courseId, action: 'keys.learner_revoke', targetType: 'user', targetId: userId, summary: '학습자 키를 회수했어요' });
+  recordAudit({ actor: viewer, ip: opts.ip, courseId, action: 'keys.learner_revoke', targetType: 'user', targetId: userId, summary: '수강생 키를 회수했어요' });
   notifyCourseChanged(courseId);
 }
 
@@ -340,7 +340,7 @@ export function revokeOnRemoval(courseId: string, userId: string, by?: AuditBy):
   const audit = (ok: boolean) =>
     recordAudit({
       actor: by?.actor ?? 'system', ip: by?.ip, courseId, action: 'keys.learner_revoke', targetType: 'user', targetId: userId,
-      summary: ok ? '명단에서 빠져 학습자 키를 회수했어요' : '명단에서 빠진 학습자 키를 회수하지 못했어요 — 키 목록에서 다시 회수해 주세요',
+      summary: ok ? '명단에서 빠져 수강생 키를 회수했어요' : '명단에서 빠진 수강생 키를 회수하지 못했어요. 키 목록에서 다시 회수해 주세요',
       meta: { reason: 'removed', pending: !ok },
     });
   return (async () => {
@@ -359,7 +359,7 @@ export function revokeOnRemoval(courseId: string, userId: string, by?: AuditBy):
   })();
 }
 
-/** 그 학습자의 .env 에 들어갈 값(서버 안에서만, 권한 확인 없음 — course 프레임 조립용). 쓸 수 있는 키가 없으면 빈 객체 */
+/** 그 수강생의 .env 에 들어갈 값(서버 안에서만, 권한 확인 없음 — course 프레임 조립용). 쓸 수 있는 키가 없으면 빈 객체 */
 export function learnerEnv(courseId: string, userId: string): Record<string, string> {
   const r = getDb().select().from(learnerKeys).where(and(eq(learnerKeys.courseId, courseId), eq(learnerKeys.userId, userId))).get();
   if (!r || r.state !== 'active') return {};

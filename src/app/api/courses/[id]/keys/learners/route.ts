@@ -5,7 +5,7 @@ import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// POST { userIds: string[] | 'all', limitUsd }: 학습자 키 발급 — 강사만. 응답: { issued, skipped, failed } (키 값 없음)
+// POST { userIds: string[] | 'all', limitUsd }: 수강생 키 발급 — 강사만. 응답: { issued, skipped, failed } (키 값 없음)
 export async function POST(req: Request, { params }: Ctx) {
   const xo = rejectCrossOrigin(req);
   if (xo) return xo;

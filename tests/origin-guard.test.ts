@@ -35,7 +35,7 @@ afterEach(() => {
   delete process.env.AXLP_TRUST_PROXY;
 });
 
-test('실습 출처(다른 포트)에서 온 과정 PATCH 는 403, 바뀌지 않는다', async () => {
+test('실습 출처(다른 포트)에서 온 과정 PATCH는 403, 바뀌지 않는다', async () => {
   const res = await patch({ origin: 'http://10.0.0.5:3001' });
   expect(res.status).toBe(403);
   expect(((await res.json()) as { error: string }).error).toBe('Cross-origin request');
@@ -57,7 +57,7 @@ test('Origin: null(샌드박스 iframe 등)은 403', async () => {
   expect((await patch({ origin: 'null' })).status).toBe(403);
 });
 
-test('x-forwarded-proto 는 AXLP_TRUST_PROXY 일 때만 믿는다', () => {
+test('x-forwarded-proto는 AXLP_TRUST_PROXY 일 때만 믿는다', () => {
   const r = (h: Record<string, string>) => new Request('http://lms.example.com/x', { method: 'POST', headers: h });
   const h = { host: 'lms.example.com', origin: 'https://lms.example.com', 'x-forwarded-proto': 'https' };
   expect(() => assertSameOrigin(r(h))).toThrow('Cross-origin request');
@@ -66,7 +66,7 @@ test('x-forwarded-proto 는 AXLP_TRUST_PROXY 일 때만 믿는다', () => {
 });
 
 // 상태 변경 라우트 전수 검사: POST/PUT/PATCH/DELETE 핸들러마다 첫머리에서 가드를 부른다(/api/auth 는 Better Auth 자체 검사).
-test('모든 변경 라우트 핸들러가 rejectCrossOrigin 을 부른다', () => {
+test('모든 변경 라우트 핸들러가 rejectCrossOrigin을 부른다', () => {
   const root = join(process.cwd(), 'src/app/api');
   const files: string[] = [];
   const walk = (d: string) => {

@@ -5,7 +5,7 @@
 - 끊기면 지수 백오프(1→30초, 흔들기 ±20%)로 다시 붙는다. 10초 이상 버틴 연결이 끝났을 때만 1초부터 다시 센다.
 - 멈추는 경우: 4001(자리 폐기)·업그레이드 401. 단, 한 번도 앉은 적 없는 자리가 server 에서 지워졌으면(1시간 정리·미페어 총수 한도 —
   401, 또는 4001 'expired') 백오프 뒤 다시 등록한다 — 몇 번이든(강사가 PC 를 일찍 켜 둔 교실), 등록 요청이 실패해도(429·네트워크) 백오프 뒤 다시.
-  4001 'revoked'(강사·교육생이 폐기)는 언제나 멈춘다.
+  4001 'revoked'(강사·수강생이 폐기)는 언제나 멈춘다.
 - 4000(같은 자리의 다른 연결이 이김)은 다시 붙되 백오프를 리셋하지 않고, 사이에 다른 닫힘 없이 MAX_REPLACED_STREAK 번
   이어지면 멈춘다(다른 PC 가 같은 토큰으로 붙어 있다 — 서로 밀어내기 방지).
 - 연결이 끊기면 IDE 어댑터에 on_config(None) — 지난 연결의 labOrigin 을 들고 있지 않게.
@@ -185,7 +185,7 @@ class TunnelClient:
                 if close_code == CLOSE.replaced:
                     replaced += 1
                     if replaced >= MAX_REPLACED_STREAK:
-                        log.error("다른 PC 가 이 자리의 토큰으로 연결하고 있어요(연속 %d번 밀려남). 그 PC 의 client 를 끄거나, 이 PC 에서 `axlp client leave` 뒤 다시 join 하세요.", replaced)
+                        log.error("다른 PC가 이 자리의 토큰으로 연결하고 있어요(연속 %d번 밀려남). 그 PC의 client를 끄거나, 이 PC에서 `axlp client leave` 뒤 다시 join 하세요.", replaced)
                         return "replaced"
                 elif close_code is not None:
                     replaced = 0
@@ -211,7 +211,7 @@ class TunnelClient:
 
         async def on_config(f: dict) -> None:
             if f["protocol"] != PROTOCOL_VERSION:
-                log.error("server 터널 규약(%s)이 이 client(%s)와 달라요 — client 를 서버 버전에 맞춰 다시 설치하세요", f["protocol"], PROTOCOL_VERSION)
+                log.error("server 터널 규약(%s)이 이 client(%s)와 달라요 — client를 서버 버전에 맞춰 다시 설치하세요", f["protocol"], PROTOCOL_VERSION)
                 result["stop"] = "protocol"
                 await ws.close(1000, "protocol mismatch")
                 return
@@ -243,7 +243,7 @@ class TunnelClient:
         link = Link(ws, self.proxy, on_config, on_seat, on_course=on_course, request_idle=self.request_idle)
         self.connects += 1
         self.connected.set()
-        # 연결됐다는 한 줄(교육생 확인용 — CI 설치 시험도 이 줄로 연결을 확인한다: scripts/ci/install-e2e.mjs)
+        # 연결됐다는 한 줄(수강생 확인용 — CI 설치 시험도 이 줄로 연결을 확인한다: scripts/ci/install-e2e.mjs)
         log.info("강사 서버와 실습 연결이 됐어요.")
         stop_task = asyncio.ensure_future(self._stop.wait())
         serve_task = asyncio.ensure_future(link.serve([self._stats_loop(link)]))

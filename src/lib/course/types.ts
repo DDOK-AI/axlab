@@ -73,7 +73,7 @@ export interface QuizInfo {
   pill: string;
 }
 
-// 서버 채점 결과(학습자 본인) — 공개 조건이 맞을 때만 값이 있다(src/server/quizzes.ts)
+// 서버 채점 결과(수강생 본인) — 공개 조건이 맞을 때만 값이 있다(src/server/quizzes.ts)
 export interface QuizGraded {
   score: number | null;
   /** 문제 id → 정답 여부 */
@@ -85,7 +85,7 @@ export interface MyQuiz extends QuizGraded {
   /** 마지막으로 제출한 답(__time = 서버가 잰 소요 초) */
   answers: Answers | null;
 }
-// 강사용 응시 현황 입력 — 학습자마다 마지막 제출 하나
+// 강사용 응시 현황 입력 — 수강생마다 마지막 제출 하나
 export interface QuizSub {
   userId: string;
   score: number;
@@ -100,12 +100,12 @@ export interface QuizLearner {
   name: string;
 }
 // GET /api/courses/<id>/quizzes 응답 — 'staff' 는 퀴즈 관리자(강사·quiz 권한 보조강사)에게만(canManage 는 늘 true).
-// quiz 권한 없는 보조강사는 학습자 모양('learner')을 받는다.
+// quiz 권한 없는 보조강사는 수강생 모양('learner')을 받는다.
 export type QuizListView =
   | { role: 'staff'; canManage: boolean; quizzes: Quiz[]; learners: QuizLearner[]; subs: Record<string, QuizSub[]> }
   | { role: 'learner'; quizzes: Quiz[]; mine: Record<string, MyQuiz> };
 
-// 제출 응답(PATCH …/attempts) — score·correct 는 공개 조건이 맞을 때만, quiz 는 학습자용으로 다시 만든 것
+// 제출 응답(PATCH …/attempts) — score·correct 는 공개 조건이 맞을 때만, quiz 는 수강생용으로 다시 만든 것
 export interface QuizSubmitResult extends QuizGraded {
   answers: Answers;
   reveal: boolean;
@@ -203,7 +203,7 @@ export interface SortState {
 
 // ----- 메시지 -----
 // 'me' = 현재 사용자. 서버 소통 자료가 있으면 그 밖의 사람은 서버 사용자 id(store chatPeople),
-// 없으면 'a:<email>' = 보조강사, 's:<email|이름>' = 교육생 (data.ts buildPeople)
+// 없으면 'a:<email>' = 보조강사, 's:<email|이름>' = 수강생 (data.ts buildPeople)
 export type PersonId = string;
 export interface Person {
   name: string;
@@ -387,7 +387,7 @@ export interface EnvRow {
   /** 예약 이름(예약 목록이 넓어지기 전에 저장됨) — 전달되지 않는다. 이름·값은 못 고치고 그대로 두기(keep)나 삭제만 */
   reserved?: boolean;
 }
-/** GET /api/courses/<id>/keys 의 학습자 한 줄 (src/server/learner-keys.ts LearnerKeyRow) */
+/** GET /api/courses/<id>/keys 의 수강생 한 줄 (src/server/learner-keys.ts LearnerKeyRow) */
 export interface OrLearner {
   userId: string;
   name: string;

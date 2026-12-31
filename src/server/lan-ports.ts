@@ -187,8 +187,8 @@ export class LanPorts {
     }
     if (port === null)
       return void log.error(
-        `[lab] 실습 포트가 모자라요 — 범위 ${this.range.from}-${this.range.to} 의 포트가 모두 쓰이거나 다른 자리 몫으로 붙잡혀 있어요(놓은 뒤 ${LAN_PORT_HOLD_MS / 3_600_000}시간). ` +
-          `자리 ${labId} 를 열 수 없어요 — AXLP_LAB_PORT_RANGE 를 넓혀 주세요`,
+        `[lab] 실습 포트가 모자라요. 범위 ${this.range.from}-${this.range.to} 의 포트가 모두 쓰이거나 다른 자리 몫으로 붙잡혀 있어요(놓은 뒤 ${LAN_PORT_HOLD_MS / 3_600_000}시간). ` +
+          `자리 ${labId} 를 열 수 없어요. AXLP_LAB_PORT_RANGE를 넓혀 주세요`,
       );
     const server = createServer({ maxHeaderSize: MAX_HEADER_SIZE }, (req, res) => this.host.handleRequest(labId, req, res));
     server.on('upgrade', (req, socket, head) => this.host.handleUpgrade(labId, req, socket, head));

@@ -1,4 +1,4 @@
-"""`axlp client join|status|leave` (그리고 `axlp join` 줄임) — 교육생 PC 의 자리 client.
+"""`axlp client join|status|leave` (그리고 `axlp join` 줄임) — 수강생 PC 의 자리 client.
 
 서버 주소는 항상 join 인자에서 온다(기본 서버 주소 없음). device 토큰은 화면·로그에 찍지 않는다.
 """
@@ -63,10 +63,10 @@ def _env_name(v: str) -> str:
 
 
 def add_parser(sub: argparse._SubParsersAction) -> None:
-    c = sub.add_parser("client", help="교육생 PC: 자리 등록·실습 연결")
+    c = sub.add_parser("client", help="수강생 PC: 자리 등록·실습 연결")
     csub = c.add_subparsers(dest="client_cmd", required=True)
     add_join_args(csub.add_parser("join", help="서버에 자리를 등록하고 실습 연결을 유지"))
-    csub.add_parser("status", help="이 PC 의 자리 정보")
+    csub.add_parser("status", help="이 PC의 자리 정보")
     csub.add_parser("leave", help="자리 폐기(토큰 무효)")
 
 
@@ -104,7 +104,7 @@ def adapter_factory(ide: str, pass_env: Sequence[str] = ()) -> Callable[[], IdeA
 
 # 착석 고지: 앉으면 그 과정의 강사·보조강사가 이 PC 의 실습 환경(이 사람 OS 계정 권한의 코드·터미널)을 열 수 있다.
 # 서버 페어 화면·/join 스크립트(src/lib/seats.ts SEAT_REMOTE_ACCESS_NOTICE)와 같은 문장 — tests/fixtures/tunnel-frames.json 으로 묶음.
-REMOTE_ACCESS_NOTICE = "자리에 앉으면 이 과정의 강사·보조강사가 이 PC 의 실습 환경(코드·터미널)을 내 계정 권한으로 열어 볼 수 있어요."
+REMOTE_ACCESS_NOTICE = "자리에 앉으면 이 과정의 강사·보조강사가 이 PC의 실습 환경(코드·터미널)을 내 계정 권한으로 열어 볼 수 있어요."
 
 
 def _say(msg: str) -> None:
@@ -236,12 +236,12 @@ async def join(
             await provider.close()
     if result == "revoked":
         cfgmod.remove(path)
-        _say("이 자리가 폐기됐어요. 다시 쓰려면 join 을 다시 실행하세요.")
+        _say("이 자리가 폐기됐어요. 다시 쓰려면 join을 다시 실행하세요.")
         return EXIT_REVOKED
     if result == "protocol":
         return EXIT_INCOMPATIBLE
     if result == "replaced":
-        _say("다른 PC 가 이 자리로 연결하고 있어 멈췄어요.")
+        _say("다른 PC가 이 자리로 연결하고 있어 멈췄어요.")
         return EXIT_ERROR
     return EXIT_OK
 
@@ -270,7 +270,7 @@ def _remove_stop_signals(sigs: list[int]) -> None:
 async def status(path: Optional[Path] = None) -> int:
     cfg = cfgmod.load(path)
     if cfg is None:
-        _say("이 PC 에 등록된 자리가 없어요. `axlp client join <서버주소>` 로 등록하세요.")
+        _say("이 PC에 등록된 자리가 없어요. `axlp client join <서버주소>`로 등록하세요.")
         return EXIT_OK
     _say(f"서버    {cfg.server}\n자리    {cfg.lab_id}  {cfg.name}\nIDE     {cfg.ide}\n페어링  {'됨' if cfg.paired else '아직'}\n설정    {path or cfgmod.config_path()}")
     try:
@@ -286,7 +286,7 @@ async def leave(path: Optional[Path] = None) -> int:
     """자리 폐기: server 가 토큰을 무효로 하고 터널을 4001 로 끊는다(돌고 있는 join 은 멈추고 IDE 를 끈다)."""
     cfg = cfgmod.load(path)
     if cfg is None:
-        _say("이 PC 에 등록된 자리가 없어요.")
+        _say("이 PC에 등록된 자리가 없어요.")
         return EXIT_OK
     try:
         async with Api(cfg.server) as api:

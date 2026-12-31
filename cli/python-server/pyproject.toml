@@ -1,6 +1,6 @@
 [project]
 name = "axlp-server"
-version = "1.0.0"
+version = "1.0.1"
 description = "AXLP 서버 번들(Next standalone + 서버 실행 파일) — `uvx \"axlp[server]\"` 가 함께 설치한다"
 readme = "README.md"
 requires-python = ">=3.11.5,<3.15"

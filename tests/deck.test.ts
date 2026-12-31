@@ -57,7 +57,7 @@ const segsOf = (url: string) => url.split('/deck/')[1].split('/').map(decodeURIC
 const deckFiles = (cid: string, fileId: string) => readdirSync(D.deckDir(cid, fileId), { recursive: true }).map(String).sort();
 const courseRow = (cid: string) => getDb().select().from(schema.courses).where(eq(schema.courses.id, cid)).get()!;
 
-test('.html 하나 → kind html, 열쇠 주소로 샌드박스 CSP·nosniff·text/html 로 보낸다', async () => {
+test('.html 하나 → kind html, 열쇠 주소로 샌드박스 CSP·nosniff·text/html로 보낸다', async () => {
   const cid = setup();
   const up = await uploadDeck(cid, '강의.html', HTML);
   expect(up.status).toBe(201);
@@ -77,7 +77,7 @@ test('.html 하나 → kind html, 열쇠 주소로 샌드박스 CSP·nosniff·te
   expect((await slidesRoute.GET(new Request('http://x/'), ctx(cid))).status).toBe(404);
 });
 
-test('.zip: 맨 위 폴더 하나 안의 index.html 도 진입점, 하위 파일 MIME, 이전 교안 폴더는 바꾸면 지운다', async () => {
+test('.zip: 맨 위 폴더 하나 안의 index.html도 진입점, 하위 파일 MIME, 이전 교안 폴더는 바꾸면 지운다', async () => {
   const cid = setup();
   const first = await uploadDeck(cid, 'a.html', HTML);
   const firstId = first.body.slide!.id;
@@ -131,7 +131,7 @@ test('zip 거부: ../ 경로·절대 경로·역슬래시·심볼릭 링크·ind
   expect((await uploadDeck(cid, 'deck.zip', 'not a zip at all')).status).toBe(400);
 });
 
-test('zip 폭탄: 풀린 크기 합이 AXLP_MAX_UPLOAD_MB 를 넘으면 413', async () => {
+test('zip 폭탄: 풀린 크기 합이 AXLP_MAX_UPLOAD_MB를 넘으면 413', async () => {
   const cid = setup();
   process.env.AXLP_MAX_UPLOAD_MB = '1';
   const zeros = new Uint8Array(2 * 1024 * 1024);
@@ -141,7 +141,7 @@ test('zip 폭탄: 풀린 크기 합이 AXLP_MAX_UPLOAD_MB 를 넘으면 413', as
   expect(getDb().select().from(schema.files).where(eq(schema.files.courseId, cid)).all()).toEqual([]);
 });
 
-test('열쇠: 소속이 아니면·위조·만료·교안이 바뀌면·교안 기능이 꺼지면(학습자) 403', async () => {
+test('열쇠: 소속이 아니면·위조·만료·교안이 바뀌면·교안 기능이 꺼지면(수강생) 403', async () => {
   const cid = setup();
   const up = await uploadDeck(cid, 'deck.html', HTML);
   const fileId = up.body.slide!.id;
@@ -159,7 +159,7 @@ test('열쇠: 소속이 아니면·위조·만료·교안이 바뀌면·교안 �
   // 만료
   expect((await get(cid, [D.deckKey(cid, fileId, 's1', Date.now() - D.DECK_KEY_TTL_MS - 1000), 'index.html'])).status).toBe(403);
   expect((await get(cid, [k, 'index.html'])).status).toBe(200);
-  // 교안 꺼짐: 학습자 403, 강사 200
+  // 교안 꺼짐: 수강생 403, 강사 200
   await C.updateCourse(cid, { features: { slides: false } });
   expect((await get(cid, [k, 'index.html'])).status).toBe(403);
   expect((await get(cid, [D.deckKey(cid, fileId, 't1'), 'index.html'])).status).toBe(200);
@@ -193,7 +193,7 @@ test('PDF 교안은 그대로(kind pdf, url 없음, /slides 로 PDF)', async () 
   expect((await uploadDeck(cid, 'fake.pdf', 'not pdf')).status).toBe(400);
 });
 
-test('zip 거부: 파일 a 와 폴더 a/b 가 함께·같은 경로 두 번 → 400(분명한 문구), 남는 파일 없음', async () => {
+test('zip 거부: 파일 a와 폴더 a/b가 함께·같은 경로 두 번 → 400(분명한 문구), 남는 파일 없음', async () => {
   const cid = setup();
   for (const entries of [
     [{ name: 'index.html', data: HTML }, { name: 'a', data: 'file' }, { name: 'a/b', data: 'in dir' }],
@@ -208,7 +208,7 @@ test('zip 거부: 파일 a 와 폴더 a/b 가 함께·같은 경로 두 번 → 
   expect(readdirSync(join(tmp.dir, 'files', cid))).toEqual([]);
 });
 
-test('교안 응답은 예상 못 한 오류(500)여도 샌드박스 CSP·nosniff 를 단다', async () => {
+test('교안 응답은 예상 못 한 오류(500)여도 샌드박스 CSP·nosniff를 단다', async () => {
   const cid = setup();
   const up = await uploadDeck(cid, 'deck.html', HTML);
   const k = D.deckKey(cid, up.body.slide!.id, 's1');

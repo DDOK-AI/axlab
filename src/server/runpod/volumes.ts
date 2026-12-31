@@ -1,13 +1,13 @@
-// 교육생 네트워크 볼륨이 보이지 않게 남아 돈을 쓰지 않게(최종 리뷰 I1) — 볼륨은 강사가 지우기 전까지 남고 저장 비용이 계속 나온다.
+// 수강생 네트워크 볼륨이 보이지 않게 남아 돈을 쓰지 않게(최종 리뷰 I1) — 볼륨은 강사가 지우기 전까지 남고 저장 비용이 계속 나온다.
 // - 맞추기(reconcileVolumes — reaper.ts reconcile 이 계정마다 부른다): RunPod 의 axlp-<서버 id>-vol-… 볼륨 목록을 DB 와 맞춘다.
-//   · runpod_volumes 가 모르는 볼륨인데 이름이 그 계정 과정의 교육생(파드를 연 적 있는 사람·명단)과 맞고 그 교육생 기록이 없으면 → 붙인다
+//   · runpod_volumes 가 모르는 볼륨인데 이름이 그 계정 과정의 수강생(파드를 연 적 있는 사람·명단)과 맞고 그 수강생 기록이 없으면 → 붙인다
 //     (볼륨 만들기 응답을 못 받은 경우 — 다음 열기가 같은 볼륨을 쓴다)
-//   · 그 밖(주인을 모름·같은 교육생의 두 번째 볼륨) → runpod_orphan_volumes 에 적는다. 저절로 지우지 않는다.
+//   · 그 밖(주인을 모름·같은 수강생의 두 번째 볼륨) → runpod_orphan_volumes 에 적는다. 저절로 지우지 않는다.
 //   · 목록에서 사라진 기록 없는 볼륨 줄은 지운다. 목록이 실패하면 아무것도 바꾸지 않는다.
-// - 알림(volumeNotices — 맞추기 끝에, 서버 시작 때는 요약 로그도): 과정에서 빠진 교육생의 볼륨·그 과정으로 짐작한 기록 없는 볼륨이 있으면
+// - 알림(volumeNotices — 맞추기 끝에, 서버 시작 때는 요약 로그도): 과정에서 빠진 수강생의 볼륨·그 과정으로 짐작한 기록 없는 볼륨이 있으면
 //   강사 알림 volume_orphan + 감사 runpod.volume_orphan_notice(과정마다 하루 한 번 — 감사 기록으로 재시작 뒤에도),
 //   과정을 모르는 볼륨은 서버 감사(과정 없음)·로그 — 서버 관리자 화면(/admin)에서 본다.
-// - 목록(courseVolumes — 강의실 화면 "실습 볼륨"): 교육생마다(과정에서 빠진 사람 표시) + 그 과정으로 짐작한 기록 없는 볼륨.
+// - 목록(courseVolumes — 강의실 화면 "실습 볼륨"): 수강생마다(과정에서 빠진 사람 표시) + 그 과정으로 짐작한 기록 없는 볼륨.
 // - 기록 없는 볼륨 지우기(deleteOrphanVolume): 그 과정 강사(과정을 짐작한 것) · 서버 관리자(모두). 본 키의 과정 키로 지운다.
 import { and, desc, eq, gte, inArray, isNull } from 'drizzle-orm';
 import { isServerOwner, recordAudit } from '../audit';
@@ -35,7 +35,7 @@ export async function reconcileVolumes(api: RunpodApi, courseIds: string[], now 
     return null;
   }
   const known = new Set(db().select({ id: runpodVolumes.volumeId }).from(runpodVolumes).all().map((r) => r.id));
-  // 이름 → (과정, 교육생): 파드를 연 적 있는 사람(볼륨은 열기에서만 생긴다)·지금 명단
+  // 이름 → (과정, 수강생): 파드를 연 적 있는 사람(볼륨은 열기에서만 생긴다)·지금 명단
   const owners = new Map<string, { courseId: string; userId: string }>();
   for (const courseId of courseIds) {
     const ids = new Set([
@@ -59,7 +59,7 @@ export async function reconcileVolumes(api: RunpodApi, courseIds: string[], now 
       log.warn('runpod reconcile: untracked learner volume adopted', { courseId: owner.courseId, userId: owner.userId });
       recordAudit({
         actor: 'system', courseId: owner.courseId, action: 'runpod.volume_create', targetType: 'user', targetId: owner.userId,
-        summary: `기록에 없던 교육생 네트워크 볼륨을 찾아 기록했어요 (${v.dataCenterId}, ${v.sizeGb}GB)`, meta: { dataCenterId: v.dataCenterId, sizeGb: v.sizeGb, adopted: true },
+        summary: `기록에 없던 수강생 네트워크 볼륨을 찾아 기록했어요 (${v.dataCenterId}, ${v.sizeGb}GB)`, meta: { dataCenterId: v.dataCenterId, sizeGb: v.sizeGb, adopted: true },
       });
       continue;
     }
@@ -84,7 +84,7 @@ export async function reconcileVolumes(api: RunpodApi, courseIds: string[], now 
 const memberIds = (courseId: string) => new Set(db().select({ u: courseMembers.userId }).from(courseMembers).where(eq(courseMembers.courseId, courseId)).all().map((r) => r.u));
 const courseExists = (courseId: string) => !!db().select({ id: courses.id }).from(courses).where(eq(courses.id, courseId)).get();
 
-/** 과정마다 "남은 볼륨" 수 — 과정에서 빠진 교육생의 볼륨 + 그 과정으로 짐작한 기록 없는 볼륨 */
+/** 과정마다 "남은 볼륨" 수 — 과정에서 빠진 수강생의 볼륨 + 그 과정으로 짐작한 기록 없는 볼륨 */
 function leftoverCounts(): { byCourse: Map<string, { removed: number; untracked: number }>; unknown: number } {
   const byCourse = new Map<string, { removed: number; untracked: number }>();
   const bump = (c: string, k: 'removed' | 'untracked') => {
@@ -121,7 +121,7 @@ export function volumeNotices(now = Date.now(), opts: { startup?: boolean } = {}
   if (opts.startup && (byCourse.size || unknown)) {
     const removed = [...byCourse.values()].reduce((s, e) => s + e.removed, 0);
     const untracked = [...byCourse.values()].reduce((s, e) => s + e.untracked, 0);
-    console.warn(`[경고] RunPod 네트워크 볼륨이 남아 저장 비용이 나오고 있어요 — 과정에서 빠진 교육생 ${removed}개 · 기록에 없는 볼륨 ${untracked + unknown}개(과정을 모름 ${unknown}개). 강의실 탭 "실습 볼륨"·/admin 에서 확인하세요`);
+    console.warn(`[경고] RunPod 네트워크 볼륨이 남아 저장 비용이 나오고 있어요. 과정에서 빠진 수강생 ${removed}개 · 기록에 없는 볼륨 ${untracked + unknown}개(과정을 모름 ${unknown}개). 강의실 화면 "실습 볼륨"·/admin에서 확인하세요`);
   }
   const sent: string[] = [];
   for (const [courseId, e] of byCourse) {
@@ -129,7 +129,7 @@ export function volumeNotices(now = Date.now(), opts: { startup?: boolean } = {}
     const count = e.removed + e.untracked;
     recordAudit({
       actor: 'system', courseId, action: 'runpod.volume_orphan_notice', targetType: 'course', targetId: courseId,
-      summary: `보관 중인 네트워크 볼륨 중 과정에서 빠진 교육생 ${e.removed}개 · 기록에 없는 볼륨 ${e.untracked}개가 남아 있어요`, meta: e,
+      summary: `보관 중인 네트워크 볼륨 중 과정에서 빠진 수강생 ${e.removed}개 · 기록에 없는 볼륨 ${e.untracked}개가 남아 있어요`, meta: e,
     });
     alertStaff(courseId, { kind: 'volume_orphan', count, ...e });
     log.warn('runpod: leftover volumes — instructors notified', { courseId, ...e });
@@ -138,7 +138,7 @@ export function volumeNotices(now = Date.now(), opts: { startup?: boolean } = {}
   if (unknown && !noticedRecently(null, now)) {
     recordAudit({
       actor: 'system', action: 'runpod.volume_orphan_notice', targetType: 'server',
-      summary: `과정을 알 수 없는 RunPod 네트워크 볼륨 ${unknown}개가 남아 있어요 — 서버 관리 화면에서 확인해 주세요`, meta: { unknown },
+      summary: `과정을 알 수 없는 RunPod 네트워크 볼륨 ${unknown}개가 남아 있어요. 서버 관리 화면에서 확인해 주세요`, meta: { unknown },
     });
     log.warn('runpod: untracked volumes with unknown course', { unknown });
     sent.push('server');
@@ -151,7 +151,7 @@ export function volumeNotices(now = Date.now(), opts: { startup?: boolean } = {}
 export interface CourseVolume {
   userId: string;
   userName: string;
-  /** 지금 과정 명단에 있음 — 아니면 "과정에서 빠진 교육생" */
+  /** 지금 과정 명단에 있음 — 아니면 "과정에서 빠진 수강생" */
   member: boolean;
   dataCenterId: string;
   sizeGb: number;
@@ -198,7 +198,7 @@ export function listOrphanVolumes(viewer: Viewer): OrphanVolume[] {
 }
 
 /**
- * 기록에 없는 볼륨 지우기 — 서버 관리자는 무엇이든, 강사는 courseId 를 주고 그 과정으로 짐작한 것만. 그 볼륨을 본 키(keyCourseId)로 RunPod 에서 지운다.
+ * 기록에 없는 볼륨 지우기 — 서버 관리자는 무엇이든, 강사는 courseId를 주고 그 과정으로 짐작한 것만. 그 볼륨을 본 키(keyCourseId)로 RunPod에서 지운다.
  * 감사 runpod.volume_delete(과정을 모르면 과정 없음).
  */
 export async function deleteOrphanVolume(viewer: Viewer, volumeId: unknown, opts: { courseId?: string; ip?: string } = {}): Promise<{ deleted: true }> {

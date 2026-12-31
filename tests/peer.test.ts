@@ -19,7 +19,7 @@ test('normalizePeer: IPv4-mapped IPv6 접두사를 뗀다', () => {
   expect(normalizePeer(undefined)).toBe('');
 });
 
-test('실제 HTTP 서버: 클라이언트가 보낸 x-axlp-peer 는 지워지고 소켓 주소로 바뀐다 → clientIp 가 그 주소를 쓴다', async () => {
+test('실제 HTTP 서버: 클라이언트가 보낸 x-axlp-peer는 지워지고 소켓 주소로 바뀐다 → clientIp가 그 주소를 쓴다', async () => {
   markPeerHeaderSet();
   const seen: Array<{ peer: unknown; raw: string[]; ip: string }> = [];
   const server = createServer((req, res) => {
@@ -44,12 +44,12 @@ test('실제 HTTP 서버: 클라이언트가 보낸 x-axlp-peer 는 지워지고
   }
 });
 
-test('clientIp: server.ts 표시가 없으면(next 단독 실행) 클라이언트가 보낸 x-axlp-peer 를 믿지 않는다 → local', () => {
+test('clientIp: server.ts 표시가 없으면(next 단독 실행) 클라이언트가 보낸 x-axlp-peer를 믿지 않는다 → local', () => {
   expect(clientIp(new Headers({ 'x-axlp-peer': '10.1.2.3' }))).toBe('local');
   expect(clientIp(new Headers({ 'x-axlp-peer': '10.9.9.9' }))).toBe('local');
 });
 
-test('clientIp: (server.ts 표시) AXLP_TRUST_PROXY 가 없으면 x-axlp-peer(없으면 local), 있으면 전달 헤더만(peer 무시)', () => {
+test('clientIp: (server.ts 표시) AXLP_TRUST_PROXY가 없으면 x-axlp-peer(없으면 local), 있으면 전달 헤더만(peer 무시)', () => {
   markPeerHeaderSet();
   const h = new Headers({ 'x-axlp-peer': '10.1.2.3', 'x-forwarded-for': '1.1.1.1' });
   expect(clientIp(h)).toBe('10.1.2.3');
@@ -59,7 +59,7 @@ test('clientIp: (server.ts 표시) AXLP_TRUST_PROXY 가 없으면 x-axlp-peer(�
   expect(clientIp(new Headers({ 'x-axlp-peer': '10.1.2.3' }))).toBe('local');
 });
 
-test('clientIp: AXLP_TRUST_PROXY_HEADER 로 믿을 헤더를 하나만 정한다 — 다른 헤더의 위조 값은 읽지 않는다', () => {
+test('clientIp: AXLP_TRUST_PROXY_HEADER로 믿을 헤더를 하나만 정한다. 다른 헤더의 위조 값은 읽지 않는다', () => {
   markPeerHeaderSet();
   process.env.AXLP_TRUST_PROXY = 'true';
   try {
@@ -84,7 +84,7 @@ test('clientIp: AXLP_TRUST_PROXY_HEADER 로 믿을 헤더를 하나만 정한다
   }
 });
 
-test('setPeerHeader 는 소켓 주소만 붙이고 "이 PC" 표시는 만들지 않는다 — 클라이언트가 보낸 x-axlp-local 같은 값은 아무도 읽지 않는다', async () => {
+test('setPeerHeader는 소켓 주소만 붙이고 "이 PC" 표시는 만들지 않는다. 클라이언트가 보낸 x-axlp-local 같은 값은 아무도 읽지 않는다', async () => {
   const { setPeerHeader, PEER_HEADER } = await import('@/server/peer');
   const mk = (addr: string, headers: Record<string, string> = {}) => {
     const raw: string[] = [];

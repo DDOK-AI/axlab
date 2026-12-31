@@ -5,7 +5,7 @@ import { getViewerOrNull } from '@/server/viewer';
 
 type Ctx = { params: Promise<{ id: string; quizId: string }> };
 
-// POST: 응시 시작(학습자) → { attempt: { id, startedAt, elapsedMs, resumed, answers } }. 제출하지 않은 응시가 있으면 그것을(임시 저장 답과 함께) 돌려준다.
+// POST: 응시 시작(수강생) → { attempt: { id, startedAt, elapsedMs, resumed, answers } }. 제출하지 않은 응시가 있으면 그것을(임시 저장 답과 함께) 돌려준다.
 export async function POST(req: Request, { params }: Ctx) {
   const xo = rejectCrossOrigin(req);
   if (xo) return xo;
@@ -14,7 +14,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const { id, quizId } = await params;
   try {
     getQuizInCourse(id, quizId);
-    // 퀴즈 기능이 꺼져 있으면 학습자는 403(강제 제출은 서버가 따로 한다)
+    // 퀴즈 기능이 꺼져 있으면 수강생은 403(강제 제출은 서버가 따로 한다)
     requireFeature(id, v.userId, 'quiz');
     const attempt = startAttempt(quizId, v.userId);
     return json({ attempt }, attempt.resumed ? 200 : 201);
@@ -34,7 +34,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const { id, quizId } = await params;
   try {
     getQuizInCourse(id, quizId);
-    // 퀴즈 기능이 꺼져 있으면 학습자는 403(강제 제출은 서버가 따로 한다)
+    // 퀴즈 기능이 꺼져 있으면 수강생은 403(강제 제출은 서버가 따로 한다)
     requireFeature(id, v.userId, 'quiz');
     const body = await readJson(req);
     if (!body || typeof body.attemptId !== 'string') return json({ error: 'Invalid body' }, 400);

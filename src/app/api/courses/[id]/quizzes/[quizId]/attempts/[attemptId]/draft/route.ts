@@ -15,7 +15,7 @@ export async function PUT(req: Request, { params }: Ctx) {
   const { id, quizId, attemptId } = await params;
   try {
     getQuizInCourse(id, quizId);
-    // 퀴즈 기능이 꺼져 있으면 학습자는 403(강제 제출은 서버가 따로 한다)
+    // 퀴즈 기능이 꺼져 있으면 수강생은 403(강제 제출은 서버가 따로 한다)
     requireFeature(id, v.userId, 'quiz');
     const body = await readJson(req);
     if (!body) return json({ error: 'Invalid body' }, 400);

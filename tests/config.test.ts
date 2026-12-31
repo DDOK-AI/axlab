@@ -144,12 +144,12 @@ describe('applyConfigToEnv — 환경 변수가 이긴다', () => {
 });
 
 describe('파일 읽기·처음 실행', () => {
-  test('기본 경로는 AXLP_DATA_DIR/axlp.yaml, AXLP_CONFIG 가 있으면 그 경로', () => {
+  test('기본 경로는 AXLP_DATA_DIR/axlp.yaml, AXLP_CONFIG가 있으면 그 경로', () => {
     expect(configPath({ AXLP_DATA_DIR: '/d' })).toBe('/d/axlp.yaml');
     expect(configPath({ AXLP_DATA_DIR: '/d', AXLP_CONFIG: '/etc/axlp.yaml' })).toBe('/etc/axlp.yaml');
   });
 
-  test('기본 경로에 없으면 주석 처리된 예시를 0600 으로 만들고 빈 설정', () => {
+  test('기본 경로에 없으면 주석 처리된 예시를 0600으로 만들고 빈 설정', () => {
     const dir = tmp();
     const r = loadConfigFile({ AXLP_DATA_DIR: dir }, { generate: true, exampleText: example });
     const file = join(dir, 'axlp.yaml');
@@ -161,12 +161,12 @@ describe('파일 읽기·처음 실행', () => {
     expect(loadConfigFile({ AXLP_DATA_DIR: dir }, { generate: true, exampleText: example }).created).toBe(false);
   });
 
-  test('AXLP_CONFIG 로 지정한 파일이 없으면 오류(오타로 설정이 빠지지 않게)', () => {
+  test('AXLP_CONFIG로 지정한 파일이 없으면 오류(오타로 설정이 빠지지 않게)', () => {
     const dir = tmp();
     expect(() => loadConfigFile({ AXLP_DATA_DIR: dir, AXLP_CONFIG: join(dir, 'nope.yaml') }, { generate: true, exampleText: example })).toThrow(/AXLP_CONFIG.*없어요/);
   });
 
-  test('다른 사람이 읽을 수 있는 파일에 clientSecret 이 있으면 경고', () => {
+  test('다른 사람이 읽을 수 있는 파일에 clientSecret이 있으면 경고', () => {
     if (process.platform === 'win32') return;
     const dir = tmp();
     const file = join(dir, 'axlp.yaml');

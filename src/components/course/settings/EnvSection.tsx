@@ -1,6 +1,6 @@
 'use client';
 
-// 과정 설정 · 환경 변수 (학습자 실습 환경의 .env)
+// 과정 설정 · 환경 변수 (수강생 실습 환경의 .env)
 import { useCourse } from '@/lib/course/CourseStoreContext';
 import { ENV_NAME_RE, ENV_RESERVED_NOTE, envSnapshot, isReservedEnv } from '@/lib/course/env';
 import { PlusIcon, TrashIcon } from './icons';
@@ -75,7 +75,7 @@ export default function EnvSection() {
           </button>
         </div>
         <div className="sfoot">
-          <span className="shint" style={{ marginRight: 'auto' }}>학습자 실습 폴더의 .env 로 전달돼요 · 학습자가 값을 볼 수 있어요</span>
+          <span className="shint" style={{ marginRight: 'auto' }}>수강생 실습 폴더의 .env로 전달돼요 · 수강생이 값을 볼 수 있어요</span>
           <button type="button" className="btn" onClick={envRevert} disabled={clean}>되돌리기</button>
           <button type="button" className="btn btn-primary" onClick={envSave} disabled={cannotSave}>저장</button>
         </div>

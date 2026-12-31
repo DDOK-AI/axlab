@@ -21,9 +21,9 @@ export interface CourseSummary {
   opensAt?: string;
 }
 
-// 과정 단위 역할(서버 course_members) — 목록 카드는 이 역할로 강사용/학습자용 문구를 고른다
+// 과정 단위 역할(서버 course_members) — 목록 카드는 이 역할로 강사용/수강생용 문구를 고른다
 export type CourseRole = 'instructor' | 'assistant' | 'learner';
-// 목록 API·페이지가 넘기는 항목: 카드 모양 + 내 역할 + 학습자 수
+// 목록 API·페이지가 넘기는 항목: 카드 모양 + 내 역할 + 수강생 수
 export type CourseListItem = CourseSummary & { role: CourseRole; learners: number };
 
 export const PER_PAGE = 6;
@@ -35,7 +35,7 @@ export interface Me { init: string; name: string; sub: string }
 // 상단 사용자 표시 — 세션 이름에서 만든다
 export function meOf(isStaff: boolean, name: string): Me {
   const n = String(name || '').trim() || '사용자';
-  return { init: n.charAt(0), name: n, sub: isStaff ? '강사' : '학습자' };
+  return { init: n.charAt(0), name: n, sub: isStaff ? '강사' : '수강생' };
 }
 
 /** 과정 만들기 폼 */

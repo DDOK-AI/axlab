@@ -1,6 +1,6 @@
 'use client';
 
-// 과정 설정 · 교육생
+// 과정 설정 · 수강생
 import { useCourse } from '@/lib/course/CourseStoreContext';
 import { PlusIcon, RegenIcon, TrashIcon } from './icons';
 
@@ -18,14 +18,14 @@ export default function StudentsSection() {
   const stRows = csStudents
     .map((st, idx) => ({ st: st, idx: idx }))
     .filter((o) => !stq || (o.st.name + ' ' + o.st.email).toLowerCase().indexOf(stq) >= 0);
-  const stEmpty = stq ? '검색 결과가 없어요.' : '아직 등록한 교육생이 없어요.';
+  const stEmpty = stq ? '검색 결과가 없어요.' : '아직 등록한 수강생이 없어요.';
 
   return (
     <div className="sblk">
-      <h3 className="ssec">교육생</h3>
+      <h3 className="ssec">수강생</h3>
       <section className="sc">
         <div className="shead">
-          <input className="field" type="search" aria-label="교육생 검색" placeholder="검색" value={stQuery} onChange={(e) => patch({ stQuery: e.target.value })} style={{ maxWidth: 260, minHeight: 32, fontSize: 13 }} />
+          <input className="field" type="search" aria-label="수강생 검색" placeholder="검색" value={stQuery} onChange={(e) => patch({ stQuery: e.target.value })} style={{ maxWidth: 260, minHeight: 32, fontSize: 13 }} />
           <span style={{ display: 'flex', gap: 6 }}>
             <button type="button" className="btn btn-sm" onClick={openExcel}>CSV 등록</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={openStudent}><PlusIcon /> 등록</button>

@@ -2,7 +2,7 @@ import { currentSeat, labObservation } from './seat-access';
 import { emitToUser } from './realtime';
 import { log } from './log';
 
-// "강사가 보고 있음" 알림 — 강사·보조강사가 실습을 보면 교육생에게 lab:observed {labId, by} 를 보는 사람마다 OBSERVE_INTERVAL_MS 에 한 번.
+// "강사가 보고 있음" 알림 — 강사·보조강사가 실습을 보면 수강생에게 lab:observed {labId, by} 를 보는 사람마다 OBSERVE_INTERVAL_MS 에 한 번.
 // 다 보면(그 자리 WS 없음 + OBSERVE_INTERVAL_MS 동안 HTTP 없음, 또는 착석 바뀜) lab:observed-end {labId, by} — 실습 프록시가 20초마다 sweep.
 
 export const OBSERVE_INTERVAL_MS = 30_000;
@@ -37,7 +37,7 @@ export class LabObservers {
   }
 
   /**
-   * 다 본 강사를 교육생에게 알린다(lab:observed-end {labId, by}): 그 사람의 브라우저 WS(viewers)가 그 자리에 하나도 없고
+   * 다 본 강사를 수강생에게 알린다(lab:observed-end {labId, by}): 그 사람의 브라우저 WS(viewers)가 그 자리에 하나도 없고
    * 마지막 HTTP 요청도 OBSERVE_INTERVAL_MS 넘게 없거나, 착석이 바뀌었으면. 알린 수.
    */
   sweep(viewers: Array<[labId: string, userId: string]>): number {

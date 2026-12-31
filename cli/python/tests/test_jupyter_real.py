@@ -232,7 +232,7 @@ def _kernel(root, name):
 
 
 async def test_real_jupyter_hides_host_user_kernels(tmp_path, monkeypatch):
-    # 교육생은 강사·PC 주인의 전역 커널(~/Library/Jupyter·~/.local/share/jupyter)을 보지 않는다. 내장 python3 와 사람 폴더 안 커널만
+    # 수강생은 강사·PC 주인의 전역 커널(~/Library/Jupyter·~/.local/share/jupyter)을 보지 않는다. 내장 python3 와 사람 폴더 안 커널만
     home = tmp_path / "home"
     for data in (home / "Library" / "Jupyter", home / ".local" / "share" / "jupyter"):
         _kernel(data, "host-kernel")

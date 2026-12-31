@@ -8,6 +8,6 @@ AXLP 실시간 강의·실습 학습 지원 플랫폼의 npm CLI 입니다. 지�
 레포에서 직접 실행:
 
 ```bash
-node cli/npm/bin/axlp.js             # 버전과 강사·교육생 한 줄 설치 안내
+node cli/npm/bin/axlp.js             # 버전과 강사·수강생 한 줄 설치 안내
 node cli/npm/bin/axlp.js --version
 ```

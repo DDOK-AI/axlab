@@ -33,7 +33,7 @@ describe('createInkSmoother (1€ 필터)', () => {
     expect(lag).toBeLessThan(2.5);
     expect(lag).toBeGreaterThanOrEqual(0);
   });
-  it.each([500, 1000])('정지에서 %ipx/s 로 출발해도 처음 0–100ms 지연 ≤ 3px', (v) => {
+  it.each([500, 1000])('정지에서 %ipx/s로 출발해도 처음 0–100ms 지연 ≤ 3px', (v) => {
     const f = createInkSmoother();
     for (let i = 0; i < 60; i++) f.push(100, 50, i * 4.17); // 멈춰 있다가
     const t0 = 60 * 4.17;
@@ -52,7 +52,7 @@ describe('createInkSmoother (1€ 필터)', () => {
     expect(Number.isFinite(p[0])).toBe(true);
     expect(p[0]).toBeGreaterThan(10);
   });
-  it('clone 은 원래 필터 상태를 바꾸지 않는다(예측 꼬리 전용)', () => {
+  it('clone은 원래 필터 상태를 바꾸지 않는다(예측 꼬리 전용)', () => {
     const f = createInkSmoother();
     f.push(0, 0, 0); f.push(4, 0, 4);
     const a = createInkSmoother(); a.push(0, 0, 0); a.push(4, 0, 4);
@@ -64,7 +64,7 @@ describe('createInkSmoother (1€ 필터)', () => {
 
 describe('표본 읽기', () => {
   const ev = (x: number, t: number): InkSample => ({ clientX: x, clientY: 0, timeStamp: t });
-  it('getCoalescedEvents 가 있으면 그 전부, 비었거나 없거나 던지면 이벤트 하나', () => {
+  it('getCoalescedEvents가 있으면 그 전부, 비었거나 없거나 던지면 이벤트 하나', () => {
     const e = ev(3, 30);
     const inner = [ev(1, 10), ev(2, 20), ev(3, 30)];
     expect(coalescedSamples({ ...e, getCoalescedEvents: () => inner })).toBe(inner);
@@ -72,11 +72,11 @@ describe('표본 읽기', () => {
     expect(coalescedSamples(e)).toEqual([e]);
     expect(coalescedSamples({ ...e, getCoalescedEvents: () => { throw new Error('x'); } })).toHaveLength(1);
   });
-  it('getPredictedEvents 가 없으면 빈 배열', () => {
+  it('getPredictedEvents가 없으면 빈 배열', () => {
     expect(predictedSamples(ev(0, 0))).toEqual([]);
     expect(predictedSamples({ ...ev(0, 0), getPredictedEvents: () => [ev(5, 8)] })).toHaveLength(1);
   });
-  it('farEnough: 화면 px 기준(y 는 aspect 반영)', () => {
+  it('farEnough: 화면 px 기준(y는 aspect 반영)', () => {
     expect(farEnough([0, 0], [0.0005, 0], 1000, A)).toBe(false); // 0.5px
     expect(farEnough([0, 0], [0.001, 0], 1000, A)).toBe(true); // 1px
     expect(farEnough([0, 0], [0, 0.001], 1000, A)).toBe(false); // 0.5625px
@@ -176,7 +176,7 @@ describe('손바닥 무시 — 닿은 손가락 기록 정리(createPalmGuard)',
     expect(g.touches).toBe(0);
     expect(g.down(touch(2, PALM_MS + 500), null)).toBe('ok');
   });
-  it('기록을 지우지 않으면(예전 버그) 다음 한 손가락이 두 손가락으로 판정된다 — 회귀 방지', () => {
+  it('기록을 지우지 않으면(예전 버그) 다음 한 손가락이 두 손가락으로 판정된다. 회귀 방지', () => {
     const g = createPalmGuard();
     g.move(pen(0));
     g.down(touch(1, 100), null);
@@ -208,7 +208,7 @@ describe('옛 획은 예전과 똑같이 그린다(저장·전송 모양 그대�
       ['stroke', 3.4 * 0.1, 'round', 'round'],
     ]);
   });
-  it('서버는 알 수 없는 키(예: 점마다 굵기)를 저장하지 않는다 — 모양은 예전 그대로', () => {
+  it('서버는 알 수 없는 키(예: 점마다 굵기)를 저장하지 않는다. 모양은 예전 그대로', () => {
     const v = validateStroke({ tool: 'pen', kind: 'path', color: '#000000', pts: [[0.1, 0.1], [0.2, 0.2]], w: [1, 2] });
     expect(Object.keys(v).sort()).toEqual(['color', 'kind', 'pts', 'tool']);
   });

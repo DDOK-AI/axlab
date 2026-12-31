@@ -12,7 +12,7 @@ const near = (a: Pt[], b: Pt[]) => {
 };
 const penBatch = (start: number, pts: Pt[]) => ({ tool: 'pen', kind: 'path' as const, color: '#123456', size: 1, start, pts });
 
-test('보내는 쪽: 첫 묶음에 sid 를 만들고 seq 를 올린다, 확정(take)은 그 sid 를 돌려주고 비운다', () => {
+test('보내는 쪽: 첫 묶음에 sid를 만들고 seq를 올린다, 확정(take)은 그 sid를 돌려주고 비운다', () => {
   let n = 0;
   const tx = createLiveSender(() => 'id' + ++n);
   const a = tx.batch(3, penBatch(0, [[0.1, 0.1], [0.2, 0.2]]))!;
@@ -95,7 +95,7 @@ test('1초 넘게 끊기면 숨기고(다시 오면 보인다), 오래되면 버
   expect(calls).toBe(3);
 });
 
-test('오래 끊긴 진행 중 획은 묶음이 더 오지 않아도 sweep·visible 이 버린다', () => {
+test('오래 끊긴 진행 중 획은 묶음이 더 오지 않아도 sweep·visible이 버린다', () => {
   let now = 0;
   const rx = createLiveInk(() => now);
   rx.apply({ page: 0, sid: 'a', seq: 0, start: 0, tool: 'pen', color: '#000', size: 1, d: [1, 1] });

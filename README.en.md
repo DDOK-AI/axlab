@@ -40,17 +40,17 @@ The classroom view places student desks in front of the instructor's, so you can
 
 ```bash
 # if uv is installed
-uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
+uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.1"
 ```
 
 ```bash
 # macOS / Linux without uv
-curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
+curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uvx --python ">=3.11.5,<3.15" "axlp[server]==1.0.1"
 ```
 
 ```powershell
 # Windows (PowerShell) without uv — the installer does not update this window's PATH, so uvx is called by full path
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.0"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"; & "$env:USERPROFILE\.local\bin\uvx.exe" --python ">=3.11.5,<3.15" "axlp[server]==1.0.1"
 ```
 
 > The one-line server install works on **Windows x64**, **macOS 13+ (Apple Silicon and Intel)** and **Linux (glibc, x64 and arm64)**. Elsewhere, such as Alpine, run the server with [Docker](#docker) or [from source](CONTRIBUTING.md).
@@ -188,7 +188,7 @@ CPU images run as **Secure Cloud** CPU pods (2 vCPU). GPU images try the course'
 
 - Data lives in `~/axlp-data`: `axlp.db` (SQLite — accounts, courses, quizzes, annotations, audit records, …), `files/` (uploads, decks, practice-material bundles), `logs/` (server log), `secret` (session signing and secret-encryption key), `axlp.yaml`. Back up by copying the folder with the server stopped. **Losing `secret` makes the encrypted course environment variables and OpenRouter keys unrecoverable** (if you set `AXLP_SECRET`, keep that value).
 - Upgrade by running the same line with the new version number; migrations run forward-only on start (keep a backup).
-- Uninstall: stop the server, delete the data folder, run `uv cache clean`. On student PCs delete `~/.axlp/` and `~/axlp/` (work folders incl. course `.env`, materials, course venvs and the client log). Revoke OpenRouter student keys in course settings so they stop working on OpenRouter's side too. If you used RunPod labs, stop all pods and press 교육생 볼륨 모두 지우기 (delete all student volumes) **before** deleting the data folder (afterwards, delete `axlp-` pods and volumes in the RunPod console); delete S3 snapshots under `<prefix>/<course id>/` in the bucket yourself.
+- Uninstall: stop the server, delete the data folder, run `uv cache clean`. On student PCs delete `~/.axlp/` and `~/axlp/` (work folders incl. course `.env`, materials, course venvs and the client log). Revoke OpenRouter student keys in course settings so they stop working on OpenRouter's side too. If you used RunPod labs, stop all pods and press 수강생 볼륨 모두 지우기 (delete all student volumes) **before** deleting the data folder (afterwards, delete `axlp-` pods and volumes in the RunPod console); delete S3 snapshots under `<prefix>/<course id>/` in the bucket yourself.
 
 ## Logs and audit records
 

@@ -1,6 +1,6 @@
 'use client';
 
-// 자리 페어링(/pair?code=…): 교육생 PC 의 client 가 브라우저로 연다. 로그인한 사람을 이 자리에 소속 과정으로 앉힌다.
+// 자리 페어링(/pair?code=…): 수강생 PC 의 client 가 브라우저로 연다. 로그인한 사람을 이 자리에 소속 과정으로 앉힌다.
 // 링크만 열어서 앉혀지지 않게(남이 보낸 링크로 남의 PC 에 앉는 것) 버튼을 눌러야 페어링한다. 로그인 카드와 같은 틀(.s-login).
 // 다른 자리 정보는 보여 주지 않는다 — 이 코드의 자리 이름·호스트 이름만.
 import { useState } from 'react';
@@ -13,8 +13,8 @@ export type PairCourse = { id: string; title: string };
 export type PairDevice = { name: string; hostname: string; os: string; seatedElsewhere: boolean };
 
 // 자리 이름·PC 이름은 그 프로그램이 스스로 알린 값이라 남이 같은 이름으로 꾸밀 수 있다 — 내가 연 PC 인지 확인하게 한다(2026-11-08 보안 점검).
-export const PAIR_TRUST_NOTE = '이 이름은 그 PC 가 스스로 알린 값이에요. 내가 직접 연 자리 프로그램이 맞을 때만 연결하세요 — 연결하면 이 과정의 환경 변수와 내 API 키가 이 PC 로 전달돼요.';
-const NO_COURSE_HINT = '아직 들어간 과정이 없어요. 강사가 알려 준 PIN 으로 먼저 입장하거나, 강사에게 명단 추가를 부탁해 주세요.';
+export const PAIR_TRUST_NOTE = '이 이름은 그 PC가 스스로 알린 값이에요. 내가 직접 연 자리 프로그램이 맞을 때만 연결하세요. 연결하면 이 과정의 환경 변수와 내 API 키가 이 PC로 전달돼요.';
+const NO_COURSE_HINT = '아직 들어간 과정이 없어요. 강사가 알려 준 PIN으로 먼저 입장하거나, 강사에게 명단 추가를 부탁해 주세요.';
 
 export default function PairScreen(p: {
   code: string;
@@ -55,7 +55,7 @@ export default function PairScreen(p: {
   if (done) {
     body = (
       <>
-        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>이 PC 에 앉았어요. 실습 화면이 곧 준비돼요.</p>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6 }}>이 PC에 앉았어요. 실습 화면이 곧 준비돼요.</p>
         <a className="btn" href={'/courses/' + encodeURIComponent(done) + '/learn'}>학습 화면으로</a>
       </>
     );
@@ -95,7 +95,7 @@ export default function PairScreen(p: {
           </fieldset>
         )}
         {p.device.seatedElsewhere && p.courses.length > 0 && (
-          <p role="note" style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#8A5A00' }}>다른 자리에 앉아 있어요 — 여기로 옮겨요.</p>
+          <p role="note" style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#8A5A00' }}>지금 다른 자리에 앉아 있어요. 여기로 자리를 옮겨요.</p>
         )}
         {p.courses.length > 0 && (
           <>

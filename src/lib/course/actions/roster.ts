@@ -1,4 +1,4 @@
-// 구성원(보조강사·교육생 추가, CSV 일괄 등록, 비밀번호 초기화, 내보내기).
+// 구성원(보조강사·수강생 추가, CSV 일괄 등록, 비밀번호 초기화, 내보내기).
 import { api } from '@/lib/api';
 import { EMAIL_RE, MIN_PW } from '../data';
 import type { Assist, AssistForm, Student, XlRow } from '../types';
@@ -15,7 +15,7 @@ export function rosterActions(ctx: StoreCtx): RosterActions {
     // 서버 문구 src/server/roster.ts ID_TAKEN
     r.status === 409 && r.data && r.data.error === '이미 다른 과정에서 쓰는 아이디예요' ? r.data.error
       : r.status === 409 ? '이미 이 과정에 등록된 사람이에요'
-      : r.status === 403 ? '교육생을 관리할 권한이 없어요'
+      : r.status === 403 ? '수강생을 관리할 권한이 없어요'
       : r.status === 400 ? '입력한 내용을 확인해 주세요'
       : '저장하지 못했어요. 잠시 후 다시 시도해 주세요');
   // 같은 요청을 두 번 보내지 않는다(버튼 연타)
@@ -103,7 +103,7 @@ export function rosterActions(ctx: StoreCtx): RosterActions {
       if (get().xl.file !== f.name) return;
       if (!r.ok || !r.data || !r.data.rows) {
         get().setForm('xl', { file: '', busy: false });
-        get().showToast(r.status === 400 ? '첫 줄이 이름,이메일 인 CSV(UTF-8) 파일인지 확인해 주세요' : r.status === 403 ? '교육생을 관리할 권한이 없어요' : '파일을 확인하지 못했어요. 잠시 후 다시 시도해 주세요');
+        get().showToast(r.status === 400 ? '첫 줄이 이름,이메일 인 CSV(UTF-8) 파일인지 확인해 주세요' : r.status === 403 ? '수강생을 관리할 권한이 없어요' : '파일을 확인하지 못했어요. 잠시 후 다시 시도해 주세요');
         return;
       }
       get().setForm('xl', { csv: text, rows: r.data.rows, busy: false });

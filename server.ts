@@ -1,7 +1,7 @@
 // AXLP 서버: Next + 실시간 소통(socket.io) + 실습 터널(/tunnel, WebSocket)을 같은 포트에서.
 // 개발 `pnpm dev`(tsx watch), 운영 `pnpm build && pnpm start`(NODE_ENV=production).
 // 바인드 HOST(기본 0.0.0.0) · PORT(기본 3000). 시작하면 교육장에서 접속할 주소(IPv4)를 출력한다.
-// 실습 화면(교육생 IDE)은 자리마다 다른 출처로 서빙한다(src/server/lab-proxy.ts): 공개는 Host `<labId>.<AXLP_LAB_DOMAIN>` 를 이 포트에서
+// 실습 화면(수강생 IDE)은 자리마다 다른 출처로 서빙한다(src/server/lab-proxy.ts): 공개는 Host `<labId>.<AXLP_LAB_DOMAIN>` 를 이 포트에서
 // 가르고, LAN 은 자리가 붙어 있는 동안 AXLP_LAB_PORT_RANGE(기본 PORT+100~PORT+999)에서 포트 하나를 같은 HOST 에 연다.
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -106,7 +106,7 @@ async function main() {
   });
   // socket.io 는 붙을 때 기존 request 리스너를 감싼다 — 위 리스너 다음에 붙인다
   const io = attachSocket(server);
-  // 실습 터널: 교육생 PC client 의 WebSocket(/tunnel). 경로로 나눈다 — socket.io(/socket.io)·Next HMR 은 각자 자기 경로만 받는다.
+  // 실습 터널: 수강생 PC client 의 WebSocket(/tunnel). 경로로 나눈다 — socket.io(/socket.io)·Next HMR 은 각자 자기 경로만 받는다.
   // device 토큰(Authorization: Bearer)은 자리 등록(src/server/devices.ts)이 발급·검증한다. 연결 직후 지금 착석을 보낸다.
   // cfg 의 labOrigin 은 자리마다(공개: 하위 도메인, LAN: 그 자리 포트) — client 가 IDE 의 allow_origin 으로 쓴다.
   const tunnel: TunnelHub = new TunnelHub({
@@ -144,9 +144,9 @@ async function main() {
   });
   server.listen(port, host, () => {
     const urls = host === '0.0.0.0' ? lan.map((c) => `http://${c.address}:${port}`) : [`http://${host}:${port}`];
-    console.log(`\nAXLP ${dev ? '개발' : '운영'} 서버가 시작됐어요 — 접속 주소:`);
+    console.log(`\nAXLP ${dev ? '개발' : '운영'} 서버가 시작됐어요. 접속 주소:`);
     if (host === '0.0.0.0') {
-      // 첫째가 고른 주소(아래 설정 주소·수강생 한 줄). 교육생이 다른 망에 있으면 그 망의 주소로 바꿔 알려 주세요
+      // 첫째가 고른 주소(아래 설정 주소·수강생 한 줄). 수강생이 다른 망에 있으면 그 망의 주소로 바꿔 알려 주세요
       lan.forEach((c, i) => console.log(`  ${urls[i]}  (${c.iface}${c.virtual ? ' · 가상/터널' : ''}${i === 0 ? ' · 선택' : ''})`));
     } else for (const u of urls) console.log(`  ${u}`);
     console.log(`  http://localhost:${port}\n`);
@@ -157,10 +157,10 @@ async function main() {
       console.log(`  ★ 첫 설정: 이 PC 브라우저에서 http://localhost:${port}/setup#code=${code}`);
       console.log(`    다른 PC·공개 주소에서 열 때는 ${urls[0] ?? `http://localhost:${port}`}/setup 에서 설정 코드 ${code} 를 넣어 주세요\n`);
     }
-    // 교육생 PC 한 줄 설치(/join — src/server/join-script.ts): 공개 주소가 있으면 그것, 아니면 첫 LAN 주소
+    // 수강생 PC 한 줄 설치(/join — src/server/join-script.ts): 공개 주소가 있으면 그것, 아니면 첫 LAN 주소
     const joinBase = joinServerAddress({ host: new URL(urls[0] ?? `http://localhost:${port}`).host });
     if (joinBase) {
-      console.log('  ★ 수강생 PC 에서 한 줄 실행(관리자 권한 필요 없음):');
+      console.log('  ★ 수강생 PC에서 한 줄 실행(관리자 권한 필요 없음):');
       console.log(`      macOS·Linux  ${joinCommand(joinBase)}`);
       console.log(`      Windows      ${joinCommand(joinBase, true)}   (PowerShell)\n`);
     }
@@ -172,8 +172,8 @@ async function main() {
     const plain = plaintextNotice();
     if (plain) console.log(`  ! 보안: ${plain}\n`);
     // 운영 설정 파일: 위치·처음 만듦·환경 변수에 밀린 항목
-    console.log(`  설정 파일: ${config.path}${config.created ? ' (방금 예시로 만들었어요 — 모든 항목이 주석 처리돼 있어요)' : ''}\n`);
-    for (const k of config.overridden) console.log(`  · axlp.yaml 의 ${k.replace(' (', ' 은 환경 변수 ').replace(/\)$/, ' 가 있어 쓰지 않아요')}`);
+    console.log(`  설정 파일: ${config.path}${config.created ? ' (방금 예시로 만들었어요. 모든 항목이 주석 처리돼 있어요)' : ''}\n`);
+    for (const k of config.overridden) console.log(`  · axlp.yaml의 ${k.replace(' (', ' 은 환경 변수 ').replace(/\)$/, ' 가 있어 쓰지 않아요')}`);
     for (const w of [...config.warnings, ...deployWarnings()]) console.warn(`[경고] ${w}`);
   });
 

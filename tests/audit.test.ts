@@ -61,7 +61,7 @@ describe('recordAudit', () => {
     expect(rows[4]).toMatchObject({ actorUserId: null, ip: '10.0.0.9' });
   });
 
-  test('meta·summary 의 비밀값은 가려지고 meta 는 4KB 를 넘으면 잘린다', () => {
+  test('meta·summary의 비밀값은 가려지고 meta는 4KB를 넘으면 잘린다', () => {
     clear();
     rec({ summary: '키 저장 sk-or-abcdef123456', meta: { names: ['A'], apiKey: 'sk-secret-123456789', nested: { password: 'p', ENV: { X: 'v' } } } });
     rec({ meta: { big: 'x'.repeat(5000) } });
@@ -84,7 +84,7 @@ describe('recordAudit', () => {
     }
   });
 
-  test('action·targetType·targetId·ip 길이를 자르고 targetId 도 가린다', () => {
+  test('action·targetType·targetId·ip 길이를 자르고 targetId도 가린다', () => {
     clear();
     rec({ action: ('a'.repeat(100)) as never, targetType: 't'.repeat(100), targetId: 'x'.repeat(200), ip: '1'.repeat(100) });
     rec({ targetId: 'sk-or-abcdef123456' });
@@ -93,7 +93,7 @@ describe('recordAudit', () => {
     expect(b.targetId).not.toMatch(/sk-or-/);
   });
 
-  test('식별자(targetId·meta 의 courseId·userId·actorId·targetId)는 UUID 조각이 가려지지 않는다 — 다른 meta 값은 그대로 가림', () => {
+  test('식별자(targetId·meta의 courseId·userId·actorId·targetId)는 UUID 조각이 가려지지 않는다. 다른 meta 값은 그대로 가림', () => {
     clear();
     // 가운데 두 조각이 숫자 4-4(설정 코드 글자표에 맞는 모양)
     const uuid = '123e4567-6765-4724-a456-426614174000';
@@ -143,7 +143,7 @@ describe('listAudit', () => {
     expect(new Set([...p1.items, ...p2.items].map((x) => x.id)).size).toBe(60);
   });
 
-  test('meta 는 객체로 돌려준다', () => {
+  test('meta는 객체로 돌려준다', () => {
     clear();
     rec({ meta: { keys: ['a', 'b'] } });
     expect(A.listAudit(V('t1'), { scope: 'course', courseId: 'c1' }).items[0].meta).toEqual({ keys: ['a', 'b'] });
@@ -155,7 +155,7 @@ describe('listAudit', () => {
     rec({ courseId: undefined, action: 'auth.login' });
     expect(status(() => A.listAudit(V('t1'), { scope: 'course', courseId: 'c1' }))).toBe(0);
     expect(status(() => A.listAudit(V('a1'), { scope: 'course', courseId: 'c1' }))).toBe(403); // 보조강사
-    expect(status(() => A.listAudit(V('s1'), { scope: 'course', courseId: 'c1' }))).toBe(403); // 학습자
+    expect(status(() => A.listAudit(V('s1'), { scope: 'course', courseId: 'c1' }))).toBe(403); // 수강생
     expect(status(() => A.listAudit(V('t2'), { scope: 'course', courseId: 'c1' }))).toBe(403); // 남의 과정
     expect(status(() => A.listAudit(V('owner'), { scope: 'course', courseId: 'c1' }))).toBe(403); // 관리자도 과정 소속이 아니면 과정 범위는 못 본다
     expect(status(() => A.listAudit(V('t1'), { scope: 'course' }))).toBe(400);
@@ -189,7 +189,7 @@ describe('보관·수정 불가', () => {
     expect(() => parseConfig('audit:\n  retention_dayz: 5\n')).toThrow(/retention_dayz/);
   });
 
-  test('수정·삭제 API 는 내보내지 않는다(지우기는 pruneAudit 뿐)', () => {
+  test('수정·삭제 API는 내보내지 않는다(지우기는 pruneAudit 뿐)', () => {
     const names = Object.keys(A).filter((k) => /update|edit|delete|remove|clear/i.test(k));
     expect(names).toEqual([]);
     const src = fs.readFileSync(path.join(__dirname, '../src/server/audit.ts'), 'utf8');
@@ -198,7 +198,7 @@ describe('보관·수정 불가', () => {
 });
 
 describe('서버 관리자 표시', () => {
-  test('마이그레이션: 기존 가장 이른 강사에게 표시하고 사용자 없는 새 DB 는 무사하다', async () => {
+  test('마이그레이션: 기존 가장 이른 강사에게 표시하고 사용자 없는 새 DB는 무사하다', async () => {
     const Database = (await import('better-sqlite3')).default;
     const { drizzle } = await import('drizzle-orm/better-sqlite3');
     const { migrate } = await import('drizzle-orm/better-sqlite3/migrator');
@@ -225,7 +225,7 @@ describe('서버 관리자 표시', () => {
     expect(empty.prepare('SELECT count(*) AS n FROM users WHERE is_owner = 1').get()).toEqual({ n: 0 });
   });
 
-  test('기본값은 false 이고 isServerOwner 가 읽는다', () => {
+  test('기본값은 false 이고 isServerOwner가 읽는다', () => {
     expect(A.isServerOwner('owner')).toBe(true);
     expect(A.isServerOwner('t1')).toBe(false);
     expect(A.isServerOwner('nobody')).toBe(false);

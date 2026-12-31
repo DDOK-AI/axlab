@@ -71,7 +71,7 @@ test('safeHostPort: 호스트 이름·IPv4 + 포트만, 소문자로', () => {
   expect(safeHostPort(null)).toBeNull();
 });
 
-test('joinServerAddress: AXLP_PUBLIC_URL 이 있으면 그 출처, 잘못됐으면 요청 Host, https 는 믿는 프록시의 x-forwarded-proto 만', () => {
+test('joinServerAddress: AXLP_PUBLIC_URL이 있으면 그 출처, 잘못됐으면 요청 Host, https는 믿는 프록시의 x-forwarded-proto 만', () => {
   expect(joinServerAddress({ host: '10.0.0.5:3000', env: {} })).toBe('http://10.0.0.5:3000');
   expect(joinServerAddress({ host: '10.0.0.5:3000', env: { AXLP_PUBLIC_URL: 'https://lms.example.com/x' } })).toBe('https://lms.example.com');
   expect(joinServerAddress({ host: '10.0.0.5:3000', env: { AXLP_PUBLIC_URL: 'not a url' } })).toBe('http://10.0.0.5:3000');
@@ -113,7 +113,7 @@ test('/join·/join.ps1: 허용 모양이 아닌 Host(인젝션 시도 포함)·H
   }
 });
 
-test('/join: AXLP_PUBLIC_URL 이 있으면 Host 가 무엇이든(위조돼도) 공개 주소를 박는다', async () => {
+test('/join: AXLP_PUBLIC_URL이 있으면 Host가 무엇이든(위조돼도) 공개 주소를 박는다', async () => {
   process.env.AXLP_PUBLIC_URL = 'https://lms.example.com';
   const body = await joinSh(req("evil.com'; id; '")).text();
   expect(body).toContain("server='https://lms.example.com'");
@@ -159,7 +159,7 @@ test('sh 스크립트: AXLP_CLIENT_SPEC(개발 전용)이면 그 spec 으로', (
   expect(args.slice(4, 6)).toEqual(['--from', 'axlp[client] @ file:///tmp/axlp.whl']);
 });
 
-test('sh 스크립트: AXLP_IDE 로 IDE 를 고른다(같은 고정 설치 그대로 — 문서의 VS Code·code-server 명령), 모르는 값은 멈춤', () => {
+test('sh 스크립트: AXLP_IDE로 IDE를 고른다(같은 고정 설치 그대로 — 문서의 VS Code·code-server 명령), 모르는 값은 멈춤', () => {
   const ok = runSh(joinScriptSh('http://127.0.0.1:3000'), { AXLP_IDE: 'vscode' });
   expect(ok.r.status, ok.r.stderr).toBe(0);
   expect(ok.args.slice(-4)).toEqual(['join', 'http://127.0.0.1:3000', '--ide', 'vscode']);
@@ -176,7 +176,7 @@ test('ps1 스크립트: $env:AXLP_IDE 도 같은 세 값만', () => {
   expect(s).toContain('& $uvx --python $python --constraints $constraints --from $spec axlp join $server @ide');
 });
 
-test('sh 스크립트: uvx 가 실패하면 그 종료 코드로 끝난다', () => {
+test('sh 스크립트: uvx가 실패하면 그 종료 코드로 끝난다', () => {
   const dir = mkdtempSync(join(tmpdir(), 'axlp-join-'));
   tmp.push(dir);
   writeFileSync(join(dir, 'uvx'), `#!/bin/sh\n[ "$1" = --version ] && { echo "uvx ${UV_VERSION}"; exit 0; }\nexit 2\n`);
@@ -197,7 +197,7 @@ test('ps1 스크립트: 주소·버전은 작은따옴표 문자열에만, 고�
   expect(s.split("\n'@").length).toBe(2);
 });
 
-test('client Python 범위는 고정 목록이 덮는 버전까지(위 한계 있음) — 새 uv 가 아직 휠이 없는 Python 을 고르지 않게', () => {
+test('client Python 범위는 고정 목록이 덮는 버전까지(위 한계 있음) — 새 uv가 아직 휠이 없는 Python을 고르지 않게', () => {
   expect(CLIENT_PYTHON).toMatch(/^>=3\.11\.5,<3\.\d+$/);
   const upper = Number(CLIENT_PYTHON.split('<3.')[1]);
   // 고정 목록의 환경 표시가 이 범위 밖 Python 을 따로 다루지 않는다(예: python_full_version >= '3.15')
@@ -211,7 +211,7 @@ test('client Python 범위는 고정 목록이 덮는 버전까지(위 한계 �
 
 // 오래된 uv(고정 설치 프로그램의 하한보다 낮음)가 PATH 에 있으면 모르는 옵션으로 실패하지 않고 고정 버전을 사용자 폴더에 설치해 그것을 쓴다.
 // curl 은 가짜(설치 프로그램 대신 $HOME/.local/bin/uvx 를 만드는 스크립트를 내놓음) — 네트워크 없음
-test('sh 스크립트: PATH 의 uv 가 하한보다 오래되면 고정 버전 설치 프로그램을 받아 그 uvx 로', () => {
+test('sh 스크립트: PATH의 uv가 하한보다 오래되면 고정 버전 설치 프로그램을 받아 그 uvx 로', () => {
   const dir = mkdtempSync(join(tmpdir(), 'axlp-join-'));
   tmp.push(dir);
   const bin = join(dir, 'bin');
@@ -233,7 +233,7 @@ test('sh 스크립트: PATH 의 uv 가 하한보다 오래되면 고정 버전 �
   expect(UV_MIN_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
 });
 
-test('sh 스크립트: PATH 의 uv 가 하한 이상이면 설치하지 않고 그대로', () => {
+test('sh 스크립트: PATH의 uv가 하한 이상이면 설치하지 않고 그대로', () => {
   const { r, args } = runSh(joinScriptSh('http://127.0.0.1:3000'));
   expect(r.status).toBe(0);
   expect(r.stdout).not.toContain('설치해요');

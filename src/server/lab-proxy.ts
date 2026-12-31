@@ -10,8 +10,8 @@ import type { TunnelHub } from './tunnel/hub';
 import type { FrameHeaders } from './tunnel/protocol';
 import { log } from './log';
 
-// 실습 출처 프록시 — 교육생 IDE(터널 너머)를 LMS 와 다른 출처, 그것도 자리(lab)마다 다른 출처에서 서빙한다.
-// 왜 자리마다: 실습 화면은 교육생 노트북 출력(임의 스크립트)을 그대로 실행한다. 출처를 공유하면 강사가 A·B 를 함께 열었을 때
+// 실습 출처 프록시 — 수강생 IDE(터널 너머)를 LMS 와 다른 출처, 그것도 자리(lab)마다 다른 출처에서 서빙한다.
+// 왜 자리마다: 실습 화면은 수강생 노트북 출력(임의 스크립트)을 그대로 실행한다. 출처를 공유하면 강사가 A·B 를 함께 열었을 때
 // A 의 스크립트가 강사의 실습 쿠키로 B 를 읽는다. 출처가 다르면 브라우저가 서로의 응답을 읽지 못하게 막는다.
 // - 공개(AXLP_LAB_DOMAIN): `https://<labId>.<도메인>` — 와일드카드 DNS·인증서, 요청은 본 포트로 와서 Host 로 가른다.
 // - LAN: 자리가 붙어 있고 누가 앉아 있는 동안만 포트 하나(AXLP_LAB_PORT_RANGE, 기본 PORT+100~PORT+999) — ./lan-ports.ts.
@@ -24,7 +24,7 @@ import { log } from './log';
 //   3) 실습 쿠키(서명·labId·만료)  4) canOpenLab 을 매번 다시(착석이 바뀌면 바로 403)  5) 자리가 붙어 있는지(아니면 503)
 // 입장: ?t=<티켓>(60초·한 번) → 쿠키를 심고 t 를 뺀 같은 경로로 302.
 // 응답: X-Frame-Options 제거, CSP 는 IDE 것에서 frame-ancestors 만 빼고 우리 것(LMS 출처 + 'self' — VS Code 웹뷰는 자기 출처의 틀)을 붙인다, nosniff, Referrer-Policy no-referrer.
-// 강사·보조강사가 보면 교육생에게 lab:observed / 다 보면 lab:observed-end — ./lab-observers.ts, 20초마다 확인(sweepObservers).
+// 강사·보조강사가 보면 수강생에게 lab:observed / 다 보면 lab:observed-end — ./lab-observers.ts, 20초마다 확인(sweepObservers).
 // 열린 브라우저 WS: 착석이 바뀌면 devices 가 허브로 닫고(1008), 그 밖의 권한 변화는 20초마다 canOpenLab 을 다시 봐서 닫는다.
 
 export { labModeFromEnv, type LabMode } from './lab-mode';
@@ -38,7 +38,7 @@ function page(status: number, title: string, detail: string): string {
 <body style="font-family:system-ui,sans-serif;margin:2rem;color:#333"><h1 style="font-size:1.1rem">${title}</h1><p>${detail}</p></body></html>\n`;
 }
 
-const DENIED = page(403, '실습 화면을 열 수 없어요', 'LMS 의 실습 칸에서 다시 열어 주세요. 이 자리에 앉은 사람과 그 과정의 강사만 열 수 있어요.');
+const DENIED = page(403, '실습 화면을 열 수 없어요', 'LMS의 실습 칸에서 다시 열어 주세요. 이 자리에 앉은 사람과 그 과정의 강사만 열 수 있어요.');
 /** 403 화면 + LMS 실습 칸에 알림(postMessage — 대상은 frame-ancestors 의 LMS 출처만, 내용은 종류뿐). 실습 칸이 새 티켓을 한 번 받는다(IdePane) */
 function deniedPage(frameAncestors: string): string {
   const targets = frameAncestors.split(' ').filter((o) => /^https?:\/\/[a-z0-9.\-:[\]]+$/i.test(o));
@@ -48,7 +48,7 @@ function deniedPage(frameAncestors: string): string {
 }
 const NOT_FOUND = page(404, '없는 실습이에요', '주소를 확인해 주세요.');
 const OFFLINE =
-  page(503, '이 자리의 PC 가 아직 연결되지 않았어요', '교육생 PC 에서 axlp client 가 켜져 있는지 확인해 주세요. 연결되면 이 화면이 저절로 다시 열려요(5초마다 확인).').replace(
+  page(503, '이 자리의 PC가 아직 연결되지 않았어요', '실습 PC에서 명령을 실행한 터미널이 켜져 있는지 확인해 주세요. 연결되면 이 화면이 자동으로 다시 열려요(5초마다 확인).').replace(
     '<meta charset="utf-8">',
     '<meta charset="utf-8"><meta http-equiv="refresh" content="5">',
   );
@@ -336,7 +336,7 @@ export class LabProxy {
     this.observers.observe(labId, viewerUserId);
   }
 
-  /** 다 본 강사를 교육생에게 알린다(lab:observed-end) — WS 재확인 타이머(20초)가 함께 부른다. 알린 수. */
+  /** 다 본 강사를 수강생에게 알린다(lab:observed-end) — WS 재확인 타이머(20초)가 함께 부른다. 알린 수. */
   sweepObservers(): number {
     return this.observers.sweep(this.opts.hub.browserViewers());
   }

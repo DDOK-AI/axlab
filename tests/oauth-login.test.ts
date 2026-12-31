@@ -64,7 +64,7 @@ test('설정한 공급자로 로그인 시작 → 공급자 인증 주소로 안
   expect(new URL(url).searchParams.get('redirect_uri')).toBe(`${BASE}/api/auth/callback/fake`);
 });
 
-test('새 이메일의 외부 로그인 → 계정이 생기고 accountKind 는 learner', async () => {
+test('새 이메일의 외부 로그인 → 계정이 생기고 accountKind는 learner', async () => {
   profile = { id: 'sub-1', email: 'new@example.com', email_verified: true, name: '새사람' };
   const res = await externalLogin();
   expect(res.headers.get('location')).toBe('/courses');
@@ -85,7 +85,7 @@ test('새 이메일의 외부 로그인 → 계정이 생기고 accountKind 는 
   expect(JSON.parse(audit[1].meta!)).toEqual({ method: 'external' });
 });
 
-test('명단 계정과 이메일이 같은 외부 로그인 → 연결하지 않고 account_not_linked 로 실패', async () => {
+test('명단 계정과 이메일이 같은 외부 로그인 → 연결하지 않고 account_not_linked로 실패', async () => {
   const learner = await createLearnerAccount({ email: 'x@y.com', name: '수강생', password: 'secret1' });
   expect(learner.emailVerified).toBe(false);
   profile = { id: 'sub-attacker', email: 'x@y.com', email_verified: true, name: '다른 사람' };
@@ -110,7 +110,7 @@ test('강사(이메일 가입, 인증 전)와 이메일이 같아도 연결하�
   expect(accountsOf(su.user.id).map((a) => a.providerId)).toEqual(['credential']);
 });
 
-test('설정이 틀리면 getAuth() 가 바로 오류로 멈춘다(비밀은 담기지 않는다)', async () => {
+test('설정이 틀리면 getAuth()가 바로 오류로 멈춘다(비밀은 담기지 않는다)', async () => {
   const saved = process.env.AXLP_OIDC_PROVIDERS;
   process.env.AXLP_OIDC_PROVIDERS = JSON.stringify([{ id: 'bad', name: 'x', type: 'oidc', clientId: 'c', clientSecret: 'TOPSECRET' }]);
   const g = globalThis as unknown as { __axlpAuth?: unknown };
@@ -147,7 +147,7 @@ test('확인된 이메일의 외부 계정은 이메일로 수강생·보조강�
   await expect(R.resetLearnerPassword(c1, u.id, 'hijack1', 'inst1')).rejects.toMatchObject({ status: 403 });
   expect(accountsOf(u.id).map((a) => a.providerId)).toEqual(['fake']);
 
-  // 보조강사로 (강사가 된 뒤의 학습자로는 못 붙이지만 보조강사 추가는 가능)
+  // 보조강사로 (강사가 된 뒤의 수강생으로는 못 붙이지만 보조강사 추가는 가능)
   profile = { id: 'sub-v2', email: 'verified2@example.com', email_verified: true, name: '외부2' };
   await externalLogin();
   const [u2] = usersWithEmail('verified2@example.com');

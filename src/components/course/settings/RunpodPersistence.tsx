@@ -8,7 +8,7 @@ import type { RpDraft, RpField, RpSettingsDto } from '@/lib/course/runpod-view';
 
 const CARDS: { v: Persistence; title: string; text: string }[] = [
   { v: 's3', title: 'S3 저장소', text: '실습 환경을 끌 때 작업 폴더를 S3 호환 저장소(AWS S3·R2·MinIO 등)에 올리고, 다시 열면 되살려요. 실습 자료 전달에도 써요' },
-  { v: 'volume', title: '네트워크 볼륨', text: '교육생마다 RunPod 네트워크 볼륨을 하나 만들어 작업 폴더로 붙여요. 정한 데이터센터에서만 실습 환경이 열려요' },
+  { v: 'volume', title: '네트워크 볼륨', text: '수강생마다 RunPod 네트워크 볼륨을 하나 만들어 작업 폴더로 붙여요. 정한 데이터센터에서만 실습 환경이 열려요' },
   { v: 'none', title: '보존 없음', text: '실습 환경을 끄면(유휴 자동 정지 포함) 작업이 사라져요. 한 번 쓰고 버리는 실습에 맞아요' },
 ];
 
@@ -24,8 +24,8 @@ function S3Fields({ draft, saved, readOnly, err }: { draft: RpDraft; saved: RpSe
       <input className="field mono" type={type} autoComplete="off" spellCheck={false} placeholder={placeholder} value={s3[k]} readOnly={readOnly} onChange={set(k)} />
     </label>
   );
-  const secretHint = saved.s3?.unreadable ? '저장된 비밀 키를 읽을 수 없어요 — 다시 적어 주세요'
-    : saved.s3?.hasSecret ? '저장됨 ••••' + saved.s3.secretLast4 + ' — 바꿀 때만 적어요' : '';
+  const secretHint = saved.s3?.unreadable ? '저장된 비밀 키를 읽을 수 없어요. 다시 적어 주세요'
+    : saved.s3?.hasSecret ? '저장됨 ••••' + saved.s3.secretLast4 + ' · 바꿀 때만 입력하세요' : '';
   return (
     <div className="srow" style={{ alignItems: 'flex-start' }}>
       <span className="k">S3 저장소</span>
@@ -36,15 +36,15 @@ function S3Fields({ draft, saved, readOnly, err }: { draft: RpDraft; saved: RpSe
           {field('region', '리전', 'us-east-1')}
           {field('prefix', '경로 접두사', 'axlp')}
           {field('accessKeyId', '접근 키', 'AKIA…')}
-          {!readOnly && field('secretAccessKey', '비밀 키', saved.s3?.hasSecret ? '저장됨 — 바꿀 때만' : '비밀 키', 'password')}
+          {!readOnly && field('secretAccessKey', '비밀 키', saved.s3?.hasSecret ? '저장됨 · 바꿀 때만 입력' : '비밀 키', 'password')}
         </div>
         {secretHint && <span className="shint" style={{ margin: 0 }}>{secretHint}</span>}
-        <span className="shint" style={{ margin: 0 }}>교육생마다 접두사/과정/교육생/workspace.tar.gz 에 저장돼요. 파드에는 서명된 주소만 가고 접근 키는 가지 않아요</span>
+        <span className="shint" style={{ margin: 0 }}>수강생마다 접두사/과정/수강생/workspace.tar.gz에 저장돼요. 파드에는 서명된 주소만 가고 접근 키는 가지 않아요</span>
         {err && <span className="serr">{err}</span>}
         {!readOnly && (
           <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-sm" onClick={() => void runTest()} disabled={!!err || test.status === 'testing'}>{test.status === 'testing' ? '시험하는 중…' : '연결 시험'}</button>
-            <span className="shint" style={{ margin: 0 }}>지금 칸에 적힌 값으로 시험해요(저장하지 않아도 돼요)</span>
+            <button type="button" className="btn btn-sm" onClick={() => void runTest()} disabled={!!err || test.status === 'testing'}>{test.status === 'testing' ? '확인하는 중…' : '연결 시험'}</button>
+            <span className="shint" style={{ margin: 0 }}>입력한 값으로 연결을 확인해요. 저장하지 않아도 돼요</span>
             {test.status === 'ok' && <span className="sok">{test.message}</span>}
             {test.status === 'fail' && <span className="serr" role="alert">{test.message}</span>}
           </span>
@@ -84,8 +84,8 @@ function VolumeFields({ draft, readOnly, problems }: { draft: RpDraft; readOnly:
         {options.dcErr && <span className="serr">{options.dcErr}</span>}
         {problems.volume && <span className="serr">{problems.volume}</span>}
         {problems.volumeSize && <span className="serr">{problems.volumeSize}</span>}
-        <span className="shint" style={{ margin: 0 }}>볼륨은 교육생이 처음 열 때 만들고, 강사가 지우기 전까지 남아 저장 비용이 계속 나와요. 그 데이터센터에 자리가 없으면 실습 환경이 열리지 않아요(커뮤니티 클라우드는 쓰지 않아요)</span>
-        {!readOnly && <span><button type="button" className="btn btn-sm" onClick={deleteVolumes}>교육생 볼륨 모두 지우기</button></span>}
+        <span className="shint" style={{ margin: 0 }}>볼륨은 수강생이 처음 열 때 만들고, 강사가 지우기 전까지 남아 저장 비용이 계속 나와요. 그 데이터센터에 자리가 없으면 실습 환경이 열리지 않아요(커뮤니티 클라우드는 쓰지 않아요)</span>
+        {!readOnly && <span><button type="button" className="btn btn-sm" onClick={deleteVolumes}>수강생 볼륨 모두 지우기</button></span>}
       </div>
     </div>
   );
@@ -111,7 +111,7 @@ export default function RunpodPersistence({ draft, saved, readOnly, problems }: 
         {draft.persistence === 's3' && <S3Fields draft={draft} saved={saved} readOnly={readOnly} err={problems.s3} />}
         {draft.persistence === 'volume' && <VolumeFields draft={draft} readOnly={readOnly} problems={problems} />}
         {draft.persistence === 'none' && (
-          <div className="srow"><span className="k">주의</span><span className="v"><span className="serr" style={{ fontSize: 13 }}>교육생 작업이 남지 않아요. 실습 환경이 꺼지면(유휴 {draft.idleMinutes}분 · 모두 종료 · 최대 수명) 만든 파일이 모두 사라져요</span></span></div>
+          <div className="srow"><span className="k">주의</span><span className="v"><span className="serr" style={{ fontSize: 13 }}>수강생 작업이 남지 않아요. 실습 환경이 꺼지면(유휴 {draft.idleMinutes}분 · 모두 종료 · 최대 수명) 만든 파일이 모두 사라져요</span></span></div>
         )}
       </section>
     </>

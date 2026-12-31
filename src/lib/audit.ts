@@ -99,8 +99,8 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   'roster.assistant_perms': '보조강사 권한 변경',
   'keys.admin_save': '관리 키 저장',
   'keys.admin_delete': '관리 키 삭제',
-  'keys.learner_issue': '학습자 키 발급',
-  'keys.learner_revoke': '학습자 키 회수',
+  'keys.learner_issue': '수강생 키 발급',
+  'keys.learner_revoke': '수강생 키 회수',
   'keys.runpod_saved': 'RunPod 관리 키 저장',
   'keys.runpod_removed': 'RunPod 관리 키 삭제',
   'runpod.settings_saved': 'RunPod 실습 설정',
@@ -144,7 +144,7 @@ export const COURSE_AUDIT_ACTIONS: AuditAction[] = AUDIT_ACTIONS.filter((a) => a
 export const auditActionLabel = (a: string): string => AUDIT_ACTION_LABEL[a as AuditAction] ?? a;
 
 export type AuditActorKind = 'instructor' | 'assistant' | 'learner' | 'anonymous' | 'system';
-export const AUDIT_KIND_LABEL: Record<AuditActorKind, string> = { instructor: '강사', assistant: '보조강사', learner: '교육생', anonymous: '익명', system: '시스템' };
+export const AUDIT_KIND_LABEL: Record<AuditActorKind, string> = { instructor: '강사', assistant: '보조강사', learner: '수강생', anonymous: '익명', system: '시스템' };
 
 /** GET /api/courses/<id>/audit · /api/admin/audit 의 항목 */
 export interface AuditItemDto {

@@ -1,4 +1,4 @@
-// OpenRouter 관리(Provisioning) API 클라이언트 — 학습자별 키 발급·조회·회수. 여기서만 OpenRouter 로 요청을 보낸다.
+// OpenRouter 관리(Provisioning) API 클라이언트 — 수강생별 키 발급·조회·회수. 여기서만 OpenRouter 로 요청을 보낸다.
 // 주소는 AXLP_OPENROUTER_API(테스트의 가짜 서버·사설 프록시), 없으면 공식 주소. 모든 호출 15초 제한.
 // 키(관리 키·발급된 키)는 요청 헤더·응답 본문에만 있고, 오류 문구·로그에는 넣지 않는다.
 import { log } from './log';
